@@ -1,0 +1,46 @@
+# Bug Report
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case
+The failing test case `testParseProperInvalidMinus` from the `FractionFormatTest` class is designed to test the behavior of the `parse` method in the `ProperFractionFormat` class when provided with string input containing unexpected negative signs in a fraction. Specifically, the test checks that the input string "2 -2 / 3" raises the appropriate assertion failure when it attempts to parse an improperly formatted fraction.
+
+#### Expected vs. Actual Behavior
+- **Expected Behavior**: The method must handle the case of the unusual negative sign appropriately and either throw an exception, return `null`, or fail gracefully according to the defined behavior in the library.
+  
+- **Actual Behavior**: The test throws an `AssertionFailedError`, indicating that the input should have been treated as an invalid fraction format. However, the implementation allowed parsing to return an object rather than raising an exception, indicating a logical flaw in validation. Here’s the relevant section of the failure details:
+  ```java
+  junit.framework.AssertionFailedError: invalid minus in improper fraction.
+  ```
+
+#### Key Observations
+1. The provided input `"2 -2 / 3"` led to an unexpected behavior due to mismanagement of the negative sign within the fraction parsing method.
+2. The assertion in the test function fails because the method does not enforce the logic that minus signs must only lead the whole number as intended. 
+3. The stack trace points directly to the `testParseProperInvalidMinus` method at line 236, which signals the failed assertion that was expected due to invalid input parsing.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries
+The test case functionality points directly to the `ProperFractionFormat` class, located in the `commons.math.fraction` package. Since the test case aims to verify input parsing specifically regarding fractions, the `parse` method within `ProperFractionFormat` is implicated as the primary source of the issue.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+- **Buggy Method**: `public Fraction parse(String source, ParsePosition pos)` in the `ProperFractionFormat` class.
+- The parsing logic erroneously allows the possibility of negative numerators and denominators, which conflicts with the intended functionality where only the whole number may have a negative sign. The conditions currently do not check negative signs effectively before concluding valid parsing for the numerators and denominators. This leads to the misinterpretation of improper fractions.
+
+#### Review of Bug Patch
+From the provided patch notes, it appears the patch attempts to rectify the handling of negatives by eliminating the allowance for negative numerators and denominators. Below are specific changes made:
+```java
+-        if (num.intValue() < 0) {
+             // minus signs should be leading, invalid expression
+-            pos.setIndex(initialIndex);
+-            return null;
+-        }
+```
+The patch removes checks for negative values of the numerator and denominator, ensuring situations that may lead to unexpected results are handled appropriately. Instead of allowing negative values that should be considered improperly formatted, this approach guarantees more robust validation against negative inputs, ultimately resolving the improper behavior.
+
+### 4. Summary of the bug
+The core bug originated from the implementation of the `parse` method within the `ProperFractionFormat` class, where it inadequately managed negative values for numerators and denominators, allowing unwanted formats to pass through without raising errors as intended. Consequently, failing test cases such as `testParseProperInvalidMinus` highlighted this flaw. The identified patch improves input handling by strictly enforcing parsing rules to reject negative numerators and denominators, thus ensuring only correctly formatted proper fractions are parsed, aligning functionality with expected behavior. 
+
+**End of Report**

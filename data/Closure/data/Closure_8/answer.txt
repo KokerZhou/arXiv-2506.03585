@@ -1,0 +1,29 @@
+### Bug Report for Closure Compiler
+
+#### 1. Test Case Analysis:
+- **Summary of the Failing Test Case:**
+  The `testIssue820` test case is designed to ensure that variable declarations within a JavaScript function do not redeclare function parameters, which could be problematic in strict mode JavaScript environments.
+
+- **Expected vs. Actual Behavior:**
+  - *Expected Behavior:* The test expects the JavaScript code `function f(a){ var b=1; a=2; var c; }` to remain unchanged, ensuring that function parameters are not redeclared as variables.
+  - *Actual Failure:* The actual output is `function f(a){ var b=1, a=2, c; }`, where function parameter `a` is unnecessarily redeclared as a variable along with others, which violates the expectations and may lead to issues in strict mode.
+
+- **Key Observations:**
+  - The root of the issue lies in the `var` declaration collapsing optimization, which wrongly merges parameter declarations with other variables.
+  - The node tree comparison highlights that during the optimization process, the function parameter `a` is mistakenly treated as a variable that can be merged, reflecting a critical misstep in handling parameter nodes.
+
+#### 2. Buggy Class Identification:
+- **Class and Path Summaries:**
+  - The test failure logically points to the `CollapseVariableDeclarations` class, as it is responsible for optimizing JavaScript by merging consecutive variable declarations.
+  - This optimization results in incorrect behavior when function parameters are involved, indicating a flaw in the logic that determines when variables can be safely collapsed.
+
+#### 3. Detailed Method-Level Analysis & Root Cause Identification:
+- **Review of Buggy Methods:**
+  - The method `canBeRedeclared` in the `CollapseVariableDeclarations` class is responsible for checking if a variable can be redeclared. The initial logic incorrectly considered parameters eligible for such redeclarations.
+
+- **Review of Bug Patch:**
+  - The patch addresses the bug by removing the redeclaration logic that allowed function parameters to be treated as regular variables. Specifically, it removed the `isNamedParameter` check from `canBeRedeclared`, thereby preventing parameters from being identified as redeclarable.
+  - This alteration ensures that function parameters are not mistakenly optimized away or merged with other variable declarations, preserving the intended function signature semantics.
+
+#### 4. Summary of the Bug:
+The bug in the `ClosureVariableDeclarations` class resulted in the unintended redeclaration of function parameters during variable optimization. The faulty logic in the `canBeRedeclared` method allowed parameters to be mistaken as collapsible with subsequent variables, causing incorrect JavaScript output. The patch fixes this by refining the redeclaration criteria to exclude function parameters, aligning with strict mode JavaScript expectations and preventing erroneous variable merging.

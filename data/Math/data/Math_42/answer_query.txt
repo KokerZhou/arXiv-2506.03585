@@ -1,0 +1,342 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Apache Commons Math: Functional Review
+
+Apache Commons Math is a powerful Java library designed to provide a broad range of mathematical tools, making it ideal for scientific computing, engineering applications, and financial modeling. The library covers various mathematical domains, offering efficient implementations of commonly used algorithms.
+Key Functionalities
+
+    Linear Algebra & Matrix Computations
+        Supports matrix operations such as addition, multiplication, inversion, and decomposition.
+        Provides efficient eigenvalue and singular value decomposition (SVD) algorithms.
+        Handles vector and matrix transformations for numerical computing applications.
+
+    Complex Number Operations
+        Offers built-in support for complex arithmetic, including addition, subtraction, multiplication, and division.
+        Supports trigonometric and exponential functions in the complex plane.
+
+    Statistics & Probability Distributions
+        Implements descriptive statistics like mean, variance, skewness, and kurtosis.
+        Includes regression models (linear and multiple regression).
+        Provides a wide range of probability distributions (normal, binomial, Poisson, etc.) for statistical modeling.
+
+    Optimization & Root-Finding
+        Contains solvers for nonlinear optimization problems.
+        Includes root-finding algorithms such as Newton-Raphson and Brent’s method.
+        Provides support for constrained and unconstrained optimization.
+
+    Random Number Generation
+        Offers multiple random number generators (RNGs) for simulations.
+        Supports various sampling techniques and statistical tests.
+
+    Fractional Arithmetic & Precision Handling
+        Allows operations on fractions to maintain higher precision than floating-point arithmetic.
+        Supports exact arithmetic for rational numbers.
+
+    Numerical Analysis & Calculus
+        Implements numerical differentiation and integration methods.
+        Provides interpolation techniques, including polynomial and spline interpolation.
+
+    Differential Equations Solvers
+        Supports solving ordinary differential equations (ODEs).
+        Implements adaptive step-size methods for stability.
+
+    Robust Exception Handling & Localization
+        Offers well-defined exception classes for handling numerical errors.
+        Provides support for localized error messages.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <SimplexSolver>, summary : Solves linear optimization problems using the two-phase simplex method, managing data with a SimplexTableau and iteratively finding optimal solutions, configurable for convergence tolerance and iteration limits.
+ Class 2 : <SimplexTableau>, summary : Represents a tableau for the Simplex method to solve linear programming problems, storing the objective function and constraints, and providing methods for creation, manipulation, optimality checks, and solution retrieval.
+ Class 3 : <AbstractLinearOptimizer>, summary : Serves as a base for linear optimization, managing iteration counters, threshold settings, and defining a linear objective function with a maximum iteration limit.
+ Class 4 : <LinearObjectiveFunction>, summary : Represents a linear objective function for optimization, encapsulating coefficients and a constant term, with support for serialization.
+ Class 5 : <LinearConstraint>, summary : Models and evaluates linear constraints between expressions with coefficients and relationship types, supporting serialization.
+ Class 6 : <RealPointValuePair>, summary : Immutable container for a multidimensional point and its objective function value, designed for optimization and supports serialization.
+ Class 7 : <Array2DRowRealMatrix>, summary : Represents a 2D matrix of doubles, supporting serialization and including a default constructor and math exception handling.
+ Class 8 : <RealVectorFormat>, summary : Formats and parses vectors with customizable string representations, including prefix, suffix, and separator, while handling whitespace and number formatting.
+ Class 9 : <ArrayRealVector>, summary : Represents a double array vector with operations for addition, subtraction, dot product, outer product, element access, norms, function mapping, appending, and subvector extraction.
+ Class 10 : <Precision>, summary : Provides utility functions for precise numerical comparisons and safe computations, including constants like `EPSILON` and `SAFE_MIN`.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testMath713NegativeVariable
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError
+
+--- Stack Trace ---
+--- org.apache.commons.math.optimization.linear.SimplexSolverTest::testMath713NegativeVariable
+junit.framework.AssertionFailedError
+	at org.junit.Assert.fail(Assert.java:86)
+	at org.junit.Assert.assertTrue(Assert.java:41)
+	at org.junit.Assert.assertTrue(Assert.java:52)
+	at org.apache.commons.math.optimization.linear.SimplexSolverTest.testMath713NegativeVariable(SimplexSolverTest.java:43)
+
+--- Test Function Code ---
+@Test
+    public void testMath713NegativeVariable() {
+        LinearObjectiveFunction f = new LinearObjectiveFunction(new double[] {1.0, 1.0}, 0.0d);
+        ArrayList<LinearConstraint> constraints = new ArrayList<LinearConstraint>();
+        constraints.add(new LinearConstraint(new double[] {1, 0}, Relationship.EQ, 1));
+
+        double epsilon = 1e-6;
+        SimplexSolver solver = new SimplexSolver();
+        RealPointValuePair solution = solver.optimize(f, constraints, GoalType.MINIMIZE, true);
+
+        Assert.assertTrue(Precision.compareTo(solution.getPoint()[0], 0.0d, epsilon) >= 0);
+        Assert.assertTrue(Precision.compareTo(solution.getPoint()[1], 0.0d, epsilon) >= 0);
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[MATH-713] Negative value with restrictNonNegative - ASF JIRA
+Description:
+Problem: commons-math-2.2 SimplexSolver.
+A variable with 0 coefficient may be assigned a negative value nevertheless restrictToNonnegative flag in call:
+SimplexSolver.optimize(function, constraints, GoalType.MINIMIZE, true);
+Function
+1 * x + 1 * y + 0
+Constraints:
+1 * x + 0 * y = 1
+Result:
+x = 1; y = -1;
+Probably variables with 0 coefficients are omitted at some point of computation and because of that the restrictions do not affect their values.
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.math.optimization.linear.SimplexTableau.java in method getSolution.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: commons.math.optimization.linear.SimplexTableau.java
+
+public class SimplexTableau {
+
+    * Initialize the labels for the columns.
+    protected void initializeColumnLabels() {
+          if (getNumObjectiveFunctions() == 2) {
+            columnLabels.add("W");
+          }
+          columnLabels.add("Z");
+          for (int i = 0; i < getOriginalNumDecisionVariables(); i++) {
+            columnLabels.add("x" + i);
+          }
+          if (!restrictToNonNegative) {
+            columnLabels.add(NEGATIVE_VAR_COLUMN_LABEL);
+          }
+          for (int i = 0; i < getNumSlackVariables(); i++) {
+            columnLabels.add("s" + i);
+          }
+          for (int i = 0; i < getNumArtificialVariables(); i++) {
+            columnLabels.add("a" + i);
+          }
+          columnLabels.add("RHS");
+        }
+
+    * Checks whether the given column is basic.
+         * @param col index of the column to check
+         * @return the row that the variable is basic in.  null if the column is not basic
+    protected Integer getBasicRow(final int col) {
+            Integer row = null;
+            for (int i = 0; i < getHeight(); i++) {
+                final double entry = getEntry(i, col);
+                if (Precision.equals(entry, 1d, maxUlps) && (row == null)) {
+                    row = i;
+                } else if (!Precision.equals(entry, 0d, maxUlps)) {
+                    return null;
+                }
+            }
+            return row;
+        }
+
+    * Removes the phase 1 objective function, positive cost non-artificial variables,
+         * and the non-basic artificial variables from this tableau.
+    protected void dropPhase1Objective() {
+            if (getNumObjectiveFunctions() == 1) {
+                return;
+            }
+    
+            List<Integer> columnsToDrop = new ArrayList<Integer>();
+            columnsToDrop.add(0);
+    
+            // positive cost non-artificial variables
+            for (int i = getNumObjectiveFunctions(); i < getArtificialVariableOffset(); i++) {
+                final double entry = tableau.getEntry(0, i);
+                if (Precision.compareTo(entry, 0d, maxUlps) > 0) {
+                    columnsToDrop.add(i);
+                }
+            }
+    
+            // non-basic artificial variables
+            for (int i = 0; i < getNumArtificialVariables(); i++) {
+              int col = i + getArtificialVariableOffset();
+              if (getBasicRow(col) == null) {
+                columnsToDrop.add(col);
+              }
+            }
+    
+            double[][] matrix = new double[getHeight() - 1][getWidth() - columnsToDrop.size()];
+            for (int i = 1; i < getHeight(); i++) {
+              int col = 0;
+              for (int j = 0; j < getWidth(); j++) {
+                if (!columnsToDrop.contains(j)) {
+                  matrix[i - 1][col++] = tableau.getEntry(i, j);
+                }
+              }
+            }
+    
+            for (int i = columnsToDrop.size() - 1; i >= 0; i--) {
+              columnLabels.remove((int) columnsToDrop.get(i));
+            }
+    
+            this.tableau = new Array2DRowRealMatrix(matrix);
+            this.numArtificialVariables = 0;
+        }
+
+    * Returns whether the problem is at an optimal state.
+         * @return whether the model has been solved
+    boolean isOptimal() {
+            for (int i = getNumObjectiveFunctions(); i < getWidth() - 1; i++) {
+                final double entry = tableau.getEntry(0, i);
+                if (Precision.compareTo(entry, 0d, epsilon) < 0) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+    * Get the current solution.
+         *
+         * @return current solution
+    protected RealPointValuePair getSolution() {
+          int negativeVarColumn = columnLabels.indexOf(NEGATIVE_VAR_COLUMN_LABEL);
+          Integer negativeVarBasicRow = negativeVarColumn > 0 ? getBasicRow(negativeVarColumn) : null;
+          double mostNegative = negativeVarBasicRow == null ? 0 : getEntry(negativeVarBasicRow, getRhsOffset());
+    
+          Set<Integer> basicRows = new HashSet<Integer>();
+          double[] coefficients = new double[getOriginalNumDecisionVariables()];
+          for (int i = 0; i < coefficients.length; i++) {
+              int colIndex = columnLabels.indexOf("x" + i);
+              if (colIndex < 0) {
+                coefficients[i] = 0;
+                continue;
+              }
+              Integer basicRow = getBasicRow(colIndex);
+                  // if the basic row is found to be the objective function row
+                  // set the coefficient to 0 -> this case handles unconstrained 
+                  // variables that are still part of the objective function
+              if (basicRows.contains(basicRow)) {
+                  // if multiple variables can take a given value
+                  // then we choose the first and set the rest equal to 0
+                  coefficients[i] = 0 - (restrictToNonNegative ? 0 : mostNegative);
+              } else {
+                  basicRows.add(basicRow);
+                  coefficients[i] =
+                      (basicRow == null ? 0 : getEntry(basicRow, getRhsOffset())) -
+                      (restrictToNonNegative ? 0 : mostNegative);
+              }
+          }
+          return new RealPointValuePair(coefficients, f.getValue(coefficients));
+        }
+
+    * Subtracts a multiple of one row from another.
+         * <p>
+         * After application of this operation, the following will hold:
+         *   minuendRow = minuendRow - multiple * subtrahendRow
+         * </p>
+         * @param dividendRow index of the row
+         * @param divisor value of the divisor
+    protected void divideRow(final int dividendRow, final double divisor) {
+            for (int j = 0; j < getWidth(); j++) {
+                tableau.setEntry(dividendRow, j, tableau.getEntry(dividendRow, j) / divisor);
+            }
+        }
+
+    * Subtracts a multiple of one row from another.
+         * <p>
+         * After application of this operation, the following will hold:
+         *   minuendRow = minuendRow - multiple * subtrahendRow
+         * </p>
+         * @param minuendRow row index
+         * @param subtrahendRow row index
+         * @param multiple multiplication factor
+    protected void subtractRow(final int minuendRow, final int subtrahendRow,
+                                   final double multiple) {
+            tableau.setRowVector(minuendRow, tableau.getRowVector(minuendRow)
+                .subtract(tableau.getRowVector(subtrahendRow).mapMultiply(multiple)));
+        }
+
+}
+
+
+
+Patch for class commons.math.optimization.linear.SimplexTableau.java: 
+diff --git a/src/main/java/org/apache/commons/math/optimization/linear/SimplexTableau.java b/src/main/java/org/apache/commons/math/optimization/linear/SimplexTableau.java
+index d96c916..02c22b5 100644
+--- a/src/main/java/org/apache/commons/math/optimization/linear/SimplexTableau.java
++++ b/src/main/java/org/apache/commons/math/optimization/linear/SimplexTableau.java
+@@ -407,12 +407,10 @@ class SimplexTableau implements Serializable {
+             continue;
+           }
+           Integer basicRow = getBasicRow(colIndex);
+-          if (basicRow != null && basicRow == 0) {
+               // if the basic row is found to be the objective function row
+               // set the coefficient to 0 -> this case handles unconstrained 
+               // variables that are still part of the objective function
+-              coefficients[i] = 0;
+-          } else if (basicRows.contains(basicRow)) {
++          if (basicRows.contains(basicRow)) {
+               // if multiple variables can take a given value
+               // then we choose the first and set the rest equal to 0
+               coefficients[i] = 0 - (restrictToNonNegative ? 0 : mostNegative);
+
+
+
+
+
+
+
+Now, let's start:

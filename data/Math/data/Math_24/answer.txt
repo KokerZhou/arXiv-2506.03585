@@ -1,0 +1,58 @@
+# Bug Report: [MATH-855] "BrentOptimizer" Not Always Reporting the Best Point - ASF JIRA
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case
+The test case `testMath855` is designed to validate the functionality of the `BrentOptimizer` class by ensuring that it reports the best point found during optimization. Specifically, it checks that the optimized point returned by the optimizer is less than or equal to the value of the expected optimal point for a contrived function combining the sine function and a step function. 
+
+#### Expected vs. Actual Behavior
+**Expected Behavior**: The optimizer should return the best point (i.e., the lowest function value) from the evaluated points. The assertion should evaluate successfully if the returned point provides a function value less than or equal to that of the expected minimum.
+
+**Actual Behavior**: The test fails with the following error:
+```
+junit.framework.AssertionFailedError: Best point not reported
+```
+The failure indicates that the optimizer did not correctly identify and return the best point encountered during the optimization process, particularly failing to check against the previously evaluated point.
+
+**Key Observations**:
+- The failure occurs in `BrentOptimizerTest.testMath855` at line 213.
+- The stack trace shows that the assertion checking the returned point compares it incorrectly against the expected value, suggesting that the optimizer logic may not have stored or retrieved the best point correctly, and possibly always returning the last evaluated point without verification.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries
+The test case logically points to the **BrentOptimizer** class located in the package `org.apache.commons.math3.optimization.univariate`. This class implements the core functionality of the Brent's algorithm for univariate function minimization, which is the main component being tested. The failure in the function’s logic to keep track of the best point directly impacts the outcome of `testMath855`.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+The buggy method identified is **`doOptimize()`** within the `BrentOptimizer` class. It contains the logic responsible for executing the optimization process using Brent's method. A critical point in this method involves determining the best point found during the iterations:
+
+- There is a missing check that needs to ensure that upon convergence or termination, the best of the current and previously evaluated points is returned instead of merely the current point.
+
+#### Review of Bug Patch
+The root cause of the bug lies in the code's final return statement when the `doOptimize()` method concludes its optimization process. The original code was designed to return what it identified as the current potential best, without properly checking if it was truly the best encountered:
+
+```java
+if (checker != null) {
+    if (checker.converged(iter, previous, current)) {
+        return best(current, previous, isMinim); // Original Return
+    }
+}
+```
+
+After the patch was applied, this was changed to:
+
+```java
+return current; // Updated Return
+```
+
+This fix implies that during the concluding iterations, it will always consider returning the current point found without comparing it to the historical best, which had been stored. 
+
+The bug patch enhances logic as follows:
+- By removing the reliance on a potentially flawed historical comparison, the algorithm now defaults to sending the point it considers currently best after checking all available evaluations.
+
+### 4. Summary of the Bug
+In summary, the `BrentOptimizer` failed to report the best point it encountered due to a logic flaw in the `doOptimize()` method where the best point was not correctly retained and compared during the optimization iterations. The bug fix implemented allows the optimizer to prioritize the correct point after the completion of evaluations, ensuring that the output aligns with expectations in all scenarios handled by the optimization process. The successful passing of `testMath855` post-fix confirms the bug resolution and improved behavior of the optimization algorithm.
+
+This report thoroughly details the failure point, root cause, and fix, along with an understanding of how to replicate and assess the underlying issue.

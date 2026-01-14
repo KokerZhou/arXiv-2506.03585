@@ -1,0 +1,59 @@
+# Bug Report
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case:
+The test case `testIsSupportLowerBoundInclusive` is designed to verify whether the lower bound of the support for a probability distribution (specifically the F-distribution) is inclusive or not. The test asserts that the method `isSupportLowerBoundInclusive()` should return `false`, indicating that the lower bound is not inclusive.
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior:** The method `isSupportLowerBoundInclusive()` for the `FDistribution` class should return `false`, which implies that the probability density function does not include the lower bound in its valid range. This is indicated by the conditional check in the test case which validates that the density function does not return a finite value for the lower bound.
+- **Actual Behavior:** The method `isSupportLowerBoundInclusive()` currently returns `true`. Therefore, the assertion fails, and the test case throws an `AssertionFailedError`:
+
+```
+junit.framework.AssertionFailedError: expected:<false> but was:<true>
+```
+
+The relevant portions include:
+```java
+Assert.assertEquals(
+    !Double.isInfinite(lowerBound) && !Double.isNaN(result) &&
+    !Double.isInfinite(result,
+    distribution.isSupportLowerBoundInclusive());
+```
+
+#### Key Observations:
+- The assertion failure highlights that the logic within the `FDistribution` implementation of `isSupportLowerBoundInclusive` does not align with the expected behavior defined in the test. The stack trace points to `org.apache.commons.math3.distribution.FDistributionTest::testIsSupportLowerBoundInclusive` as the source of the failure.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries:
+The failing test case directly references:
+- **Class:** `FDistribution`
+  - **Path:** `commons.math3.distribution.FDistribution`
+  - **Summary:** This class defines the F distribution's behavior, including methods for calculating probability density and validating statistical functions like support bounds.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+- **Buggy Method in FDistribution:**
+    ```java
+    public boolean isSupportLowerBoundInclusive() {
+        return true;
+    }
+    ```
+  - **Functionality:** This method should indicate whether the lower bound is included in the distribution's support. The incorrect return value leads directly to the failing test.
+
+#### Review of Bug Patch
+- **Patch for FDistribution:**
+    ```java
+    -        return true; // Previous bug-prone implementation
+    +        return false; // Corrected return value per definition
+    ```
+
+- **Root Cause Identification:** The original implementation did not conform to the statistical understanding of the F distribution, which mathematically should not include zero in the probability density function. The patch ensures that the distribution accurately reflects its mathematical properties and adheres to the expected behavior.
+
+### 4. Summary of the Bug
+- **Title:** [MATH-859] Fix and then deprecate isSupportXxxInclusive in RealDistribution interface - ASF JIRA
+- **Description:** The `isSupportLowerBoundInclusive` method incorrectly reported inclusivity for the lower bound in the F distribution. According to mathematical definitions, this should be `false`. This bug led to the failure in the `testIsSupportLowerBoundInclusive` test, which expected a `false` return value. The identified patch has rectified this issue, ensuring the method returns the correct value as per proposed definitions for proper functionality in future versions.
+
+The resolution involves both updating the logic in the `FDistribution` method and harmonizing various support methods across related classes to ensure they adhere to statistical correctness.

@@ -1,0 +1,956 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : The given project that you should analyze is Closure, or more specifically compiler for the Closure. 
+This Summary describe what Closure is and the objective of the project ( Closure Compiler )
+
+A Closure in JavaScript is a function that retains access to its outer scope even after the outer function has finished execution. This is made possible by JavaScript's lexical scoping, which allows inner functions to capture and "remember" the variables of their parent functions.
+
+For example:
+
+function outer() {
+  let message = "Hello, World!";
+  function inner() {
+    console.log(message); // Inner function retains access to message
+  }
+  return inner;
+}
+const myClosure = outer();
+myClosure(); // Outputs: "Hello, World!"
+
+Here, myClosure retains access to message even though outer() has already finished execution.
+
+Closures have several practical applications, such as:
+
+1.Emulating private variables
+2.Creating function factories
+3.Handling event listeners and callbacks
+4.Maintaining independent states in loops
+
+Given project you have to debug, the Closure Compiler, is an advanced JavaScript compiler and optimizer. Unlike traditional compilers that translate source code into machine code, Closure Compiler processes JavaScript by:
+
+1.Removing dead code: Eliminates unused code to reduce file size.
+2.Minifying and renaming variables: Optimizes variable names to make JavaScript more efficient.
+3.Checking syntax and types: Performs type checking and warns about potential errors.
+4.Optimizing performance: Applies aggressive optimizations, particularly in its ADVANCED mode.
+
+
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <ErrorFunctionType>, summary : Represents a built-in error constructor in JavaScript with a function signature including optional parameters and a return type set to the instance type.
+ Class 2 : <Config>, summary : Provides configuration settings for AST factory during compilation, including language mode, JSDoc parsing, IDE mode, annotations, and ECMAScript feature support.
+ Class 3 : <PeepholeOptimizationsPass>, summary : Performs peephole optimizations on JavaScript code to improve efficiency and reduce size by applying transformations like constant folding and dead code elimination, revisiting modified AST nodes, and integrating with the compiler framework.
+ Class 4 : <UnionTypeBuilder>, summary : Constructs union types with alternate types, handling special cases and duplicates, while providing memoization for built types.
+ Class 5 : <InputId>, summary : Represents a unique string identifier for `CompilerInput`, offering methods for retrieval, equality check, and hash code generation.
+ Class 6 : <LineNumberCheck>, summary : Ensures all AST nodes have monotonic line numbers and reports errors for missing source locations during traversal.
+ Class 7 : <FunctionParamBuilder>, summary : Constructs Rhino `Node` representations for JavaScript function parameters, managing required, optional, and variable-length arguments with order checks and support for copying specifications.
+ Class 8 : <DiagnosticGroups>, summary : Manages diagnostic groups for the Closure Compiler, enabling configuration of warning levels to improve code quality.
+ Class 9 : <JsAst>, summary : Generates and manages an AST for JavaScript code, parsing it with error handling, storing nodes for optimization, and managing source file metadata.
+ Class 10 : <DiagnosticType>, summary : Represents compile or analysis error types with severity levels and message formatting, facilitating error management.
+ Class 11 : <PeepholeSubstituteAlternateSyntax>, summary : Optimizes JavaScript by substituting compact syntax for conditional expressions, function calls, and other constructs, simplifying conditionals, removing redundant exit points, optimizing boolean expressions, rewriting object constructors, and replacing redundant method calls to enhance code size and execution efficiency.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testIssue925
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError:
+
+--- Stack Trace ---
+--- com.google.javascript.jscomp.PeepholeSubstituteAlternateSyntaxTest::testIssue925
+junit.framework.AssertionFailedError: 
+Expected: x[--y]===1?x[y]=0:x[y]=1
+Result: x[y]=x[--y]===1?0:1
+Node tree inequality:
+Tree1:
+BLOCK [synthetic: 1]
+    SCRIPT 1 [synthetic: 1] [source_file: expected0] [input_id: InputId: expected0]
+        EXPR_RESULT 1 [source_file: expected0]
+            HOOK 1 [source_file: expected0]
+                SHEQ 1 [source_file: expected0]
+                    GETELEM 1 [source_file: expected0]
+                        NAME x 1 [source_file: expected0]
+                        DEC 1 [source_file: expected0]
+                            NAME y 1 [source_file: expected0]
+                    NUMBER 1.0 1 [source_file: expected0]
+                ASSIGN 1 [source_file: expected0]
+                    GETELEM 1 [source_file: expected0]
+                        NAME x 1 [source_file: expected0]
+                        NAME y 1 [source_file: expected0]
+                    NUMBER 0.0 1 [source_file: expected0]
+                ASSIGN 1 [source_file: expected0]
+                    GETELEM 1 [source_file: expected0]
+                        NAME x 1 [source_file: expected0]
+                        NAME y 1 [source_file: expected0]
+                    NUMBER 1.0 1 [source_file: expected0]
+Tree2:
+BLOCK [synthetic: 1]
+    SCRIPT 1 [synthetic: 1] [source_file: testcode] [input_id: InputId: testcode]
+        EXPR_RESULT 2 [source_file: testcode]
+            ASSIGN 2 [source_file: testcode]
+                GETELEM 2 [source_file: testcode]
+                    NAME x 2 [source_file: testcode]
+                    NAME y 2 [source_file: testcode]
+                HOOK 1 [source_file: testcode]
+                    SHEQ 1 [source_file: testcode]
+                        GETELEM 1 [source_file: testcode]
+                            NAME x 1 [source_file: testcode]
+                            DEC 1 [source_file: testcode]
+                                NAME y 1 [source_file: testcode]
+                        NUMBER 1.0 1 [source_file: testcode]
+                    NUMBER 0.0 2 [source_file: testcode]
+                    NUMBER 1.0 4 [source_file: testcode]
+Subtree1: HOOK 1 [source_file: expected0]
+    SHEQ 1 [source_file: expected0]
+        GETELEM 1 [source_file: expected0]
+            NAME x 1 [source_file: expected0]
+            DEC 1 [source_file: expected0]
+                NAME y 1 [source_file: expected0]
+        NUMBER 1.0 1 [source_file: expected0]
+    ASSIGN 1 [source_file: expected0]
+        GETELEM 1 [source_file: expected0]
+            NAME x 1 [source_file: expected0]
+            NAME y 1 [source_file: expected0]
+        NUMBER 0.0 1 [source_file: expected0]
+    ASSIGN 1 [source_file: expected0]
+        GETELEM 1 [source_file: expected0]
+            NAME x 1 [source_file: expected0]
+            NAME y 1 [source_file: expected0]
+        NUMBER 1.0 1 [source_file: expected0]
+Subtree2: ASSIGN 2 [source_file: testcode]
+    GETELEM 2 [source_file: testcode]
+        NAME x 2 [source_file: testcode]
+        NAME y 2 [source_file: testcode]
+    HOOK 1 [source_file: testcode]
+        SHEQ 1 [source_file: testcode]
+            GETELEM 1 [source_file: testcode]
+                NAME x 1 [source_file: testcode]
+                DEC 1 [source_file: testcode]
+                    NAME y 1 [source_file: testcode]
+            NUMBER 1.0 1 [source_file: testcode]
+        NUMBER 0.0 2 [source_file: testcode]
+        NUMBER 1.0 4 [source_file: testcode]
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.Assert.assertTrue(Assert.java:22)
+	at junit.framework.Assert.assertNull(Assert.java:277)
+	at junit.framework.TestCase.assertNull(TestCase.java:447)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:924)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:459)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:385)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:354)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:342)
+	at com.google.javascript.jscomp.PeepholeSubstituteAlternateSyntaxTest.testIssue925(PeepholeSubstituteAlternateSyntaxTest.java:967)
+
+--- Test Function Code ---
+public void testIssue925() {
+    test(
+
+--- Related Functions ---
+/**
+   * Verifies that the compiler pass's JS output matches the expected output.
+   *
+   * @param js Input
+   * @param expected Expected JS output
+   */
+  public void test(String js, String expected) {
+    test(js, expected, (DiagnosticType) null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output,
+   * or that an expected error is encountered.
+   *
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   */
+  public void test(String js, String expected, DiagnosticType error) {
+    test(js, expected, error, null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   */
+  public void test(String js, String expected,
+                   DiagnosticType error, DiagnosticType warning) {
+    test(externsInputs, js, expected, error, warning, null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param externs Externs inputs
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   * @param description The description of the expected warning,
+   *      or null if no warning is expected or if the warning's description
+   *      should not be examined
+   */
+  public void test(List<SourceFile> externs, String js, String expected,
+                   DiagnosticType error,
+                   DiagnosticType warning, String description) {
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param compiler A compiler that has been initialized via
+   *     {@link Compiler#init}
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   * @param description The description of the expected warning,
+   *      or null if no warning is expected or if the warning's description
+   *      should not be examined
+   */
+  private void test(Compiler compiler, String[] expected,
+                    DiagnosticType error, DiagnosticType warning,
+                    String description) {
+
+===========================
+
+
+
+
+###4. Bug Report : ### Issue Summary ###
+if statement
+### Discussion ###
+##User 1:
+<b>What steps will reproduce the problem?</b>
+INPUT:
+if( es[--esi][ es[esi+1] ] === 1)
+{
+	es[esi] = 0;
+}
+else
+{
+	es[esi] = 1;
+}
+OUTPUT:
+es[esi] = 1 === es[--esi][es[esi + 1]] ? 0 : 1;
+BUT MUST BE
+es[--esi] = 1 === es[esi][es[esi + 1]] ? 0 : 1;
+Im using latest version on windows
+##User 2:
+Thank you for the report.
+##User 3:
+This issue was closed by revision 5b9485903b5e.
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class javascript.jscomp.PeepholeSubstituteAlternateSyntax.java in method tryMinimizeIf.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: javascript.jscomp.PeepholeSubstituteAlternateSyntax.java
+
+public class PeepholeSubstituteAlternateSyntax {
+
+    * Tries apply our various peephole minimizations on the passed in node.
+    @Override
+      @SuppressWarnings("fallthrough")
+      public Node optimizeSubtree(Node node) {
+        switch(node.getType()) {
+          case Token.RETURN: {
+            Node result = tryRemoveRedundantExit(node);
+            if (result != node) {
+              return result;
+            }
+            result = tryReplaceExitWithBreak(node);
+            if (result != node) {
+              return result;
+            }
+            return tryReduceReturn(node);
+          }
+    
+          case Token.THROW: {
+            Node result = tryRemoveRedundantExit(node);
+            if (result != node) {
+              return result;
+            }
+            return tryReplaceExitWithBreak(node);
+          }
+    
+          // TODO(johnlenz): Maybe remove redundant BREAK and CONTINUE. Overlaps
+          // with MinimizeExitPoints.
+    
+          case Token.NOT:
+            tryMinimizeCondition(node.getFirstChild());
+            return tryMinimizeNot(node);
+    
+          case Token.IF:
+            tryMinimizeCondition(node.getFirstChild());
+            return tryMinimizeIf(node);
+    
+          case Token.EXPR_RESULT:
+            tryMinimizeCondition(node.getFirstChild());
+            return node;
+    
+          case Token.HOOK:
+            tryMinimizeCondition(node.getFirstChild());
+            return node;
+    
+          case Token.WHILE:
+          case Token.DO:
+            tryMinimizeCondition(NodeUtil.getConditionExpression(node));
+            return node;
+    
+          case Token.FOR:
+            if (!NodeUtil.isForIn(node)) {
+              tryJoinForCondition(node);
+              tryMinimizeCondition(NodeUtil.getConditionExpression(node));
+            }
+            return node;
+    
+          case Token.TRUE:
+          case Token.FALSE:
+            return reduceTrueFalse(node);
+    
+          case Token.NEW:
+            node = tryFoldStandardConstructors(node);
+            if (!node.isCall()) {
+              return node;
+            }
+            // Fall through on purpose because tryFoldStandardConstructors() may
+            // convert a NEW node into a CALL node
+          case Token.CALL:
+            Node result =  tryFoldLiteralConstructor(node);
+            if (result == node) {
+              result = tryFoldSimpleFunctionCall(node);
+              if (result == node) {
+                result = tryFoldImmediateCallToBoundFunction(node);
+              }
+            }
+            return result;
+    
+          case Token.COMMA:
+            return trySplitComma(node);
+    
+          case Token.NAME:
+            return tryReplaceUndefined(node);
+    
+          case Token.BLOCK:
+            return tryReplaceIf(node);
+    
+          case Token.ARRAYLIT:
+            return tryMinimizeArrayLiteral(node);
+    
+          default:
+            return node; //Nothing changed
+        }
+      }
+
+    * Try turning IF nodes into smaller HOOKs
+       *
+       * Returns the replacement for n or the original if no replacement was
+       * necessary.
+    private Node tryMinimizeIf(Node n) {
+    
+        Node parent = n.getParent();
+    
+        Node cond = n.getFirstChild();
+    
+        /* If the condition is a literal, we'll let other
+         * optimizations try to remove useless code.
+         */
+        if (NodeUtil.isLiteralValue(cond, true)) {
+          return n;
+        }
+    
+        Node thenBranch = cond.getNext();
+        Node elseBranch = thenBranch.getNext();
+    
+        if (elseBranch == null) {
+          if (isFoldableExpressBlock(thenBranch)) {
+            Node expr = getBlockExpression(thenBranch);
+            if (!late && isPropertyAssignmentInExpression(expr)) {
+              // Keep opportunities for CollapseProperties such as
+              // a.longIdentifier || a.longIdentifier = ... -> var a = ...;
+              // until CollapseProperties has been run.
+              return n;
+            }
+    
+            if (cond.isNot()) {
+              // if(!x)bar(); -> x||bar();
+              if (isLowerPrecedenceInExpression(cond, OR_PRECEDENCE) &&
+                  isLowerPrecedenceInExpression(expr.getFirstChild(),
+                      OR_PRECEDENCE)) {
+                // It's not okay to add two sets of parentheses.
+                return n;
+              }
+    
+              Node or = IR.or(
+                  cond.removeFirstChild(),
+                  expr.removeFirstChild()).srcref(n);
+              Node newExpr = NodeUtil.newExpr(or);
+              parent.replaceChild(n, newExpr);
+              reportCodeChange();
+    
+              return newExpr;
+            }
+    
+            // if(x)foo(); -> x&&foo();
+            if (isLowerPrecedenceInExpression(cond, AND_PRECEDENCE) &&
+                isLowerPrecedenceInExpression(expr.getFirstChild(),
+                    AND_PRECEDENCE)) {
+              // One additional set of parentheses is worth the change even if
+              // there is no immediate code size win. However, two extra pair of
+              // {}, we would have to think twice. (unless we know for sure the
+              // we can further optimize its parent.
+              return n;
+            }
+    
+            n.removeChild(cond);
+            Node and = IR.and(cond, expr.removeFirstChild()).srcref(n);
+            Node newExpr = NodeUtil.newExpr(and);
+            parent.replaceChild(n, newExpr);
+            reportCodeChange();
+    
+            return newExpr;
+          } else {
+    
+            // Try to combine two IF-ELSE
+            if (NodeUtil.isStatementBlock(thenBranch) &&
+                thenBranch.hasOneChild()) {
+              Node innerIf = thenBranch.getFirstChild();
+    
+              if (innerIf.isIf()) {
+                Node innerCond = innerIf.getFirstChild();
+                Node innerThenBranch = innerCond.getNext();
+                Node innerElseBranch = innerThenBranch.getNext();
+    
+                if (innerElseBranch == null &&
+                     !(isLowerPrecedenceInExpression(cond, AND_PRECEDENCE) &&
+                       isLowerPrecedenceInExpression(innerCond, AND_PRECEDENCE))) {
+                  n.detachChildren();
+                  n.addChildToBack(
+                      IR.and(
+                          cond,
+                          innerCond.detachFromParent())
+                          .srcref(cond));
+                  n.addChildrenToBack(innerThenBranch.detachFromParent());
+                  reportCodeChange();
+                  // Not worth trying to fold the current IF-ELSE into && because
+                  // the inner IF-ELSE wasn't able to be folded into && anyways.
+                  return n;
+                }
+              }
+            }
+          }
+    
+          return n;
+        }
+    
+        /* TODO(dcc) This modifies the siblings of n, which is undesirable for a
+         * peephole optimization. This should probably get moved to another pass.
+         */
+        tryRemoveRepeatedStatements(n);
+    
+        // if(!x)foo();else bar(); -> if(x)bar();else foo();
+        // An additional set of curly braces isn't worth it.
+        if (cond.isNot() && !consumesDanglingElse(elseBranch)) {
+          n.replaceChild(cond, cond.removeFirstChild());
+          n.removeChild(thenBranch);
+          n.addChildToBack(thenBranch);
+          reportCodeChange();
+          return n;
+        }
+    
+        // if(x)return 1;else return 2; -> return x?1:2;
+        if (isReturnExpressBlock(thenBranch) && isReturnExpressBlock(elseBranch)) {
+          Node thenExpr = getBlockReturnExpression(thenBranch);
+          Node elseExpr = getBlockReturnExpression(elseBranch);
+          n.removeChild(cond);
+          thenExpr.detachFromParent();
+          elseExpr.detachFromParent();
+    
+          // note - we ignore any cases with "return;", technically this
+          // can be converted to "return undefined;" or some variant, but
+          // that does not help code size.
+          Node returnNode = IR.returnNode(
+                                IR.hook(cond, thenExpr, elseExpr)
+                                    .srcref(n));
+          parent.replaceChild(n, returnNode);
+          reportCodeChange();
+          return returnNode;
+        }
+    
+        boolean thenBranchIsExpressionBlock = isFoldableExpressBlock(thenBranch);
+        boolean elseBranchIsExpressionBlock = isFoldableExpressBlock(elseBranch);
+    
+        if (thenBranchIsExpressionBlock && elseBranchIsExpressionBlock) {
+          Node thenOp = getBlockExpression(thenBranch).getFirstChild();
+          Node elseOp = getBlockExpression(elseBranch).getFirstChild();
+          if (thenOp.getType() == elseOp.getType()) {
+            // if(x)a=1;else a=2; -> a=x?1:2;
+            if (NodeUtil.isAssignmentOp(thenOp)) {
+              Node lhs = thenOp.getFirstChild();
+              if (areNodesEqualForInlining(lhs, elseOp.getFirstChild()) &&
+                  // if LHS has side effects, don't proceed [since the optimization
+                  // evaluates LHS before cond]
+                  // NOTE - there are some circumstances where we can
+                  // proceed even if there are side effects...
+                  !mayEffectMutableState(lhs)) {
+    
+                n.removeChild(cond);
+                Node assignName = thenOp.removeFirstChild();
+                Node thenExpr = thenOp.removeFirstChild();
+                Node elseExpr = elseOp.getLastChild();
+                elseOp.removeChild(elseExpr);
+    
+                Node hookNode = IR.hook(cond, thenExpr, elseExpr).srcref(n);
+                Node assign = new Node(thenOp.getType(), assignName, hookNode)
+                                  .srcref(thenOp);
+                Node expr = NodeUtil.newExpr(assign);
+                parent.replaceChild(n, expr);
+                reportCodeChange();
+    
+                return expr;
+              }
+            }
+          }
+          // if(x)foo();else bar(); -> x?foo():bar()
+          n.removeChild(cond);
+          thenOp.detachFromParent();
+          elseOp.detachFromParent();
+          Node expr = IR.exprResult(
+              IR.hook(cond, thenOp, elseOp).srcref(n));
+          parent.replaceChild(n, expr);
+          reportCodeChange();
+          return expr;
+        }
+    
+        boolean thenBranchIsVar = isVarBlock(thenBranch);
+        boolean elseBranchIsVar = isVarBlock(elseBranch);
+    
+        // if(x)var y=1;else y=2  ->  var y=x?1:2
+        if (thenBranchIsVar && elseBranchIsExpressionBlock &&
+            getBlockExpression(elseBranch).getFirstChild().isAssign()) {
+    
+          Node var = getBlockVar(thenBranch);
+          Node elseAssign = getBlockExpression(elseBranch).getFirstChild();
+    
+          Node name1 = var.getFirstChild();
+          Node maybeName2 = elseAssign.getFirstChild();
+    
+          if (name1.hasChildren()
+              && maybeName2.isName()
+              && name1.getString().equals(maybeName2.getString())) {
+            Node thenExpr = name1.removeChildren();
+            Node elseExpr = elseAssign.getLastChild().detachFromParent();
+            cond.detachFromParent();
+            Node hookNode = IR.hook(cond, thenExpr, elseExpr)
+                                .srcref(n);
+            var.detachFromParent();
+            name1.addChildrenToBack(hookNode);
+            parent.replaceChild(n, var);
+            reportCodeChange();
+            return var;
+          }
+    
+        // if(x)y=1;else var y=2  ->  var y=x?1:2
+        } else if (elseBranchIsVar && thenBranchIsExpressionBlock &&
+            getBlockExpression(thenBranch).getFirstChild().isAssign()) {
+    
+          Node var = getBlockVar(elseBranch);
+          Node thenAssign = getBlockExpression(thenBranch).getFirstChild();
+    
+          Node maybeName1 = thenAssign.getFirstChild();
+          Node name2 = var.getFirstChild();
+    
+          if (name2.hasChildren()
+              && maybeName1.isName()
+              && maybeName1.getString().equals(name2.getString())) {
+            Node thenExpr = thenAssign.getLastChild().detachFromParent();
+            Node elseExpr = name2.removeChildren();
+            cond.detachFromParent();
+            Node hookNode = IR.hook(cond, thenExpr, elseExpr)
+                                .srcref(n);
+            var.detachFromParent();
+            name2.addChildrenToBack(hookNode);
+            parent.replaceChild(n, var);
+            reportCodeChange();
+    
+            return var;
+          }
+        }
+    
+        return n;
+      }
+
+    * Try to remove duplicate statements from IF blocks. For example:
+       *
+       * if (a) {
+       *   x = 1;
+       *   return true;
+       * } else {
+       *   x = 2;
+       *   return true;
+       * }
+       *
+       * becomes:
+       *
+       * if (a) {
+       *   x = 1;
+       * } else {
+       *   x = 2;
+       * }
+       * return true;
+       *
+       * @param n The IF node to examine.
+    private void tryRemoveRepeatedStatements(Node n) {
+        Preconditions.checkState(n.isIf());
+    
+        Node parent = n.getParent();
+        if (!NodeUtil.isStatementBlock(parent)) {
+          // If the immediate parent is something like a label, we
+          // can't move the statement, so bail.
+          return;
+        }
+    
+        Node cond = n.getFirstChild();
+        Node trueBranch = cond.getNext();
+        Node falseBranch = trueBranch.getNext();
+        Preconditions.checkNotNull(trueBranch);
+        Preconditions.checkNotNull(falseBranch);
+    
+        while (true) {
+          Node lastTrue = trueBranch.getLastChild();
+          Node lastFalse = falseBranch.getLastChild();
+          if (lastTrue == null || lastFalse == null
+              || !areNodesEqualForInlining(lastTrue, lastFalse)) {
+            break;
+          }
+          lastTrue.detachFromParent();
+          lastFalse.detachFromParent();
+          parent.addChildAfter(lastTrue, n);
+          reportCodeChange();
+        }
+      }
+
+    * @return Whether the node is a block with a single statement that is
+       *     an expression.
+    private boolean isFoldableExpressBlock(Node n) {
+        if (n.isBlock()) {
+          if (n.hasOneChild()) {
+            Node maybeExpr = n.getFirstChild();
+            if (maybeExpr.isExprResult()) {
+              // IE has a bug where event handlers behave differently when
+              // their return value is used vs. when their return value is in
+              // an EXPR_RESULT. It's pretty freaking weird. See:
+              // http://code.google.com/p/closure-compiler/issues/detail?id=291
+              // We try to detect this case, and not fold EXPR_RESULTs
+              // into other expressions.
+              if (maybeExpr.getFirstChild().isCall()) {
+                Node calledFn = maybeExpr.getFirstChild().getFirstChild();
+    
+                // We only have to worry about methods with an implicit 'this'
+                // param, or this doesn't happen.
+                if (calledFn.isGetElem()) {
+                  return false;
+                } else if (calledFn.isGetProp() &&
+                           calledFn.getLastChild().getString().startsWith("on")) {
+                  return false;
+                }
+              }
+    
+              return true;
+            }
+            return false;
+          }
+        }
+    
+        return false;
+      }
+
+    * @return The expression node.
+    private Node getBlockExpression(Node n) {
+        Preconditions.checkState(isFoldableExpressBlock(n));
+        return n.getFirstChild();
+      }
+
+    * @return Whether the node is a block with a single statement that is
+       *     an return.
+    private boolean isReturnExpressBlock(Node n) {
+        if (n.isBlock()) {
+          if (n.hasOneChild()) {
+            Node first = n.getFirstChild();
+            if (first.isReturn()) {
+              return first.hasOneChild();
+            }
+          }
+        }
+    
+        return false;
+      }
+
+    * Try to minimize conditions expressions, as there are additional
+       * assumptions that can be made when it is known that the final result
+       * is a boolean.
+       *
+       * The following transformations are done recursively:
+       *   !(x||y) --> !x&&!y
+       *   !(x&&y) --> !x||!y
+       *   !!x     --> x
+       * Thus:
+       *   !(x&&!y) --> !x||!!y --> !x||y
+       *
+       *   Returns the replacement for n, or the original if no change was made
+    private Node tryMinimizeCondition(Node n) {
+        Node parent = n.getParent();
+    
+        switch (n.getType()) {
+          case Token.NOT:
+            Node first = n.getFirstChild();
+            switch (first.getType()) {
+              case Token.NOT: {
+                  Node newRoot = first.removeFirstChild();
+                  parent.replaceChild(n, newRoot);
+                  reportCodeChange();
+                  // No need to traverse, tryMinimizeCondition is called on the
+                  // NOT children are handled below.
+                  return newRoot;
+                }
+              case Token.AND:
+              case Token.OR: {
+                  // !(!x && !y) --> x || y
+                  // !(!x || !y) --> x && y
+                  // !(!x && y) --> x || !y
+                  // !(!x || y) --> x && !y
+                  // !(x && !y) --> !x || y
+                  // !(x || !y) --> !x && y
+                  // !(x && y) --> !x || !y
+                  // !(x || y) --> !x && !y
+                  Node leftParent = first.getFirstChild();
+                  Node rightParent = first.getLastChild();
+                  Node left, right;
+    
+                  // Check special case when such transformation cannot reduce
+                  // due to the added ()
+                  // It only occurs when both of expressions are not NOT expressions
+                  if (!leftParent.isNot()
+                      && !rightParent.isNot()) {
+                    // If an expression has higher precedence than && or ||,
+                    // but lower precedence than NOT, an additional () is needed
+                    // Thus we do not preceed
+                    int op_precedence = NodeUtil.precedence(first.getType());
+                    if ((isLowerPrecedence(leftParent, NOT_PRECEDENCE)
+                        && isHigherPrecedence(leftParent, op_precedence))
+                        || (isLowerPrecedence(rightParent, NOT_PRECEDENCE)
+                        && isHigherPrecedence(rightParent, op_precedence))) {
+                      return n;
+                    }
+                  }
+    
+                  if (leftParent.isNot()) {
+                    left = leftParent.removeFirstChild();
+                  } else {
+                    leftParent.detachFromParent();
+                    left = IR.not(leftParent).srcref(leftParent);
+                  }
+                  if (rightParent.isNot()) {
+                    right = rightParent.removeFirstChild();
+                  } else {
+                    rightParent.detachFromParent();
+                    right = IR.not(rightParent).srcref(rightParent);
+                  }
+    
+                  int newOp = (first.isAnd()) ? Token.OR : Token.AND;
+                  Node newRoot = new Node(newOp, left, right);
+                  parent.replaceChild(n, newRoot);
+                  reportCodeChange();
+                  // No need to traverse, tryMinimizeCondition is called on the
+                  // AND and OR children below.
+                  return newRoot;
+                }
+    
+               default:
+                 TernaryValue nVal = NodeUtil.getPureBooleanValue(first);
+                 if (nVal != TernaryValue.UNKNOWN) {
+                   boolean result = nVal.not().toBoolean(true);
+                   int equivalentResult = result ? 1 : 0;
+                   return maybeReplaceChildWithNumber(n, parent, equivalentResult);
+                 }
+            }
+            // No need to traverse, tryMinimizeCondition is called on the NOT
+            // children in the general case in the main post-order traversal.
+            return n;
+    
+          case Token.OR:
+          case Token.AND: {
+            Node left = n.getFirstChild();
+            Node right = n.getLastChild();
+    
+            // Because the expression is in a boolean context minimize
+            // the children, this can't be done in the general case.
+            left = tryMinimizeCondition(left);
+            right = tryMinimizeCondition(right);
+    
+            // Remove useless conditionals
+            // Handle four cases:
+            //   x || false --> x
+            //   x || true  --> true
+            //   x && true --> x
+            //   x && false  --> false
+            TernaryValue rightVal = NodeUtil.getPureBooleanValue(right);
+            if (NodeUtil.getPureBooleanValue(right) != TernaryValue.UNKNOWN) {
+              int type = n.getType();
+              Node replacement = null;
+              boolean rval = rightVal.toBoolean(true);
+    
+              // (x || FALSE) => x
+              // (x && TRUE) => x
+              if (type == Token.OR && !rval ||
+                  type == Token.AND && rval) {
+                replacement = left;
+              } else if (!mayHaveSideEffects(left)) {
+                replacement = right;
+              }
+    
+              if (replacement != null) {
+                n.detachChildren();
+                parent.replaceChild(n, replacement);
+                reportCodeChange();
+                return replacement;
+              }
+            }
+            return n;
+          }
+    
+          case Token.HOOK: {
+            Node condition = n.getFirstChild();
+            Node trueNode = n.getFirstChild().getNext();
+            Node falseNode = n.getLastChild();
+    
+            // Because the expression is in a boolean context minimize
+            // the result children, this can't be done in the general case.
+            // The condition is handled in the general case in #optimizeSubtree
+            trueNode = tryMinimizeCondition(trueNode);
+            falseNode = tryMinimizeCondition(falseNode);
+    
+            // Handle four cases:
+            //   x ? true : false --> x
+            //   x ? false : true --> !x
+            //   x ? true : y     --> x || y
+            //   x ? y : false    --> x && y
+            Node replacement = null;
+            TernaryValue trueNodeVal = NodeUtil.getPureBooleanValue(trueNode);
+            TernaryValue falseNodeVal = NodeUtil.getPureBooleanValue(falseNode);
+            if (trueNodeVal == TernaryValue.TRUE
+                && falseNodeVal == TernaryValue.FALSE) {
+              // Remove useless conditionals, keep the condition
+              condition.detachFromParent();
+              replacement = condition;
+            } else if (trueNodeVal == TernaryValue.FALSE
+                && falseNodeVal == TernaryValue.TRUE) {
+              // Remove useless conditionals, keep the condition
+              condition.detachFromParent();
+              replacement = IR.not(condition);
+            } else if (trueNodeVal == TernaryValue.TRUE) {
+              // Remove useless true case.
+              n.detachChildren();
+              replacement = IR.or(condition, falseNode);
+            } else if (falseNodeVal == TernaryValue.FALSE) {
+              // Remove useless false case
+              n.detachChildren();
+              replacement = IR.and(condition, trueNode);
+            }
+    
+            if (replacement != null) {
+              parent.replaceChild(n, replacement);
+              n = replacement;
+              reportCodeChange();
+            }
+    
+            return n;
+          }
+    
+          default:
+            // while(true) --> while(1)
+            TernaryValue nVal = NodeUtil.getPureBooleanValue(n);
+            if (nVal != TernaryValue.UNKNOWN) {
+              boolean result = nVal.toBoolean(true);
+              int equivalentResult = result ? 1 : 0;
+              return maybeReplaceChildWithNumber(n, parent, equivalentResult);
+            }
+            // We can't do anything else currently.
+            return n;
+        }
+      }
+
+}
+
+
+
+Patch for class javascript.jscomp.PeepholeSubstituteAlternateSyntax.java: 
+diff --git a/src/com/google/javascript/jscomp/PeepholeSubstituteAlternateSyntax.java b/src/com/google/javascript/jscomp/PeepholeSubstituteAlternateSyntax.java
+index 520c592..ae568e8 100644
+--- a/src/com/google/javascript/jscomp/PeepholeSubstituteAlternateSyntax.java
++++ b/src/com/google/javascript/jscomp/PeepholeSubstituteAlternateSyntax.java
+@@ -779,9 +779,7 @@ class PeepholeSubstituteAlternateSyntax
+               // evaluates LHS before cond]
+               // NOTE - there are some circumstances where we can
+               // proceed even if there are side effects...
+-              !mayEffectMutableState(lhs) &&
+-              (!mayHaveSideEffects(cond) ||
+-                  (thenOp.isAssign() && thenOp.getFirstChild().isName()))) {
++              !mayEffectMutableState(lhs)) {
+ 
+             n.removeChild(cond);
+             Node assignName = thenOp.removeFirstChild();
+
+
+
+
+
+
+
+Now, let's start:

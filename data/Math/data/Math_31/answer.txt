@@ -1,0 +1,68 @@
+### Bug Report
+
+---
+
+#### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**
+  The test case `testMath718` is designed to evaluate the numerical stability and correctness of the `inverseCumulativeProbability` method for the `BinomialDistribution` class when initialized with a large number of trials. The test aims to validate that the method accurately computes the inverse cumulative probability, especially around the midpoint, for a binomial distribution defined by the parameters of large trials and a probability of 0.5.
+
+- **Expected vs. Actual Behavior:**
+  The expected behavior is for the method to return a value of 499999 when invoking `inverseCumulativeProbability(0.5)` on a `BinomialDistribution` object initialized with 1,000,000 trials. However, the actual behavior encountered an exception: `org.apache.commons.math3.exception.ConvergenceException: illegal state: Continued fraction diverged to NaN for value 0.5`. This indicates that the mathematical evaluation failed during the continued fraction evaluation, leading to a divergence.
+
+  **Stack Trace Summary:**
+  ```
+  org.apache.commons.math3.exception.ConvergenceException: illegal state: Continued fraction diverged to NaN for value 0.5
+  	at org.apache.commons.math3.util.ContinuedFraction.evaluate(ContinuedFraction.java:177)
+  	at org.apache.commons.math3.special.Beta.regularizedBeta(Beta.java:154)
+  	at org.apache.commons.math3.special.Beta.regularizedBeta(Beta.java:129)
+  	at org.apache.commons.math3.special.Beta.regularizedBeta(Beta.java:50)
+  	at org.apache.commons.math3.distribution.BinomialDistribution.cumulativeProbability(BinomialDistribution.java:101)
+  	at org.apache.commons.math3.distribution.AbstractIntegerDistribution.checkedCumulativeProbability(AbstractIntegerDistribution.java:201)
+  	at org.apache.commons.math3.distribution.AbstractIntegerDistribution.inverseCumulativeProbability(AbstractIntegerDistribution.java:116)
+  	at org.apache.commons.math3.distribution.BinomialDistributionTest.testMath718(BinomialDistributionTest.java:140)
+  ```
+
+- **Key Observations:**
+  - The failure is specifically tied to the `evaluate` method in the `ContinuedFraction` class.
+  - The issue arises when a calculation within the method results in a NaN value when evaluating a mathematical continued fraction for the given input.
+  - This indicates a potential problem with the convergence criteria or handling of edge cases in large computations.
+
+---
+
+#### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**
+  The functionality failure indicates a problem largely in the `commons.math3.util.ContinuedFraction` class. This class is responsible for evaluating continued fractions, which are integral to calculating values in applications like the Beta function used in `BinomialDistribution`. The chain of delegation shows that when `inverseCumulativeProbability` is called, it eventually leads to the `evaluate` method of `ContinuedFraction` that fails to compute a valid mathematical result due to a divergence.
+
+---
+
+#### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+  The buggy method is:
+  ```java
+  public double evaluate(double x, double epsilon, int maxIterations)
+  ```
+  In this method, various mathematical evaluations and iterations occur to compute the continued fraction. It uses several internal methods like `getA()` and `getB()` to derive values iteratively.
+
+  **Functionality Overview:**
+  - The method iterates up to the specified maximum number of iterations attempting to converge on a valid continued fraction value.
+  - It evaluates the fraction, relying on terms that may diverge if not handled correctly, particularly when inputs are large or when mathematical limits are approached.
+
+- **Review of Bug Patch:**
+  The patch made changes to ensure that special cases where computations could lead to division by zero or infinity are handled appropriately:
+  - It ensures that terms that yield extreme values (like Infinity) are appropriately scaled to limit their influence on the computations.
+  - The adjustment involves setting up conditions that manage diverging sequences better and maintaining numerical stability by capturing and adjusting terms before they can propagate NaN or Infinity to the final result.
+
+  **Root Cause Identification:**
+  The bug was traced back to instances where the continued fraction diverged due to large input values leading to computation overflow or losing precision. Specifically, \( cN \) and \( q2 \) were not properly managed for large values leading to undetermined states like NaN. The patch provides greater rigor to the checks and balances within the method to preemptively avoid these pitfalls.
+
+---
+
+#### 4. Summary of the Bug
+The failure in the `inverseCumulativeProbability` method of the `BinomialDistribution` class during the test `testMath718` resulted from a convergence issue in the `evaluate` method within the `ContinuedFraction` class. The underlying cause was due to mathematical divergences producing NaN values, notably at extreme input ranges. A patch was implemented to enhance error handling and improve numerical stability, ensuring the method can handle the large computations expected in practical applications without failing to converge. 
+
+---
+
+This bug report details both how the issue manifests in testing and the underlying mechanics of the code that led to malfunction, along with the solutions enacted to remedy the situation.

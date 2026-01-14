@@ -1,0 +1,38 @@
+## Bug Report: [LANG-775] TypeUtils.getTypeArguments() misses type arguments for partially-assigned classes 
+
+### 1. Test Case Analysis:
+- **Summary of the Failing Test Case**: 
+  The test method `testGetTypeArguments` is designed to verify the correct behavior of the `TypeUtils.getTypeArguments()` method in Apache Commons Lang for various classes, particularly in how it resolves type arguments for generics. It specifically tests the case where type arguments should be recognized and returned from a class implementing a generic interface.
+
+- **Expected vs. Actual Behavior**:
+  - **Expected Behavior**: 
+    The assertion `Assert.assertEquals(2, typeVarAssigns.size());` expects that the mapping of type variables to actual types for the specified classes should yield 2 type arguments.
+  
+  - **Actual Behavior**: 
+    The test fails with the error `junit.framework.AssertionFailedError: expected:<2> but was:<0>`, indicating that no type arguments were found for the classes under test, which suggests that `TypeUtils.getTypeArguments()` is incorrectly handling cases where type variables are defined.
+
+- **Key Observations**:
+  - The failing line correlates with the assertion directly after the call to `getTypeArguments` for `Other.class` and `This.class`.
+  - The source of the failing test lies in the logic of the `getTypeArguments()` method, particularly when dealing with classes that specify their own type variables, such as `Other<T>` implementing `This<K, V>`.
+
+### 2. Buggy Class Identification
+- **Class and Path Summaries**: 
+  The problematic behavior is traced to the `TypeUtils` class located at `commons.lang3.reflect.TypeUtils.java`. This class provides methods for manipulating Java's generics system, including resolving type arguments. The specific operations of interest are performed in the `getTypeArguments` method that decides how to construct a map of type arguments for parameterized types, along with helper methods to ascertain compatibility between types during the process.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+- **Review of Buggy Methods**:
+  - **Method: `getTypeArguments`**: 
+    This private method retrieves a mapping of type arguments for parameterized types. It faces difficulty when dealing with classes that specify their own type variables, primarily because it fails to recursively explore potentially assignable classes that could define type arguments.
+  
+  - **Method: `isAssignable`**: 
+    This method handles the checking of assignability between types. If it incorrectly returns false for classes with specified type variables, then `getTypeArguments` does not receive the correct parameter mappings, leading to failure in the test.
+
+- **Review of Bug Patch**:
+  The patch alters the logic within the `getTypeArguments` method:
+  - The patch ensures that the method checks for type parameters correctly and does not prematurely return a map when reaching a class that has no type parameters.
+  - Additionally, the loop that iterates through type variables has been modified for clarity, allowing for proper retrieval of associated types, enhancing the resolve mechanism for type variables.
+
+  This change addresses the root cause which stems from improper handling of generic relationships when determining type arguments.
+
+### 4. Summary of the Bug
+The bug in Apache Commons Lang identified under ticket [LANG-775] involves the `getTypeArguments()` method within the `TypeUtils` class, which fails to return expected type mappings when dealing with partially-defined generics. Specifically, it incorrectly handles classes specifying their own type variables, resulting in null mappings being returned. This has been recognized through a failing test case (`testGetTypeArguments`) where an expected size of 2 was asserted but the actual result was 0. The introduced patch rectifies this issue by ensuring more comprehensive checks on class type parameters and refining the resolution logic for type assignments, thereby enhancing the reliability of generics handling in the library.

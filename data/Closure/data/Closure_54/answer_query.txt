@@ -1,0 +1,890 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : The given project that you should analyze is Closure, or more specifically compiler for the Closure. 
+This Summary describe what Closure is and the objective of the project ( Closure Compiler )
+
+A Closure in JavaScript is a function that retains access to its outer scope even after the outer function has finished execution. This is made possible by JavaScript's lexical scoping, which allows inner functions to capture and "remember" the variables of their parent functions.
+
+For example:
+
+function outer() {
+  let message = "Hello, World!";
+  function inner() {
+    console.log(message); // Inner function retains access to message
+  }
+  return inner;
+}
+const myClosure = outer();
+myClosure(); // Outputs: "Hello, World!"
+
+Here, myClosure retains access to message even though outer() has already finished execution.
+
+Closures have several practical applications, such as:
+
+1.Emulating private variables
+2.Creating function factories
+3.Handling event listeners and callbacks
+4.Maintaining independent states in loops
+
+Given project you have to debug, the Closure Compiler, is an advanced JavaScript compiler and optimizer. Unlike traditional compilers that translate source code into machine code, Closure Compiler processes JavaScript by:
+
+1.Removing dead code: Eliminates unused code to reduce file size.
+2.Minifying and renaming variables: Optimizes variable names to make JavaScript more efficient.
+3.Checking syntax and types: Performs type checking and warns about potential errors.
+4.Optimizing performance: Applies aggressive optimizations, particularly in its ADVANCED mode.
+
+
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <SuppressDocWarningsGuard>, summary : Filters out JavaScript warnings based on `@suppress` annotations in JSDoc, allowing developers to selectively suppress warnings.
+ Class 2 : <TypeInferencePass>, summary : Performs type inference analysis in JavaScript, enhancing type information and ensuring correct variable typing across scopes.
+ Class 3 : <ErrorFunctionType>, summary : Represents a built-in error constructor in JavaScript with a function signature including optional parameters and a return type set to the instance type.
+ Class 4 : <Config>, summary : Provides configuration settings for AST factory during compilation, including language mode, JSDoc parsing, IDE mode, annotations, and ECMAScript feature support.
+ Class 5 : <UnionTypeBuilder>, summary : Constructs union types with alternate types, handling special cases and duplicates, while providing memoization for built types.
+ Class 6 : <FunctionParamBuilder>, summary : Constructs Rhino `Node` representations for JavaScript function parameters, managing required, optional, and variable-length arguments with order checks and support for copying specifications.
+ Class 7 : <TypedScopeCreator>, summary : Constructs symbol tables with type information for variables, functions, and properties by analyzing code annotations and inferred types, ensuring accurate type checking and facilitating optimizations.
+ Class 8 : <PrepareAst>, summary : Normalizes and structures the JavaScript AST for consistency, wraps control structures in blocks, standardizes JSDoc annotations, identifies specific function calls, and marks Java dispatcher functions, all without modifying source information.
+ Class 9 : <ValueType>, summary : Represents basic value types in a type system with methods for type resolution, display name checks, and supports a visitor pattern for type relationships.
+ Class 10 : <DiagnosticGroupWarningsGuard>, summary : Controls severity levels for a `DiagnosticGroup`, enabling or disabling diagnostic messages based on group membership.
+ Class 11 : <FunctionType>, summary : Represents JavaScript function types, handling parameters, return types, type inference, subtyping, and compatibility checks, while managing prototype relationships and structural constraints.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testIssue537a
+
+--- Failure Reason ---
+junit.framework.ComparisonFailure: expected:<[Function Foo.prototype.method: called with 1 argument(s). Function requires at least 0 argument(s) and no more than 0 argument(s).]> but was:<[Property baz never defined on Bar]>
+
+--- Stack Trace ---
+--- com.google.javascript.jscomp.TypeCheckTest::testIssue537a
+junit.framework.ComparisonFailure: expected:<[Function Foo.prototype.method: called with 1 argument(s). Function requires at least 0 argument(s) and no more than 0 argument(s).]> but was:<[Property baz never defined on Bar]>
+	at junit.framework.Assert.assertEquals(Assert.java:100)
+	at junit.framework.Assert.assertEquals(Assert.java:107)
+	at junit.framework.TestCase.assertEquals(TestCase.java:269)
+	at com.google.javascript.jscomp.TypeCheckTest.testTypes(TypeCheckTest.java:9230)
+	at com.google.javascript.jscomp.TypeCheckTest.testTypes(TypeCheckTest.java:9209)
+	at com.google.javascript.jscomp.TypeCheckTest.testTypes(TypeCheckTest.java:9150)
+	at com.google.javascript.jscomp.TypeCheckTest.testIssue537a(TypeCheckTest.java:5264)
+
+--- Test Function Code ---
+public void testIssue537a() throws Exception {
+    testTypes(
+
+--- Related Functions ---
+private void testTypes(String js, String description) throws Exception {
+    testTypes(js, description, false);
+  }
+
+void testTypes(String js, String description, boolean isError)
+      throws Exception {
+    testTypes(DEFAULT_EXTERNS, js, description, isError);
+  }
+
+void testTypes(String externs, String js, String description, boolean isError)
+      throws Exception {
+    Node n = parseAndTypeCheck(externs, js);
+
+    JSError[] errors = compiler.getErrors();
+    if (description != null && isError) {
+      assertTrue("expected an error", errors.length > 0);
+      assertEquals(description, errors[0].description);
+      errors = Arrays.asList(errors).subList(1, errors.length).toArray(
+          new JSError[errors.length - 1]);
+    }
+    if (errors.length > 0) {
+      fail("unexpected error(s):\n" + Joiner.on("\n").join(errors));
+    }
+
+    JSError[] warnings = compiler.getWarnings();
+    if (description != null && !isError) {
+      assertTrue("expected a warning", warnings.length > 0);
+      assertEquals(description, warnings[0].description);
+      warnings = Arrays.asList(warnings).subList(1, warnings.length).toArray(
+          new JSError[warnings.length - 1]);
+    }
+    if (warnings.length > 0) {
+      fail("unexpected warnings(s):\n" + Joiner.on("\n").join(warnings));
+    }
+  }
+
+===========================
+
+
+
+
+###4. Bug Report : ### Issue Summary ###
+Prototype methods can't be used from the constructor in case prototype is explicitly defined.
+
+### Discussion ###
+
+##User 1:
+Consider the following source code:
+http://trac.webkit.org/browser/trunk/Source/WebCore/inspector/front-end/DOMAgent.js
+When I mark WebInspector.DOMAgent as a @constructor, I get the following warning.
+Source/WebCore/inspector/front-end/DOMAgent.js:48: WARNING - Property _setAttributesPayload never defined on WebInspector.DOMNode
+        this._setAttributesPayload(payload.attributes);
+It sounds like the problem is in the way we define prototypes in line 83-ish. That's the way WebKit style tells us to do.
+
+
+##User 2:
+I tried compiling DOMAgent.js after adding the @constructor tag, and did not see this warning.
+what version of the compiler are you using?
+here is the command i ran with
+java -jar compiler.jar --js=DOMAgent.js --jscomp_warning=checkTypes > /dev/null
+
+##User 1:
+It seems to depend on the other files content. I now have different set of files and I can no longer repro it. I went back to the original set of files, but could not repro either. Since yesterday, I was actively changing the code to make it compiler-friendly, so I must have fixed something from its perspective. I'll reopen it if I have a repro case.
+Version:
+Closure Compiler (http://code.google.com/closure/compiler)
+Version: 1346
+Built on: 2011/08/11 15:02
+
+
+##User 2:
+OK, thanks. This should work (I think Maps defines prototypes this ways a lot), so I'd be interested if there was an edge case where the check made a mistake.
+
+##User 1:
+I am currently getting:
+Foo.js:10: WARNING - Property baz never defined on Bar
+  if (this.baz())
+      ^
+0 error(s), 1 warning(s), 91.7% typed
+java -jar ~/closure/compiler.jar --warning_level VERBOSE --js Source/WebCore/inspector/front-end/Foo.js
+With following Foo.js:
+=======8<=======
+/** @constructor */
+function Foo() {}
+/**
+ * @constructor
+ * @extends {Foo}
+ */
+function Bar() {
+  Foo.call(this)
+  if (this.baz())
+    alert(1);
+}
+Bar.prototype = {
+    baz: function()
+    {
+        return true;
+    }
+}
+Bar.prototype.__proto__ = Foo.prototype;
+=======>8=======
+Closure Compiler (http://code.google.com/closure/compiler)
+Version: 1346
+Built on: 2011/08/11 15:02
+Mac OS X
+
+##User 2:
+
+
+##User 2:
+This issue was closed by revision r1401.
+
+##User 1:
+We are getting the warnings due to the __proto__ assignment as above again. We decided to move to the prototype = {
+    __proto__: 
+}
+syntax, but I wonder if we are not alone.
+
+##User 2:
+thanks for the report.
+
+##User 2:
+This issue was closed by revision r2232.
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 3 methods contributing to the bug.
+
+Bug 1: A bug is present in Class javascript.jscomp.TypedScopeCreator.java in method maybeDeclareQualifiedName.
+Bug 2: A bug is present in Class javascript.rhino.jstype.FunctionType.java in method setPrototypeBasedOn.
+Bug 3: A bug is present in Class javascript.rhino.jstype.FunctionType.java in method setPrototype.
+
+
+Now, the source code for each buggy class along with its corresponding patch information will be provided.
+
+Class 1: javascript.jscomp.TypedScopeCreator.java
+
+public class TypedScopeCreator {
+
+    @Override
+        public void visit(NodeTraversal t, Node n, Node parent) {
+          inputId = t.getInputId();
+          attachLiteralTypes(t, n);
+    
+          switch (n.getType()) {
+            case Token.CALL:
+              checkForClassDefiningCalls(t, n, parent);
+              checkForCallingConventionDefiningCalls(n, delegateCallingConventions);
+              break;
+    
+            case Token.FUNCTION:
+              if (t.getInput() == null || !t.getInput().isExtern()) {
+                nonExternFunctions.add(n);
+              }
+    
+              // Hoisted functions are handled during pre-traversal.
+              if (!NodeUtil.isHoistedFunctionDeclaration(n)) {
+                defineFunctionLiteral(n, parent);
+              }
+              break;
+    
+            case Token.ASSIGN:
+              // Handle initialization of properties.
+              Node firstChild = n.getFirstChild();
+              if (firstChild.getType() == Token.GETPROP &&
+                  firstChild.isQualifiedName()) {
+                maybeDeclareQualifiedName(t, n.getJSDocInfo(),
+                    firstChild, n, firstChild.getNext());
+              }
+              break;
+    
+            case Token.CATCH:
+              defineCatch(n, parent);
+              break;
+    
+            case Token.VAR:
+              defineVar(n, parent);
+              break;
+    
+            case Token.GETPROP:
+              // Handle stubbed properties.
+              if (parent.getType() == Token.EXPR_RESULT &&
+                  n.isQualifiedName()) {
+                maybeDeclareQualifiedName(t, n.getJSDocInfo(), n, parent, null);
+              }
+              break;
+          }
+        }
+
+    private void attachLiteralTypes(NodeTraversal t, Node n) {
+          switch (n.getType()) {
+            case Token.NULL:
+              n.setJSType(getNativeType(NULL_TYPE));
+              break;
+    
+            case Token.VOID:
+              n.setJSType(getNativeType(VOID_TYPE));
+              break;
+    
+            case Token.STRING:
+              // Defer keys to the Token.OBJECTLIT case
+              if (!NodeUtil.isObjectLitKey(n, n.getParent())) {
+                n.setJSType(getNativeType(STRING_TYPE));
+              }
+              break;
+    
+            case Token.NUMBER:
+              n.setJSType(getNativeType(NUMBER_TYPE));
+              break;
+    
+            case Token.TRUE:
+            case Token.FALSE:
+              n.setJSType(getNativeType(BOOLEAN_TYPE));
+              break;
+    
+            case Token.REGEXP:
+              n.setJSType(getNativeType(REGEXP_TYPE));
+              break;
+    
+            case Token.REF_SPECIAL:
+              n.setJSType(getNativeType(UNKNOWN_TYPE));
+              break;
+    
+            case Token.OBJECTLIT:
+              defineObjectLiteral(t, n);
+              break;
+    
+              // NOTE(nicksantos): If we ever support Array tuples,
+              // we will need to put ARRAYLIT here as well.
+          }
+        }
+
+    private void defineObjectLiteral(NodeTraversal t, Node objectLit) {
+          // Handle the @lends annotation.
+          JSType type = null;
+          JSDocInfo info = objectLit.getJSDocInfo();
+          if (info != null &&
+              info.getLendsName() != null) {
+            String lendsName = info.getLendsName();
+            Var lendsVar = scope.getVar(lendsName);
+            if (lendsVar == null) {
+              compiler.report(
+                  JSError.make(sourceName, objectLit, UNKNOWN_LENDS, lendsName));
+            } else {
+              type = lendsVar.getType();
+              if (type == null) {
+                type = typeRegistry.getNativeType(UNKNOWN_TYPE);
+              }
+              if (!type.isSubtype(typeRegistry.getNativeType(OBJECT_TYPE))) {
+                compiler.report(
+                    JSError.make(sourceName, objectLit, LENDS_ON_NON_OBJECT,
+                        lendsName, type.toString()));
+                type = null;
+              } else {
+                objectLit.setJSType(type);
+              }
+            }
+          }
+    
+          info = NodeUtil.getBestJSDocInfo(objectLit);
+          Node lValue = NodeUtil.getBestLValue(objectLit);
+          String lValueName = NodeUtil.getBestLValueName(lValue);
+          boolean createdEnumType = false;
+          if (info != null && info.hasEnumParameterType()) {
+            type = createEnumTypeFromNodes(objectLit, lValueName, info, lValue);
+            createdEnumType = true;
+          }
+    
+          if (type == null) {
+            type = typeRegistry.createAnonymousObjectType();
+          }
+    
+          setDeferredType(objectLit, type);
+    
+          // If this is an enum, the properties were already taken care of above.
+          if (!createdEnumType) {
+            processObjectLitProperties(
+                t, objectLit, ObjectType.cast(objectLit.getJSType()));
+          }
+        }
+
+    * Process an object literal and all the types on it.
+         * @param objLit The OBJECTLIT node.
+         * @param objLitType The type of the OBJECTLIT node. This might be a named
+         *     type, because of the lends annotation.
+    void processObjectLitProperties(
+            NodeTraversal t, Node objLit, ObjectType objLitType) {
+          for (Node keyNode = objLit.getFirstChild(); keyNode != null;
+               keyNode = keyNode.getNext()) {
+            Node value = keyNode.getFirstChild();
+            String memberName = NodeUtil.getObjectLitKeyName(keyNode);
+            JSDocInfo info = keyNode.getJSDocInfo();
+            JSType valueType = getDeclaredType(
+                t.getSourceName(), info, keyNode, value);
+            JSType keyType = NodeUtil.getObjectLitKeyTypeFromValueType(
+                keyNode, valueType);
+            if (keyType != null) {
+              // Try to declare this property in the current scope if it
+              // has an authoritative name.
+              String qualifiedName = NodeUtil.getBestLValueName(keyNode);
+              if (qualifiedName != null) {
+                defineSlot(keyNode, objLit, qualifiedName, keyType, false);
+              } else {
+                setDeferredType(keyNode, keyType);
+              }
+    
+              if (objLitType != null) {
+                // Declare this property on its object literal.
+                boolean isExtern = t.getInput() != null && t.getInput().isExtern();
+                objLitType.defineDeclaredProperty(
+                    memberName, keyType, keyNode);
+              }
+            }
+          }
+        }
+
+    * If a variable is assigned a function literal in the global scope,
+         * make that a declared type (even if there's no doc info).
+         * There's only one exception to this rule:
+         * if the return type is inferred, and we're in a local
+         * scope, we should assume the whole function is inferred.
+    private boolean shouldUseFunctionLiteralType(
+            FunctionType type, JSDocInfo info, Node lValue) {
+          if (info != null) {
+            return true;
+          }
+          if (lValue != null &&
+              NodeUtil.isObjectLitKey(lValue, lValue.getParent())) {
+            return false;
+          }
+          return scope.isGlobal() || !type.isReturnTypeInferred();
+        }
+
+    * Declare the symbol for a qualified name in the global scope.
+         *
+         * @param info The doc info for this property.
+         * @param n A top-level GETPROP node (it should not be contained inside
+         *     another GETPROP).
+         * @param parent The parent of {@code n}.
+         * @param rhsValue The node that {@code n} is being initialized to,
+         *     or {@code null} if this is a stub declaration.
+    void maybeDeclareQualifiedName(NodeTraversal t, JSDocInfo info,
+            Node n, Node parent, Node rhsValue) {
+          Node ownerNode = n.getFirstChild();
+          String ownerName = ownerNode.getQualifiedName();
+          String qName = n.getQualifiedName();
+          String propName = n.getLastChild().getString();
+          Preconditions.checkArgument(qName != null && ownerName != null);
+    
+          // Precedence of type information on GETPROPs:
+          // 1) @type annnotation / @enum annotation
+          // 2) ASSIGN to FUNCTION literal
+          // 3) @param/@return annotation (with no function literal)
+          // 4) ASSIGN to something marked @const
+          // 5) ASSIGN to anything else
+          //
+          // 1, 3, and 4 are declarations, 5 is inferred, and 2 is a declaration iff
+          // the function has jsdoc or has not been declared before.
+          //
+          // FUNCTION literals are special because TypedScopeCreator is very smart
+          // about getting as much type information as possible for them.
+    
+          // Determining type for #1 + #2 + #3 + #4
+          JSType valueType = getDeclaredType(t.getSourceName(), info, n, rhsValue);
+          if (valueType == null && rhsValue != null) {
+            // Determining type for #5
+            valueType = rhsValue.getJSType();
+          }
+          // Function prototypes are special.
+          // It's a common JS idiom to do:
+          // F.prototype = { ... };
+          // So if F does not have an explicitly declared super type,
+          // allow F.prototype to be redefined arbitrarily.
+          if ("prototype".equals(propName)) {
+            Var qVar = scope.getVar(qName);
+            if (qVar != null) {
+              // If the programmer has declared that F inherits from Super,
+              // and they assign F.prototype to an object literal,
+              // then they are responsible for making sure that the object literal's
+              // implicit prototype is set up appropriately. We just obey
+              // the @extends tag.
+              if (!qVar.isTypeInferred()) {
+                // If the programmer has declared that F inherits from Super,
+                // and they assign F.prototype to some arbitrary expression,
+                // there's not much we can do. We just ignore the expression,
+                // and hope they've annotated their code in a way to tell us
+                // what props are going to be on that prototype.
+                return;
+              }
+              if (qVar.getScope() == scope) {
+                scope.undeclare(qVar);
+              }
+            }
+          }
+    
+          if (valueType == null) {
+            if (parent.getType() == Token.EXPR_RESULT) {
+              stubDeclarations.add(new StubDeclaration(
+                  n,
+                  t.getInput() != null && t.getInput().isExtern(),
+                  ownerName));
+            }
+    
+            return;
+          }
+    
+          boolean inferred = true;
+          if (info != null) {
+            // Determining declaration for #1 + #3 + #4
+            inferred = !(info.hasType()
+                || info.hasEnumParameterType()
+                || (info.isConstant() && valueType != null
+                    && !valueType.isUnknownType())
+                || FunctionTypeBuilder.isFunctionTypeDeclaration(info));
+          }
+    
+          if (inferred) {
+            // Determining declaration for #2
+            inferred = !(rhsValue != null &&
+                rhsValue.getType() == Token.FUNCTION &&
+                (info != null || !scope.isDeclared(qName, false)));
+          }
+    
+          if (!inferred) {
+            ObjectType ownerType = getObjectSlot(ownerName);
+            if (ownerType != null) {
+              // Only declare this as an official property if it has not been
+              // declared yet.
+              boolean isExtern = t.getInput() != null && t.getInput().isExtern();
+              if ((!ownerType.hasOwnProperty(propName) ||
+                   ownerType.isPropertyTypeInferred(propName)) &&
+                  ((isExtern && !ownerType.isNativeObjectType()) ||
+                   !ownerType.isInstanceType())) {
+                // If the property is undeclared or inferred, declare it now.
+                ownerType.defineDeclaredProperty(propName, valueType, n);
+              }
+            }
+    
+            // If the property is already declared, the error will be
+            // caught when we try to declare it in the current scope.
+            defineSlot(n, parent, valueType, inferred);
+          } else if (rhsValue != null &&
+              rhsValue.getType() == Token.TRUE) {
+            // We declare these for delegate proxy method properties.
+            FunctionType ownerType =
+                JSType.toMaybeFunctionType(getObjectSlot(ownerName));
+            if (ownerType != null) {
+              JSType ownerTypeOfThis = ownerType.getTypeOfThis();
+              String delegateName = codingConvention.getDelegateSuperclassName();
+              JSType delegateType = delegateName == null ?
+                  null : typeRegistry.getType(delegateName);
+              if (delegateType != null &&
+                  ownerTypeOfThis.isSubtype(delegateType)) {
+                defineSlot(n, parent, getNativeType(BOOLEAN_TYPE), true);
+              }
+            }
+          }
+        }
+
+    @Override
+          public void visit(NodeTraversal t, Node n, Node parent) {
+            if (n.getType() == Token.EXPR_RESULT) {
+              Node child = n.getFirstChild();
+              switch (child.getType()) {
+                case Token.ASSIGN:
+                  maybeCollectMember(t, child.getFirstChild(), child,
+                      child.getLastChild());
+                  break;
+                case Token.GETPROP:
+                  maybeCollectMember(t, child, child, null);
+                  break;
+              }
+            }
+          }
+
+}
+
+
+
+Patch for class javascript.jscomp.TypedScopeCreator.java: 
+diff --git a/src/com/google/javascript/jscomp/TypedScopeCreator.java b/src/com/google/javascript/jscomp/TypedScopeCreator.java
+index 5bccc06..8654ae6 100644
+--- a/src/com/google/javascript/jscomp/TypedScopeCreator.java
++++ b/src/com/google/javascript/jscomp/TypedScopeCreator.java
+@@ -1410,13 +1410,7 @@ final class TypedScopeCreator implements ScopeCreator {
+           // then they are responsible for making sure that the object literal's
+           // implicit prototype is set up appropriately. We just obey
+           // the @extends tag.
+-          ObjectType qVarType = ObjectType.cast(qVar.getType());
+-          if (qVarType != null &&
+-              rhsValue != null &&
+-              rhsValue.getType() == Token.OBJECTLIT) {
+-            typeRegistry.resetImplicitPrototype(
+-                rhsValue.getJSType(), qVarType.getImplicitPrototype());
+-          } else if (!qVar.isTypeInferred()) {
++          if (!qVar.isTypeInferred()) {
+             // If the programmer has declared that F inherits from Super,
+             // and they assign F.prototype to some arbitrary expression,
+             // there's not much we can do. We just ignore the expression,
+
+
+
+
+Class 2: javascript.rhino.jstype.FunctionType.java
+
+public class FunctionType {
+
+    @Override
+      public boolean canBeCalled() {
+        return true;
+      }
+
+    Gets the minimum number of arguments that this function requires.
+    public int getMinArguments() {
+        // NOTE(nicksantos): There are some native functions that have optional
+        // parameters before required parameters. This algorithm finds the position
+        // of the last required parameter.
+        int i = 0;
+        int min = 0;
+        for (Node n : getParameters()) {
+          i++;
+          if (!n.isOptionalArg() && !n.isVarArgs()) {
+            min = i;
+          }
+        }
+        return min;
+      }
+
+    @Override
+      public StaticSlot<JSType> getSlot(String name) {
+        if ("prototype".equals(name)) {
+          // Lazy initialization of the prototype field.
+          getPrototype();
+          return prototypeSlot;
+        } else {
+          return super.getSlot(name);
+        }
+      }
+
+    * Sets the prototype, creating the prototype object from the given
+       * base type.
+       * @param baseType The base type.
+    public void setPrototypeBasedOn(ObjectType baseType) {
+        // This is a bit weird. We need to successfully handle these
+        // two cases:
+        // Foo.prototype = new Bar();
+        // and
+        // Foo.prototype = {baz: 3};
+        // In the first case, we do not want new properties to get
+        // added to Bar. In the second case, we do want new properties
+        // to get added to the type of the anonymous object.
+        //
+        // We handle this by breaking it into two cases:
+        //
+        // In the first case, we create a new PrototypeObjectType and set
+        // its implicit prototype to the type being assigned. This ensures
+        // that Bar will not get any properties of Foo.prototype, but properties
+        // later assigned to Bar will get inherited properly.
+        //
+        // In the second case, we just use the anonymous object as the prototype.
+        if (baseType.hasReferenceName() ||
+            baseType.isUnknownType() ||
+            isNativeObjectType() ||
+            baseType.isFunctionPrototypeType() ||
+            !(baseType instanceof PrototypeObjectType)) {
+    
+          baseType = new PrototypeObjectType(
+              registry, this.getReferenceName() + ".prototype", baseType);
+        }
+        setPrototype((PrototypeObjectType) baseType);
+      }
+
+    * Sets the prototype.
+       * @param prototype the prototype. If this value is {@code null} it will
+       *        silently be discarded.
+    public boolean setPrototype(PrototypeObjectType prototype) {
+        if (prototype == null) {
+          return false;
+        }
+        // getInstanceType fails if the function is not a constructor
+        if (isConstructor() && prototype == getInstanceType()) {
+          return false;
+        }
+    
+        boolean replacedPrototype = prototype != null;
+    
+        this.prototype = prototype;
+        this.prototypeSlot = new SimpleSlot("prototype", prototype, true);
+        this.prototype.setOwnerFunction(this);
+    
+          // Disassociating the old prototype makes this easier to debug--
+          // we don't have to worry about two prototypes running around.
+    
+        if (isConstructor() || isInterface()) {
+          FunctionType superClass = getSuperClassConstructor();
+          if (superClass != null) {
+            superClass.addSubType(this);
+          }
+    
+          if (isInterface()) {
+            for (ObjectType interfaceType : getExtendedInterfaces()) {
+              if (interfaceType.getConstructor() != null) {
+                interfaceType.getConstructor().addSubType(this);
+              }
+            }
+          }
+        }
+    
+        if (replacedPrototype) {
+          clearCachedValues();
+        }
+    
+        return true;
+      }
+
+    @Override
+      public JSType getPropertyType(String name) {
+        if (!hasOwnProperty(name)) {
+          if ("call".equals(name)) {
+            // Define the "call" function lazily.
+            Node params = getParametersNode();
+            if (params == null) {
+              // If there's no params array, don't do any type-checking
+              // in this CALL function.
+              defineDeclaredProperty(name,
+                  new FunctionBuilder(registry)
+                  .withReturnType(getReturnType())
+                  .build(),
+                  source);
+            } else {
+              params = params.cloneTree();
+              Node thisTypeNode = Node.newString(Token.NAME, "thisType");
+              thisTypeNode.setJSType(
+                  registry.createOptionalNullableType(getTypeOfThis()));
+              params.addChildToFront(thisTypeNode);
+              thisTypeNode.setOptionalArg(true);
+    
+              defineDeclaredProperty(name,
+                  new FunctionBuilder(registry)
+                  .withParamsNode(params)
+                  .withReturnType(getReturnType())
+                  .build(),
+                  source);
+            }
+          } else if ("apply".equals(name)) {
+            // Define the "apply" function lazily.
+            FunctionParamBuilder builder = new FunctionParamBuilder(registry);
+    
+            // Ecma-262 says that apply's second argument must be an Array
+            // or an arguments object. We don't model the arguments object,
+            // so let's just be forgiving for now.
+            // TODO(nicksantos): Model the Arguments object.
+            builder.addOptionalParams(
+                registry.createNullableType(getTypeOfThis()),
+                registry.createNullableType(
+                    registry.getNativeType(JSTypeNative.OBJECT_TYPE)));
+    
+            defineDeclaredProperty(name,
+                new FunctionBuilder(registry)
+                .withParams(builder)
+                .withReturnType(getReturnType())
+                .build(),
+                source);
+          }
+        }
+    
+        return super.getPropertyType(name);
+      }
+
+    @Override
+      boolean defineProperty(String name, JSType type,
+          boolean inferred, Node propertyNode) {
+        if ("prototype".equals(name)) {
+          ObjectType objType = type.toObjectType();
+          if (objType != null) {
+            if (objType.isEquivalentTo(prototype)) {
+              return true;
+            }
+            this.setPrototypeBasedOn(objType);
+            return true;
+          } else {
+            return false;
+          }
+        }
+        return super.defineProperty(name, type, inferred, propertyNode);
+      }
+
+    * A function is a subtype of another if their call methods are related via
+       * subtyping and {@code this} is a subtype of {@code that} with regard to
+       * the prototype chain.
+    @Override
+      public boolean isSubtype(JSType that) {
+        if (JSType.isSubtype(this, that)) {
+          return true;
+        }
+    
+        if (that.isFunctionType()) {
+          FunctionType other = that.toMaybeFunctionType();
+          if (other.isInterface()) {
+            // Any function can be assigned to an interface function.
+            return true;
+          }
+          if (this.isInterface()) {
+            // An interface function cannot be assigned to anything.
+            return false;
+          }
+          // If functionA is a subtype of functionB, then their "this" types
+          // should be contravariant. However, this causes problems because
+          // of the way we enforce overrides. Because function(this:SubFoo)
+          // is not a subtype of function(this:Foo), our override check treats
+          // this as an error. It also screws up out standard method
+          // for aliasing constructors. Let's punt on all this for now.
+          // TODO(nicksantos): fix this.
+          boolean treatThisTypesAsCovariant =
+            // If either one of these is a ctor, skip 'this' checking.
+            this.isConstructor() || other.isConstructor() ||
+    
+            // An interface 'this'-type is non-restrictive.
+            // In practical terms, if C implements I, and I has a method m,
+            // then any m doesn't necessarily have to C#m's 'this'
+            // type doesn't need to match I.
+            (other.typeOfThis.getConstructor() != null &&
+                 other.typeOfThis.getConstructor().isInterface()) ||
+    
+            // If one of the 'this' types is covariant of the other,
+            // then we'll treat them as covariant (see comment above).
+            other.typeOfThis.isSubtype(this.typeOfThis) ||
+            this.typeOfThis.isSubtype(other.typeOfThis);
+          return treatThisTypesAsCovariant && this.call.isSubtype(other.call);
+        }
+    
+        return getNativeType(JSTypeNative.FUNCTION_PROTOTYPE).isSubtype(that);
+      }
+
+    * Gets the template type name.
+    public String getTemplateTypeName() {
+        return templateTypeName;
+      }
+
+}
+
+
+
+Patch for class javascript.rhino.jstype.FunctionType.java: 
+diff --git a/src/com/google/javascript/rhino/jstype/FunctionType.java b/src/com/google/javascript/rhino/jstype/FunctionType.java
+index a87be07..b65d8b1 100644
+--- a/src/com/google/javascript/rhino/jstype/FunctionType.java
++++ b/src/com/google/javascript/rhino/jstype/FunctionType.java
+@@ -338,6 +338,7 @@ public class FunctionType extends PrototypeObjectType {
+     //
+     // In the second case, we just use the anonymous object as the prototype.
+     if (baseType.hasReferenceName() ||
++        baseType.isUnknownType() ||
+         isNativeObjectType() ||
+         baseType.isFunctionPrototypeType() ||
+         !(baseType instanceof PrototypeObjectType)) {
+@@ -362,18 +363,14 @@ public class FunctionType extends PrototypeObjectType {
+       return false;
+     }
+ 
+-    PrototypeObjectType oldPrototype = this.prototype;
+-    boolean replacedPrototype = oldPrototype != null;
++    boolean replacedPrototype = prototype != null;
+ 
+     this.prototype = prototype;
+     this.prototypeSlot = new SimpleSlot("prototype", prototype, true);
+     this.prototype.setOwnerFunction(this);
+ 
+-    if (oldPrototype != null) {
+       // Disassociating the old prototype makes this easier to debug--
+       // we don't have to worry about two prototypes running around.
+-      oldPrototype.setOwnerFunction(null);
+-    }
+ 
+     if (isConstructor() || isInterface()) {
+       FunctionType superClass = getSuperClassConstructor();
+
+
+
+
+
+
+
+Now, let's start:

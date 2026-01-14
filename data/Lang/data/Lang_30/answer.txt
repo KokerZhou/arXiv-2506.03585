@@ -1,0 +1,42 @@
+# Bug Report
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case:
+The test case `testContainsNone_CharArrayWithSupplementaryChars` is designed to validate the `StringUtils.containsNone` method's ability to accurately determine whether a specified CharSequence contains any characters from a given array of characters, specifically focusing on Unicode supplementary characters.
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior:** The method is expected to return `true` when the CharSequence does not contain any characters from the specified array. For the specific tests in the failing case, when `CharU20000` is compared with `CharU20001`, the expected return should be `true`, indicating that `CharU20000` contains none of the characters found in `CharU20001`.
+- **Actual Behavior:** The method returned `false`, indicating that `CharU20000` contained characters from `CharU20001`. The error output was:  
+  ```
+  junit.framework.AssertionFailedError: expected:<true> but was:<false>
+  ```
+
+#### Key Observations:
+1. The failing assertion was specifically regarding supplementary characters (U+20000 and U+20001).
+2. The supplementary characters were correctly identified using Java's built-in `indexOf` method, which suggests the issue lies in the implementation of `StringUtils.containsNone`.
+3. The stack trace highlights a failure at `StringUtils.containsNone`, confirming that the issue arises during the character comparison process involving supplementary characters.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries:
+The functionality being tested points directly to `StringUtils`, which provides utility methods for string manipulation. The buggy methods identified within `StringUtils` that contribute to the test failure include:
+1. **containsNone** - Checks if a CharSequence contains none of the specified characters.
+2. **indexOfAny** / **indexOfAnyBut** - Search for characters in a set.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods:
+- **containsNone(CharSequence cs, char[] searchChars)**: This method checks if none of the characters in `searchChars` are present in the `cs` CharSequence. The problem arises because the current implementation does not correctly handle characters that are encoded as surrogate pairs (used for characters outside the Basic Multilingual Plane).
+  
+#### Review of Bug Patch:
+The patch updates the methods to properly recognize and handle supplementary characters encoded as surrogate pairs. The following adjustments were made:
+- In `containsNone`, removed checks that incorrectly assumed a direct mapping of characters, instead leveraging character properties to discern between supplementary and basic multilingual characters.
+- Logic was simplified to ensure that all characters are compared correctly without making assumptions about how they are represented, correcting the previously faulty logic.
+
+This resolves the issue where the originally implemented comparisons did not consider high and low surrogates, leading to incorrect evaluation of the presence of supplementary characters.
+
+### 4. Summary of the Bug
+The bug report indicates that the methods within the `StringUtils` class, particularly `containsNone`, were improperly handling Unicode supplementary characters, resulting in erroneous assertions during tests. The patch correctly identifies and matches high surrogate characters against their low surrogate counterparts, leading to accurate evaluations of whether the CharSequence contains any specified characters. After the fix, the test case `testContainsNone_CharArrayWithSupplementaryChars` should pass without assertions failing. 
+
+This bug primarily impacted the handling of characters above U+FFFF, which are critical in accurately processing a wide range of Unicode characters, thereby affecting library usability for applications involving internationalization or other complex character sets.

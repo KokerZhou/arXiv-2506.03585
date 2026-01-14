@@ -1,0 +1,34 @@
+### Bug Report
+
+#### 1. Test Case Analysis:
+
+- **Summary of the Failing Test Case:**
+  The test case `testRecordTypeLeastSuperType2` is intended to verify the functionality of the `getLeastSupertype` method for record types within the Closure Compiler. Specifically, it tests the functionality when merging two `RecordType` instances to find their least supertype, ensuring that properties in both record types are correctly handled.
+
+- **Expected vs. Actual Behavior:**
+  - **Expected Behavior:** The test expects the result of the `getLeastSupertype` operation between two `RecordType` instances to reflect the union of properties from both types when the properties match between the two types.
+  - **Actual Behavior:** The failure occurs because the actual result only includes one property `{b: string}` instead of the expected union `{a: number, b: string}|{b: string, c: string, e: number}`.
+
+- **Key Observations:**
+  - The key observation from the test failure is that the resulting type does not include all the expected properties. The failure indicates an issue with how the `getLeastSupertype` method in `RecordType` processes property inclusion during the supertype computation.
+  - The specific error message and the discrepancy between expected and actual outputs suggest a flaw in the method's logic to handle multiple matching properties between record types.
+
+#### 2. Buggy Class Identification:
+
+- **Class and Path Summaries:**
+  - The test failure logically points towards the `RecordType` class, which is responsible for handling record structures in the Closure Compiler. The method `getLeastSupertype` in this class specifically handles the merging of properties from different record types and likely contains the bug.
+  - Path: `javascript.rhino.jstype.RecordType.java`
+
+#### 3. Detailed Method-Level Analysis & Root Cause Identification:
+
+- **Review of Buggy Methods:**
+  - **Method:** `getLeastSupertype(JSType that)`
+  - **Functionality:** This method attempts to determine the least supertype of the current record type and another specified record type. It constructs a new `RecordTypeBuilder` and attempts to add properties that are common and equivalent between both types into the resulting record type.
+
+- **Review of Bug Patch:**
+  - **Root Cause:** The root cause of the bug is that the original implementation of `getLeastSupertype` inadequately handles the case where two record types have overlapping properties that should be combined into the resulting least supertype. The original code failed to correctly iterate over the required properties to produce the expected result.
+  - **Bug Fix:** The patch for `RecordType.java` reimplores the `getLeastSupertype` method, ensuring that it correctly examines both record types and includes common properties that match in type equivalence into the new record type. By ensuring that the correct properties are built into the `RecordTypeBuilder`, the function now returns a complete and accurate least supertype record reflecting the union of both involved types.
+
+#### 4. Summary of the Bug:
+
+The bug was found in the `RecordType` class of the Closure Compiler, specifically in its `getLeastSupertype` method. The bug caused incorrect behavior when attempting to merge properties from two record types. The test case `testRecordTypeLeastSuperType2` uncovered this defect by showing that the result of the least supertype operation was incomplete, missing several expected properties. The fix involves properly iterating over both record types and ensuring that all common equivalent properties are included in the resulting record type. This ensures that `getLeastSupertype` accurately reflects the union of input record types, consistent with the expected output.

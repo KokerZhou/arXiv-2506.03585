@@ -1,0 +1,267 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Apache Commons Math: Functional Review
+
+Apache Commons Math is a powerful Java library designed to provide a broad range of mathematical tools, making it ideal for scientific computing, engineering applications, and financial modeling. The library covers various mathematical domains, offering efficient implementations of commonly used algorithms.
+Key Functionalities
+
+    Linear Algebra & Matrix Computations
+        Supports matrix operations such as addition, multiplication, inversion, and decomposition.
+        Provides efficient eigenvalue and singular value decomposition (SVD) algorithms.
+        Handles vector and matrix transformations for numerical computing applications.
+
+    Complex Number Operations
+        Offers built-in support for complex arithmetic, including addition, subtraction, multiplication, and division.
+        Supports trigonometric and exponential functions in the complex plane.
+
+    Statistics & Probability Distributions
+        Implements descriptive statistics like mean, variance, skewness, and kurtosis.
+        Includes regression models (linear and multiple regression).
+        Provides a wide range of probability distributions (normal, binomial, Poisson, etc.) for statistical modeling.
+
+    Optimization & Root-Finding
+        Contains solvers for nonlinear optimization problems.
+        Includes root-finding algorithms such as Newton-Raphson and Brent’s method.
+        Provides support for constrained and unconstrained optimization.
+
+    Random Number Generation
+        Offers multiple random number generators (RNGs) for simulations.
+        Supports various sampling techniques and statistical tests.
+
+    Fractional Arithmetic & Precision Handling
+        Allows operations on fractions to maintain higher precision than floating-point arithmetic.
+        Supports exact arithmetic for rational numbers.
+
+    Numerical Analysis & Calculus
+        Implements numerical differentiation and integration methods.
+        Provides interpolation techniques, including polynomial and spline interpolation.
+
+    Differential Equations Solvers
+        Supports solving ordinary differential equations (ODEs).
+        Implements adaptive step-size methods for stability.
+
+    Robust Exception Handling & Localization
+        Offers well-defined exception classes for handling numerical errors.
+        Provides support for localized error messages.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <Vector3DFormat>, summary : Formats and parses 3D vectors with customizable string representation, allowing custom prefixes, suffixes, separators, and number formats while ignoring whitespace.
+ Class 2 : <Vector3D>, summary : Represents a 3D vector with methods for operations, norm calculation, and distance measurement.
+ Class 3 : <CompositeFormat>, summary : Utility for formatting composite objects using static methods to create default number formats.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testCrossProductCancellation
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError: expected:<1.0> but was:<0.0>
+
+--- Stack Trace ---
+--- org.apache.commons.math.geometry.Vector3DTest::testCrossProductCancellation
+junit.framework.AssertionFailedError: expected:<1.0> but was:<0.0>
+	at org.junit.Assert.fail(Assert.java:88)
+	at org.junit.Assert.failNotEquals(Assert.java:743)
+	at org.junit.Assert.assertEquals(Assert.java:494)
+	at org.junit.Assert.assertEquals(Assert.java:592)
+	at org.apache.commons.math.geometry.Vector3DTest.checkVector(Vector3DTest.java:242)
+	at org.apache.commons.math.geometry.Vector3DTest.testCrossProductCancellation(Vector3DTest.java:159)
+
+--- Test Function Code ---
+@Test
+    public void testCrossProductCancellation() {
+        Vector3D v1 = new Vector3D(9070467121.0, 4535233560.0, 1);
+        Vector3D v2 = new Vector3D(9070467123.0, 4535233561.0, 1);
+        checkVector(Vector3D.crossProduct(v1, v2), -1, 2, 1);
+
+--- Related Functions ---
+private void checkVector(Vector3D v, double x, double y, double z) {
+        Assert.assertEquals(x, v.getX(), 1.0e-12);
+        Assert.assertEquals(y, v.getY(), 1.0e-12);
+        Assert.assertEquals(z, v.getZ(), 1.0e-12);
+    }
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[MATH-554] Vector3D.crossProduct is sensitive to numerical cancellation - ASF JIRA
+Description:
+Cross product implementation uses the naive formulas (y1 z2 - y2 z1, ...). These formulas fail when vectors are almost colinear, like in the following example:
+Vector3D v1 = 
+new
+ Vector3D(9070467121.0, 4535233560.0, 1);
+Vector3D v2 = 
+new
+ Vector3D(9070467123.0, 4535233561.0, 1);
+System
+.out.println(Vector3D.crossProduct(v1, v2));
+The previous code displays 
+{ -1, 2, 0 }
+ instead of the correct answer 
+{ -1, 2, 1 }
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.math.geometry.Vector3D.java in method crossProduct.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: commons.math.geometry.Vector3D.java
+
+public class Vector3D {
+
+    Simple constructor.
+       * Build a vector from its coordinates
+       * @param x abscissa
+       * @param y ordinate
+       * @param z height
+       * @see #getX()
+       * @see #getY()
+       * @see #getZ()
+    public Vector3D(double x, double y, double z) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+      }
+
+    Get the abscissa of the vector.
+       * @return abscissa of the vector
+       * @see #Vector3D(double, double, double)
+    public double getX() {
+        return x;
+      }
+
+    Get the ordinate of the vector.
+       * @return ordinate of the vector
+       * @see #Vector3D(double, double, double)
+    public double getY() {
+        return y;
+      }
+
+    Get the height of the vector.
+       * @return height of the vector
+       * @see #Vector3D(double, double, double)
+    public double getZ() {
+        return z;
+      }
+
+    Compute the cross-product of two vectors.
+       * @param v1 first vector
+       * @param v2 second vector
+       * @return the cross product v1 ^ v2 as a new Vector
+    public static Vector3D crossProduct(final Vector3D v1, final Vector3D v2) {
+    
+    
+          // rescale both vectors without losing precision,
+          // to ensure their norm are the same order of magnitude
+    
+          // we reduce cancellation errors by preconditioning,
+          // we replace v1 by v3 = v1 - rho v2 with rho chosen in order to compute
+          // v3 without loss of precision. See Kahan lecture
+          // "Computing Cross-Products and Rotations in 2- and 3-Dimensional Euclidean Spaces"
+          // available at http://www.cs.berkeley.edu/~wkahan/MathH110/Cross.pdf
+    
+          // compute rho as an 8 bits approximation of v1.v2 / v2.v2
+    
+    
+          // compute cross product from v3 and v2 instead of v1 and v2
+          return new Vector3D(v1.y * v2.z - v1.z * v2.y, v1.z * v2.x - v1.x * v2.z, v1.x * v2.y - v1.y * v2.x);
+    
+      }
+
+}
+
+
+
+Patch for class commons.math.geometry.Vector3D.java: 
+diff --git a/src/main/java/org/apache/commons/math/geometry/Vector3D.java b/src/main/java/org/apache/commons/math/geometry/Vector3D.java
+index 2d915e5..3c741e9 100644
+--- a/src/main/java/org/apache/commons/math/geometry/Vector3D.java
++++ b/src/main/java/org/apache/commons/math/geometry/Vector3D.java
+@@ -456,21 +456,9 @@ public class Vector3D implements Serializable {
+    */
+   public static Vector3D crossProduct(final Vector3D v1, final Vector3D v2) {
+ 
+-      final double n1 = v1.getNormSq();
+-      final double n2 = v2.getNormSq();
+-      if ((n1 * n2) < MathUtils.SAFE_MIN) {
+-          return ZERO;
+-      }
+ 
+       // rescale both vectors without losing precision,
+       // to ensure their norm are the same order of magnitude
+-      final int deltaExp = (FastMath.getExponent(n1) - FastMath.getExponent(n2)) / 4;
+-      final double x1    = FastMath.scalb(v1.x, -deltaExp);
+-      final double y1    = FastMath.scalb(v1.y, -deltaExp);
+-      final double z1    = FastMath.scalb(v1.z, -deltaExp);
+-      final double x2    = FastMath.scalb(v2.x,  deltaExp);
+-      final double y2    = FastMath.scalb(v2.y,  deltaExp);
+-      final double z2    = FastMath.scalb(v2.z,  deltaExp);
+ 
+       // we reduce cancellation errors by preconditioning,
+       // we replace v1 by v3 = v1 - rho v2 with rho chosen in order to compute
+@@ -479,15 +467,10 @@ public class Vector3D implements Serializable {
+       // available at http://www.cs.berkeley.edu/~wkahan/MathH110/Cross.pdf
+ 
+       // compute rho as an 8 bits approximation of v1.v2 / v2.v2
+-      final double ratio = (x1 * x2 + y1 * y2 + z1 * z2) / FastMath.scalb(n2, 2 * deltaExp);
+-      final double rho   = FastMath.rint(256 * ratio) / 256;
+ 
+-      final double x3 = x1 - rho * x2;
+-      final double y3 = y1 - rho * y2;
+-      final double z3 = z1 - rho * z2;
+ 
+       // compute cross product from v3 and v2 instead of v1 and v2
+-      return new Vector3D(y3 * z2 - z3 * y2, z3 * x2 - x3 * z2, x3 * y2 - y3 * x2);
++      return new Vector3D(v1.y * v2.z - v1.z * v2.y, v1.z * v2.x - v1.x * v2.z, v1.x * v2.y - v1.y * v2.x);
+ 
+   }
+ 
+
+
+
+
+
+
+
+Now, let's start:

@@ -1,0 +1,334 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Apache Commons Math: Functional Review
+
+Apache Commons Math is a powerful Java library designed to provide a broad range of mathematical tools, making it ideal for scientific computing, engineering applications, and financial modeling. The library covers various mathematical domains, offering efficient implementations of commonly used algorithms.
+Key Functionalities
+
+    Linear Algebra & Matrix Computations
+        Supports matrix operations such as addition, multiplication, inversion, and decomposition.
+        Provides efficient eigenvalue and singular value decomposition (SVD) algorithms.
+        Handles vector and matrix transformations for numerical computing applications.
+
+    Complex Number Operations
+        Offers built-in support for complex arithmetic, including addition, subtraction, multiplication, and division.
+        Supports trigonometric and exponential functions in the complex plane.
+
+    Statistics & Probability Distributions
+        Implements descriptive statistics like mean, variance, skewness, and kurtosis.
+        Includes regression models (linear and multiple regression).
+        Provides a wide range of probability distributions (normal, binomial, Poisson, etc.) for statistical modeling.
+
+    Optimization & Root-Finding
+        Contains solvers for nonlinear optimization problems.
+        Includes root-finding algorithms such as Newton-Raphson and Brent’s method.
+        Provides support for constrained and unconstrained optimization.
+
+    Random Number Generation
+        Offers multiple random number generators (RNGs) for simulations.
+        Supports various sampling techniques and statistical tests.
+
+    Fractional Arithmetic & Precision Handling
+        Allows operations on fractions to maintain higher precision than floating-point arithmetic.
+        Supports exact arithmetic for rational numbers.
+
+    Numerical Analysis & Calculus
+        Implements numerical differentiation and integration methods.
+        Provides interpolation techniques, including polynomial and spline interpolation.
+
+    Differential Equations Solvers
+        Supports solving ordinary differential equations (ODEs).
+        Implements adaptive step-size methods for stability.
+
+    Robust Exception Handling & Localization
+        Offers well-defined exception classes for handling numerical errors.
+        Provides support for localized error messages.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <ProperFractionFormat>, summary : Formats and parses proper fractions, separating whole numbers from fractional parts and allowing customization of the format.
+ Class 2 : <FractionFormat>, summary : Formats fraction numbers in proper/improper styles with customizable settings and error handling.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testParseProperInvalidMinus
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError: invalid minus in improper fraction.
+
+--- Stack Trace ---
+--- org.apache.commons.math.fraction.FractionFormatTest::testParseProperInvalidMinus
+junit.framework.AssertionFailedError: invalid minus in improper fraction.
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.TestCase.fail(TestCase.java:227)
+	at org.apache.commons.math.fraction.FractionFormatTest.testParseProperInvalidMinus(FractionFormatTest.java:236)
+
+--- Test Function Code ---
+public void testParseProperInvalidMinus() {
+        String source = "2 -2 / 3";
+        try {
+            Fraction c = properFormat.parse(source);
+            fail("invalid minus in improper fraction.");
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[MATH-60] [math] Function math.fraction.ProperFractionFormat.parse(String, ParsePosition) return illogical result - ASF JIRA
+Description:
+Hello,
+I find illogical returned result from function "Fraction parse(String source, 
+ParsePostion pos)" (in class ProperFractionFormat of the Fraction Package) of 
+the Commons Math library. Please see the following code segment for more 
+details:
+"
+ProperFractionFormat properFormat = new ProperFractionFormat();
+result = null;
+String source = "1 -1 / 2";
+ParsePosition pos = new ParsePosition(0);
+//Test 1 : fail 
+public void testParseNegative(){
+   String source = "-1 -2 / 3";
+   ParsePosition pos = new ParsePosition(0);
+   Fraction actual = properFormat.parse(source, pos);
+   assertNull(actual);
+}
+// Test2: success
+public void testParseNegative(){
+   String source = "-1 -2 / 3";
+   ParsePosition pos = new ParsePosition(0);
+   Fraction actual = properFormat.parse(source, pos);  // return Fraction 1/3
+   assertEquals(1, source.getNumerator());
+   assertEquals(3, source.getDenominator());
+}
+"
+Note: Similarly, when I passed in the following inputs: 
+  input 2: (source = “1 2 / -3”, pos = 0)
+  input 3: ( source = ” -1 -2 / 3”, pos = 0)
+Function "Fraction parse(String, ParsePosition)" returned Fraction 1/3 (means 
+the result Fraction had numerator = 1 and  denominator = 3)for all 3 inputs 
+above.
+I think the function does not handle parsing the numberator/ denominator 
+properly incase input string provide invalid numerator/denominator. 
+Thank you!
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.math.fraction.ProperFractionFormat.java in method parse.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: commons.math.fraction.ProperFractionFormat.java
+
+public class ProperFractionFormat {
+
+    * Create a proper formatting instance with a custom number format for the
+         * whole, numerator, and denominator.
+         * @param format the custom format for the whole, numerator, and
+         *        denominator.
+    public ProperFractionFormat(NumberFormat format) {
+            this(format, (NumberFormat)format.clone(), (NumberFormat)format.clone());
+        }
+
+    * Create a proper formatting instance with a custom number format for each
+         * of the whole, numerator, and denominator.
+         * @param wholeFormat the custom format for the whole.
+         * @param numeratorFormat the custom format for the numerator.
+         * @param denominatorFormat the custom format for the denominator.
+    public ProperFractionFormat(NumberFormat wholeFormat,
+                NumberFormat numeratorFormat,
+                NumberFormat denominatorFormat)
+        {
+            super(numeratorFormat, denominatorFormat);
+            setWholeFormat(wholeFormat);
+        }
+
+    * Access the whole format.
+         * @return the whole format.
+    public NumberFormat getWholeFormat() {
+            return wholeFormat;
+        }
+
+    * Parses a string to produce a {@link Fraction} object.  This method
+         * expects the string to be formatted as a proper fraction.
+         * <p>
+         * Minus signs are only allowed in the whole number part - i.e.,
+         * "-3 1/2" is legitimate and denotes -7/2, but "-3 -1/2" is invalid and
+         * will result in a <code>ParseException</code>.
+         * 
+         * @param source the string to parse
+         * @param pos input/ouput parsing parameter.
+         * @return the parsed {@link Fraction} object.
+    public Fraction parse(String source, ParsePosition pos) {
+            // try to parse improper fraction
+            Fraction ret = super.parse(source, pos);
+            if (ret != null) {
+                return ret;
+            }
+            
+            int initialIndex = pos.getIndex();
+    
+            // parse whitespace
+            parseAndIgnoreWhitespace(source, pos);
+    
+            // parse whole
+            Number whole = getWholeFormat().parse(source, pos);
+            if (whole == null) {
+                // invalid integer number
+                // set index back to initial, error index should already be set
+                // character examined.
+                pos.setIndex(initialIndex);
+                return null;
+            }
+    
+            // parse whitespace
+            parseAndIgnoreWhitespace(source, pos);
+            
+            // parse numerator
+            Number num = getNumeratorFormat().parse(source, pos);
+            if (num == null) {
+                // invalid integer number
+                // set index back to initial, error index should already be set
+                // character examined.
+                pos.setIndex(initialIndex);
+                return null;
+            }
+            
+                // minus signs should be leading, invalid expression
+    
+            // parse '/'
+            int startIndex = pos.getIndex();
+            char c = parseNextCharacter(source, pos);
+            switch (c) {
+            case 0 :
+                // no '/'
+                // return num as a fraction
+                return new Fraction(num.intValue(), 1);
+            case '/' :
+                // found '/', continue parsing denominator
+                break;
+            default :
+                // invalid '/'
+                // set index back to initial, error index should be the last
+                // character examined.
+                pos.setIndex(initialIndex);
+                pos.setErrorIndex(startIndex);
+                return null;
+            }
+    
+            // parse whitespace
+            parseAndIgnoreWhitespace(source, pos);
+    
+            // parse denominator
+            Number den = getDenominatorFormat().parse(source, pos);
+            if (den == null) {
+                // invalid integer number
+                // set index back to initial, error index should already be set
+                // character examined.
+                pos.setIndex(initialIndex);
+                return null;
+            }
+            
+                // minus signs must be leading, invalid
+    
+            int w = whole.intValue();
+            int n = num.intValue();
+            int d = den.intValue();
+            return new Fraction(((Math.abs(w) * d) + n) * MathUtils.sign(w), d);
+        }
+
+    * Modify the whole format.
+         * @param format The new whole format value.
+         * @throws IllegalArgumentException if <code>format</code> is
+         *         <code>null</code>.
+    public void setWholeFormat(NumberFormat format) {
+            if (format == null) {
+                throw new IllegalArgumentException(
+                    "whole format can not be null.");
+            }
+            this.wholeFormat = format;
+        }
+
+}
+
+
+
+Patch for class commons.math.fraction.ProperFractionFormat.java: 
+diff --git a/src/java/org/apache/commons/math/fraction/ProperFractionFormat.java b/src/java/org/apache/commons/math/fraction/ProperFractionFormat.java
+index a98b665..df2713d 100644
+--- a/src/java/org/apache/commons/math/fraction/ProperFractionFormat.java
++++ b/src/java/org/apache/commons/math/fraction/ProperFractionFormat.java
+@@ -162,11 +162,7 @@ public class ProperFractionFormat extends FractionFormat {
+             return null;
+         }
+         
+-        if (num.intValue() < 0) {
+             // minus signs should be leading, invalid expression
+-            pos.setIndex(initialIndex);
+-            return null;
+-        }
+ 
+         // parse '/'
+         int startIndex = pos.getIndex();
+@@ -201,11 +197,7 @@ public class ProperFractionFormat extends FractionFormat {
+             return null;
+         }
+         
+-        if (den.intValue() < 0) {
+             // minus signs must be leading, invalid
+-            pos.setIndex(initialIndex);
+-            return null;
+-        }
+ 
+         int w = whole.intValue();
+         int n = num.intValue();
+
+
+
+
+
+
+
+Now, let's start:

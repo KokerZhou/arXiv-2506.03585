@@ -1,0 +1,39 @@
+## Bug Report
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case:
+The test case `testIssue931` is designed to verify that the JavaScript Closure Compiler processes a JavaScript function as expected when property collapsing is applied, specifically for the use of `arguments` within a function and whether these are improperly collapsed.
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior:** 
+  The compiler should retain `arguments` as it is without collapsing its reference in nested functions. Specifically, the expected output of the given JavaScript should be `function f(){return function(){var args=arguments;setTimeout(function(){alert(args)},0)}}`.
+  
+- **Actual Behavior:** 
+  The actual output produced by the compiler is `function f(){return function(){var args=null;setTimeout(function(){alert(arguments)},0)}}`. Here, the `arguments` variable is being set to `null`, and the original `arguments` reference is used directly in the `setTimeout` callback, indicating a misplacement of the `arguments` object.
+
+#### Key Observations:
+- The crucial deviation is that `arguments` was replaced with `null` in the `VAR` declaration of the constructed function when it should retain its original arguments.
+- There is a notable error message highlighting the discrepancy: `Node tree inequality: Subtree1: NAME arguments 3... Subtree2: NULL 3...`.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries:
+Based on the test case failure, the bug can be logically traced to the `CollapseProperties` class, specifically dealing with the collapsing and inlining of properties (including function arguments). This is evident because:
+- `CollapseProperties` is dedicated to optimizing JavaScript by simplifying and flattening property accesses.
+- The use case demonstrates incorrect aliasing or handling of JavaScript function arguments, which suggests a flaw in how `CollapseProperties` processes aliasing or inlining in nested functions.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods:
+- **Method:** `inlineAliases(GlobalNamespace namespace)`
+  - **Purpose:** Responsible for identifying and possibly inlining aliases within code under specific conditions to optimize global variable accesses.
+  - **Functionality:** The method attempts to inline aliases if global and local set conditions are met and removes references, mistakenly treating `arguments` as aliasable in some contexts.
+
+#### Review of Bug Patch:
+- **Root Cause of the Bug:** The original logic inadequately handled the aliasing of `arguments` by failing to fully consider its scope and special behavior as inherently local despite global analysis. The condition within `inlineAliases` previously overlooked this nuance.
+- **Bug Patch Fix:** The patch modifies the condition that checks if a name should be inlined. The significant change is removal of the `!name.inExterns` check when deciding to inline a name. This ensures that even references in "externs" are considered for aliasing conditions, effectively resolving the unintended misplacement of `arguments`.
+
+### 4. Summary of the Bug
+
+The bug was caused by premature inlining of the `arguments` object in functions where it should have been retained as a local alias throughout the function lifecycle. The failure to correctly identify or preserve `arguments` in scenarios involving property collapsing resulted in incorrect JavaScript output, where `arguments` was inadvertently replaced or misunderstood in nested scopes. The patch amends the alias inlining conditions to prevent collapsing critical local references like `arguments`.

@@ -1,0 +1,40 @@
+# Bug Report
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case**:  
+  The test case `testIssue631` aims to validate the functionality of the `RegulaFalsiSolver` class by attempting to find a root for the function `f(x) = exp(x) - π^3` within the interval [1, 10] with a maximum of 3624 evaluations. The test expects a `TooManyEvaluationsException` to be thrown if the maximum evaluations are exceeded without finding a root.
+
+- **Expected vs. Actual Behavior**:  
+  - **Expected Behavior**: The test expects the `RegulaFalsiSolver` to throw a `TooManyEvaluationsException` if it cannot converge to a root within the specified 3624 evaluations.
+  - **Actual Behavior**: The actual failure log shows an `AssertionFailedError` due to the absence of the expected exception: `Expected exception: org.apache.commons.math.exception.TooManyEvaluationsException`. This indicates that the method `solve` failed to throw the expected exception despite exceeding the maximum allowed evaluations.
+
+- **Key Observations**:  
+  - The test was designed to trigger the `TooManyEvaluationsException` but did not do so because the implemented logic in the `doSolve` method of `BaseSecantSolver` may not be performing the necessary checks to handle the evaluation limit correctly.
+  - The stack trace specifies that the error occurred within the `RegulaFalsiSolverTest` context.
+  - The state of the solver when reaching the limit is critical, as the bug may arise from not correctly updating the maximum evaluations within the iterative process.
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries**:  
+  The functionality test case logically points to the following classes:
+  1. **BaseSecantSolver**: This is the abstract implementation that underpins the secant-based solvers, including `RegulaFalsiSolver`.
+  2. **RegulaFalsiSolver**: This class specifically implements the Regula Falsi method, which is where the actual root-finding method logic resides.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods**:  
+  The buggy method identified is `doSolve()` within the `BaseSecantSolver` class. The key functionality involves:
+  - Approximating the root iteratively using secant-based techniques.
+  - Evaluating the function at specified points and deciding the subsequent bounds.
+
+  Relevant code portions include checks for function evaluations and whether results fall within acceptable accuracy, but it appears the logic might not track how many evaluations have been performed, leading to infinite loops or excessive iterations without throwing exceptions when necessary.
+
+- **Review of Bug Patch**:  
+  The patch introduced seems to refine the handling of when `x` is equal to `x1`, preventing the solver from getting stuck. The patch adds logic to ensure that if the new approximation does not change, the method revises `x0` based on the current settings of relative and absolute tolerances. This ensures that evaluation limits are respected and prevents excessive calls whereby the maximum evaluations could be exceeded without raising the exception.
+
+### 4. Summary of the bug
+
+The bug identified in the `RegulaFalsiSolver` arises from improper handling of the evaluation limits defined within the `solve` method. The original implementation did not account for the necessary checks to raise a `TooManyEvaluationsException` when the count of evaluations exceeded the specified maximum allowed. The bug was corrected in the patch by adjusting the conditions under which `x0` is updated when evaluations become stagnant. This ensures that the solver continues to progress and can trigger the appropriate exceptions as expected during the unit test validation. 
+
+This fix will enhance the robustness of the `RegulaFalsiSolver`, enabling it to behave correctly under scenarios where roots are challenging to find within allowed evaluation limits.

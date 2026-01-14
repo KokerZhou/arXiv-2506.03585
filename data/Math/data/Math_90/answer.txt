@@ -1,0 +1,46 @@
+# Bug Report: [MATH-259] Bugs in Frequency API - ASF JIRA
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case:
+The test case **`testAddNonComparable`** is designed to verify the functionality of adding non-comparable objects to the `Frequency` class in the Apache Commons Math library. Specifically, it tests if the `addValue` method appropriately handles an attempt to add an object that does not implement the `Comparable` interface.
+
+### Expected vs. Actual Behavior:
+- **Expected Behavior:** The `addValue` method should throw an `IllegalArgumentException` if a non-comparable object is added to the `Frequency` instance, thus preventing a situation where a non-comparable object is inadvertently accepted.
+- **Actual Behavior:** The first call to `addValue(new Object())` does not throw an error, allowing the addition of a plain `Object` instance, which should have failed. Consequently, the next operation that tries to count or calculate percentages using a value that does not exist results in the system returning 0 or zero percentages without an appropriate failure, indicating an inconsistency in functionality.
+
+**Key Failure Details from Stack Trace:**
+- Failure occurs at **`Frequency.addValue(Frequency.java:134)`** where it is supposed to check comparability.
+- The stack trace indicates that the `addValue` method does not perform the necessary check for `Comparable` objects prior to performing operations.
+
+### Key Observations:
+- The method `addValue(Object v)` allows for the addition of a plain `Object`, which is contrary to the intended design that requires comparability for all added values.
+- When a non-comparable object is added, other methods like `getCount(Object)` return 0, leading to misleading results, which suggests deeper issues in function implementations when dealing with non-comparable types.
+- The lack of exception handling during the first addition of a non-comparable object leads to cascading failures highlighted in subsequent operations.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries:
+The failing test case points directly to the `Frequency` class located within the package `org.apache.commons.math.stat`. This class is intended to manage frequency distribution for comparable entities. The logic within the test suggests that it fails primarily due to flawed implementation in handling input types for frequency calculations.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+- **Method:** `addValue(Object v)`
+- **Functionality:** This method adds a value to a frequency distribution or increments the count for an existing value. It is supposed to only accept `Comparable` objects if other comparable values are present.
+- **Bug Description:** The original design allows a non-comparable object to be added silently during the first call, which leads to improper function behavior on subsequent calls, violating the fundamental contract of frequency distribution class.
+
+### Review of Bug Patch
+#### Patch Description:
+The suggested patch involves directly modifying the `addValue(Object v)` method to enforce a check that values being inserted into the frequency table must implement `Comparable`.
+
+#### Root Cause of the Bug:
+- The `addValue(Object v)` implementation does not correctly enforce the contract that all added values must be comparable when previous values exist. This flaw exists primarily due to the absence of an upfront type check or allowance for non-comparable types that go against the frequency distribution model.
+  
+#### How the Bug Patch Fixes the Bug:
+The patch provides a more explicit type enforcement by ensuring that any value added to an existing frequency table must implement the `Comparable` interface, thereby preventing further additions from being made without appropriate checks. This adjustment fundamentally rectifies the disparity between existing and new value additions and preserves data integrity by enforcing comparability.
+
+## 4. Summary of the Bug
+The `Frequency` class within the Apache Commons Math library had flawed logic in the `addValue` method which allowed non-comparable objects to be incorrectly included in the frequency distribution process, ultimately leading to misleading results when other operations were invoked. The fix proposed shifts the class to uphold strict type checks, preventing instances of improper object usage that could compromise the overall functionality of the frequency tracking system.
+
+By implementing the suggested bug patch, the library not only corrects the functionality but also adheres more closely to expected behavior patterns for data types ensuring consistent operations in statistical computations.

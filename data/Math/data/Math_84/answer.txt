@@ -1,0 +1,46 @@
+## Bug Report: [MATH-283] MultiDirectional optimization loops forever if started at the correct solution - ASF JIRA
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case
+The test case `testMinimizeMaximize` is designed to verify the behavior of the `MultiDirectional` optimizer when minimizing a multivariate function. The function in question has multiple local extrema, and the test checks whether the optimizer can find the global minimum when initialized with a pre-defined starting point that is close to the actual solution.
+
+#### Expected vs. Actual Behavior
+**Expected Behavior:**
+- The optimizer should successfully converge and return the correct global minimum point and value when given the specified starting configuration.
+- It should also return evaluation metrics compliant with the specified thresholds.
+
+**Actual Behavior:**
+- The test failed with an `AssertionFailedError`, indicating that the optimizer did not converge and eventually looped indefinitely.
+- This is evident from the stack trace pointing to `MultiDirectionalTest.testMinimizeMaximize`, specifically failing on assertions regarding optimum points and values.
+
+#### Key Observations
+- The infinite loop in `iterateSimplex` suggests that the convergence criteria are not being met, and hence the method continues without termination.
+- The erroneous condition appears to stem from inadequate handling of cases where the starting point is already at or very near the solution.
+- Observations from the test indicate that the optimizer's `getEvaluations()` doesn’t reflect typical expected outputs (more than 120 but less than 150 evaluations), indicating it's either not evaluating at all or has very high precision issues leading to prolonged operations.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries
+The failure in the test case directly implicates the `MultiDirectional` class, as it is responsible for the optimization logic employed in minimizing the function. The specific method that houses the looping behavior is `iterateSimplex`. Since this class extends `DirectSearchOptimizer`, it would also converge with its functionality that is programmatically inherited.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+- **Method of Interest: `iterateSimplex(...)`**
+  - This method implements the core logic for the multi-directional optimization using the simplex method.
+  - It’s structured to continuously iterate and modify simplex vertices until a satisfactory optimization convergence is detected.
+
+##### Problematic Behavior:
+- The while-loop is designed to run indefinitely until a convergence condition is met. However, it lacks a robust mechanism to properly determine convergence when the optimizer starts close to or at the solution.
+- Missing convergence checks within the infinite loop lead to an unending evaluation, particularly when the optimizer could find a near-optimal point without progressing further.
+
+#### Review of Bug Patch
+- The patch modifies `iterateSimplex` by effectively integrating better handling of the convergence logic, which was originally commented out. This change reinforces the implementation by assessing both reflection and contraction steps in relation to the original vertex.
+- By directly reintroducing checks that determine convergence through an aggregator (`checker`), which evaluates whether any adjustments to the simplex vertices are effectively resulting in minimizing the function further.
+- Removing the comments surrounding the convergence logic simplifies tracking the optimizer’s progress and enforces expected behaviors transitioning through multiple vertex evaluations.
+
+### 4. Summary of the Bug
+The primary issue identified in this bug report resides within the `MultiDirectional` class specifically in the `iterateSimplex` method, where the optimizer entered an infinite loop when started at an optimal solution. Convergence conditions were inadequately addressed leading to failed assertions in the test case and unexpected evaluations. The introduced patch resolves this by reactivating essential convergence checks, ensuring that the optimizer behaves correctly regardless of the proximity of the starting configuration to the global minimum. 
+
+Through proper handling of exit conditions based on convergence, the rewritten logic allows for efficient optimization and validates the intended assertions outlined in the test case. Thus this bug identified crucial areas for improvement in the convergence checking, making the code robust against similar issues in the future.

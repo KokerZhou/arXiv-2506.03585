@@ -1,0 +1,55 @@
+# Bug Report: [MATH-393] Method "getResult()" in "MultiStartUnivariateRealOptimizer"
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The failing test case, `testQuinticMin`, is designed to verify the functionality of the `MultiStartUnivariateRealOptimizer` by testing the optimization of a specific quintic function. Specifically, it checks whether the minimum value found by the optimizer matches the expected value within a small tolerance. The quintic function has known extrema, and thus the expected value is a critical benchmark for the correctness of the optimization process.
+
+### Expected vs. Actual Behavior
+**Expected Behavior:**  
+The optimizer should return a minimum value of approximately `-0.27195612846834` when optimizing the quintic function within the interval `[-0.3, -0.2]`, which it should match exactly given sufficient accuracy.
+
+**Actual Behavior:**  
+The test fails with the following assertion error:
+```
+junit.framework.AssertionFailedError: expected:<-0.27195612846834> but was:<-0.27194301946870036>
+```
+This discrepancy indicates that the value returned by the `optimize` method is approximately `-0.27194301946870036`, which is outside the expected tolerance of `1.0e-13`.
+
+### Key Observations
+- The stack trace indicates that the error occurs in the `org.apache.commons.math.optimization.MultiStartUnivariateRealOptimizerTest::testQuinticMin` method, specifically at line 86, where the assertion is made.
+- The optimizer's result shows a significant discrepancy from the expected outcome, suggesting that the optimization process is not converging correctly, or the method for obtaining the result is misconfigured.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The test case references the following classes:
+- **MultiStartUnivariateRealOptimizer**: This is the main class under test, which manages multiple starting points for the optimization process and aggregates the results.
+- **BrentOptimizer**: The underlying optimizer implementing Brent's method, crucial for finding the minimum.
+- **AbstractUnivariateRealOptimizer**: The base class containing common functionalities for optimizing univariate real functions.
+
+The failure of the `getResult` method in `MultiStartUnivariateRealOptimizer` is central to understanding the discrepancy in expected vs. actual behavior during the optimization process.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+**Method:** `getResult()` in `MultiStartUnivariateRealOptimizer`
+- **Functionality:** This method is intended to return the best result amongst all optimization runs. However, the current implementation returns the result from the underlying optimizer's last run, which may not necessarily represent the best outcome across multiple starts.
+
+### Review of Bug Patch
+**Bug Patch:** 
+The patch modifies the `getResult` method to ensure it accurately returns the best optimum found during the optimization process rather than the result of the last call:
+```java
+public double getResult() {
+    return optima[0];
+}
+```
+
+**Root Cause:** 
+- The original implementation in `getResult()` simply forwarded the call to the underlying optimizer’s `getResult()`. This resulted in returning a potentially incorrect value since it did not aggregate results from multiple optimization runs. Instead, it directly accessed the last computed result, which could lead to inconsistency, especially in scenarios involving multiple starting points. 
+
+**How the Patch Fixes the Bug:** 
+- By modifying the method to return `optima[0]`, it ensures the method retrieves the best overall result found during the optimization processes which uses multiple starts (guaranteeing the maximum or minimum value). This aligns the output with the expected benchmark for the test, and thus should resolve the discrepancy between expected and actual values.
+
+## 4. Summary of the Bug
+The `MultiStartUnivariateRealOptimizer` class suffered from a faulty implementation of the `getResult` method, which did not properly reflect the best outcome of the optimization process across multiple starts. The corrected method now appropriately returns the best optimum found, aligning its output with the expected result in the relevant test case. As a result, the test for `testQuinticMin` should pass post-fix, validating the functionality of the optimizer.

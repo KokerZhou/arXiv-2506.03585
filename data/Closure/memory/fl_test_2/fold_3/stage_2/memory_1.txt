@@ -1,0 +1,83 @@
+# Debugging Guidance for Closure Compiler Test Failures
+
+## Overview
+
+Debugging issues in the Closure Compiler requires a structured approach due to the complexity of its optimizations and transformations. This guidance aims to provide best practices and systematic steps to effectively diagnose and resolve test failures. Our focus is on understanding failures, analyzing error messages, and troubleshooting AST (Abstract Syntax Tree) mismatches.
+
+## Steps to Debug Closure Compiler Test Failures
+
+### 1. Understand the Context of Test Failures
+
+#### Test Structure
+Tests in the Closure Compiler are structured as follows:
+
+- A JavaScript input is compiled with specific options.
+- The compiled output is compared against an expected result, often represented at the AST level.
+- Any discrepancies trigger an assertion failure.
+
+#### Types of Test Failures
+Be familiar with the common types of errors you may encounter:
+
+- **Assertion Errors**: Occur when expected and actual outputs do not match.
+- **Stack Overflow Errors**: Caused by excessive recursion or deep nesting during transformations.
+- **Null Pointer Exceptions**: Indicative of missing null checks in transformations or type inference issues.
+- **Unexpected Warning/Error Counts**: Occur when warnings or errors deviate from expectations.
+
+#### Common Causes of Failures
+Keep an eye on these frequent issues leading to failures:
+
+- **Incorrect AST Transformations**: Modifications not aligning with expectations.
+- **Ordering Issues**: Incorrect sequence of statements or dependencies.
+- **Type Checking Errors**: Failures in validating or inferring types.
+- **Recursion Depth Issues**: Structures that surpass the allowed recursion limits.
+- **Optimization Inconsistencies**: Discrepancies due to different optimization levels.
+
+### 2. Analyzing Error Messages and Stack Traces
+
+#### A. Extracting Information from Error Messages
+When encountering an error:
+
+- **What failed?** Look at assertion messages that specify mismatches.
+- **Why did it fail?** Investigate the AST differences detailed in the error.
+- **Where did it fail?** Identify the failing function within the context of your test suite and the relevant compiler source.
+
+#### B. Interpreting Stack Traces
+For effective stack trace analysis, follow these guidelines:
+- **Identifying the Source**: Look for the first non-test method in the stack trace—it often reveals the origin of failure.
+- **Call Hierarchy**: Trace through recursive calls or unexpected method chains for patterns.
+- **Infinite Recursion Check**: Be wary of stack frames repeating, indicating unchecked recursion.
+- **Transformation Boundary Analysis**: Determine if failures arise from parsing, optimization, or code generation phases.
+
+### 3. Debugging AST Mismatches
+
+Given the heavy reliance on AST transformations in the Closure Compiler, understanding the differences in AST structures is crucial.
+
+#### A. Comparing Expected vs. Actual AST
+When comparing ASTs:
+- **Node Ordering**: Investigate if any nodes are misplaced and assess if dependency resolution or optimization passes misbehave.
+- **Node Type Differences**: Identify any instances where expected node types differ (e.g., expected literal vs. unexpected boolean).
+- **Structural Differences**: Look for missing elements, misplaced blocks, or unusual parent-child relationships.
+
+#### B. Understanding Tree Inequalities
+In the event of a "Node tree inequality":
+- **Identify Differing Nodes**: Pinpoint which nodes differ between expected and actual outputs.
+- **Transformation Pass Analysis**: Investigate which compiler transformation pass modified the nodes.
+- **Effects of Compiler Options**: Verify if any compiler options influenced the transformation logic.
+
+### 4. Best Practices for Efficient Debugging
+
+- **Reproduce Failures Locally**: Attempt to replicate the test failures in a local environment to examine them in real-time.
+- **Incremental Changes**: Introduce changes incrementally to isolate the source of failures and observe results after each modification.
+- **Use Logging**: Implement logging within the compiler or test suite to gain insights into the state of variable and AST structures during transformations.
+- **Collaborate and Seek Input**: Engage with other developers who may have insights or experiences with similar failures.
+
+### 5. Clarity on Expected vs. Actual Outputs
+When detailing test failures, ensure a clear delineation of expected output versus the actual output. Utilizing a simple format can help minimize confusion during discussions.
+
+### 6. Prioritization of Key Reasons
+Start your analysis with the most likely causes of failure, such as AST handling and type checking. This prioritization may assist in focusing debugging efforts more effectively.
+
+### 7. Integration with Codebase Context
+Where relevant, reference specific components of the Closure Compiler codebase that relate to the identified bug. This can provide context that aids future reviewers or debuggers.
+
+Following this structured approach will enhance your debugging effectiveness with the Closure Compiler and lead to a more efficient resolution of test failures.

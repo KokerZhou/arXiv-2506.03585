@@ -1,0 +1,60 @@
+# Bug Report: [MATH-929] MultivariateNormalDistribution.density(double[]) Returns Wrong Value When the Dimension is Odd - ASF JIRA
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case
+The failing test case, `testUnivariateDistribution`, aims to verify the accuracy of the density calculation for a multivariate normal distribution when using a univariate normal distribution comparison. It specifically checks whether the computed densities from both the MultivariateNormalDistribution and NormalDistribution classes are consistent over a range of input values.
+
+#### Expected vs. Actual Behavior
+- **Expected Behavior:** The expected output for the density values computed using both `MultivariateNormalDistribution` and `NormalDistribution` should match within a defined tolerance.
+- **Actual Behavior:** During the test execution, the expected value of 0.23644016090654427 differed dramatically from the actual observed value of 0.5926675925866471, indicating a discrepancy in the density calculation.
+  
+Failure Details:
+```
+junit.framework.AssertionFailedError: expected:<0.23644016090654427> but was:<0.5926675925866471>
+```
+
+**Stack Trace:**
+- The stack trace indicates that the failure occurred in `MultivariateNormalDistributionTest.testUnivariateDistribution` at line 151 within the `Assert.assertEquals` assertion call.
+
+#### Key Observations
+- Error Messages: The contrast between the expected and actual result highlights an issue in density calculations.
+- Test Function Code: The discrepancy arose while generating random test values and comparing densities from the univariate and multivariate normal distributions.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries
+The functionality in question originates from the `MultivariateNormalDistribution` class. This class is tasked with the calculation of density functions for multivariate normal distributions.
+
+- **MultivariateNormalDistribution**
+  - Responsible for providing density calculations for the multivariate normal distribution.
+  - Potential oversight in dimension handling as evidenced by the associated bug in density calculations when certain conditions (like odd dimensions) are met.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+The buggy method identified is `density(double[])` in the class `MultivariateNormalDistribution`. 
+
+**Functionality Overview:**
+- This method calculates the density for given input values based on the mean vector and covariance matrix.
+- There is a mathematical formula that integrates multiple constants, including the determinant of the covariance matrix and the number of dimensions.
+
+#### Review of Bug Patch
+**Patch Details:**
+```java
+-        return FastMath.pow(2 * FastMath.PI, -0.5 * dim) *
++        return FastMath.pow(2 * FastMath.PI, -dim / 2) *
+```
+**Root Cause:**
+The original calculation erroneously included a factor of `-0.5 * dim` instead of the correct `-dim / 2` for the base calculation of `2 * π`. This miscalculation improperly skewed the density results for scenarios where the dimension is odd, leading to incorrect return values during runtime.
+
+**How the Bug Patch Fixes the Bug:**
+The patch corrects the exponent in the density formula, aligning with the actual mathematical expectations for the probability density function. By making this change, the `density(double[])` method will now return accurate density values for both univariate and multivariate distributions, restoring expected behavior in the associated unit tests.
+
+### 4. Summary of the Bug
+In summary, the bug identified in the `MultivariateNormalDistribution` class was due to an incorrect exponent in the density calculation formula when handling the dimensions. This caused significant discrepancies in density values, particularly for odd-dimensional input cases. The applied fix has rectified this issue, allowing for accurate computation of density values, in line with expected statistical behavior. 
+
+## Action Required
+To ensure that all related functionality performs as expected:
+- Rerun existing unit tests, especially `testUnivariateDistribution`, to validate the effects of the patch across various distributions.
+- Review further compatibility with other mathematical methods that may invoke the density calculation.

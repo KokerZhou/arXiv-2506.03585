@@ -1,0 +1,62 @@
+## Bug Report: [MATH-631] "RegulaFalsiSolver" failure - ASF JIRA
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**
+  The test case `testIssue631` is designed to validate the functionality of the `RegulaFalsiSolver` in determining a root for the function \( f(x) = e^x - \pi^3 \) within the interval \([1, 10]\) and with a maximum evaluation count of 3624.
+
+- **Expected vs. Actual Behavior:**
+  The expected behavior is for the `RegulaFalsiSolver` to successfully find the root of the given function without exceeding the maximum evaluation limit. However, the actual behavior results in a `TooManyEvaluationsException`, indicating that the solver has exceeded the maximum allowed evaluations (3624) during its operation. 
+
+  **Key Details:**
+  - **Error Message:** `org.apache.commons.math.exception.TooManyEvaluationsException: illegal state: maximal count (3,624) exceeded: evaluations`
+  - **Stack Trace:** 
+    - `BaseAbstractUnivariateRealSolver.incrementEvaluationCount(BaseAbstractUnivariateRealSolver.java:296)`
+    - `BaseAbstractUnivariateRealSolver.computeObjectiveValue(BaseAbstractUnivariateRealSolver.java:153)`
+    - `BaseSecantSolver.doSolve(BaseSecantSolver.java:161)`
+    - `BaseAbstractUnivariateRealSolver.solve(BaseAbstractUnivariateRealSolver.java:190)`
+  - **Test Function Code:**
+    ```java
+    @Test
+    public void testIssue631() {
+        final UnivariateRealFunction f = new UnivariateRealFunction() {
+            @Override
+            public double value(double x) {
+                return Math.exp(x) - Math.pow(Math.PI, 3.0);
+            }
+        };
+
+        final UnivariateRealSolver solver = new RegulaFalsiSolver();
+        final double root = solver.solve(3624, f, 1, 10);
+    }
+    ```
+
+- **Key Observations:**
+  - The exception `TooManyEvaluationsException` is triggered when the function evaluations exceed the specified maximum of 3624. This implies that the algorithm is struggling to converge to a solution within the given bounds or the evaluation process is inefficient.
+
+### 2. Buggy Class Identification
+
+**Class and Path Summaries:**
+The test case appears to be directly related to the `RegulaFalsiSolver`, which is a specific implementation of the secant-based root-finding method. The primary classes involved in this process are:
+
+- **BaseSecantSolver:** The base class implementing the core logic for the secant solver.
+- **BaseAbstractUnivariateRealSolver:** A foundational class for univariate solvers, which includes common evaluation counting and error handling.
+- **TooManyEvaluationsException:** A custom exception indicating that the maximum number of evaluations has been exceeded.
+
+Given that the exception occurs during method calls originated from `BaseSecantSolver`, it is likely that the problem resides within the logic in this class.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+  The method primarily causing the issue is `doSolve()` in the `BaseSecantSolver` class. The root of the problem lies in the management of evaluations and the logic that determines when to adjust search intervals and continue iterations. 
+
+  - The existing logic results in excessive evaluations when the algorithm fails to converge, which can happen in cases where the function lacks a proper interval or the method itself does not efficiently narrow down the root location.
+
+- **Review of Bug Patch:**
+  The patch for the `BaseSecantSolver` adjusts the handling of the `RegulaFalsi` case within the `doSolve()` method. Specifically, it modifies how the interval is updated when the approximation cannot progress effectively. 
+
+  The changes remove certain conditional checks and streamline how the approximations are managed, particularly when \( x \) does not effectively progress towards the roots. By updating how inadequate evaluations are handled in algorithms like REGULA_FALSI, the patches help prevent excessive evaluations and allow for better interval management, leading to convergence without hitting the maximum evaluation limit.
+
+### 4. Summary of the Bug
+
+The bug identified in the `RegulaFalsiSolver` implementation, which caused the test case `testIssue631` to fail, was due to ineffective handling of root approximations that led to excessive evaluations beyond the specified maximum limit. The solution provided in the patch alters the internal logic of how evaluations are counted and how the intervals are updated, thereby allowing the solver to more efficiently determine the root of the function within acceptable evaluation limits. This fix is essential for maintaining the integrity of the solver's performance across various function types, ensuring that it can handle edge cases effectively.

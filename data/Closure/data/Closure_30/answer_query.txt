@@ -1,0 +1,934 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : The given project that you should analyze is Closure, or more specifically compiler for the Closure. 
+This Summary describe what Closure is and the objective of the project ( Closure Compiler )
+
+A Closure in JavaScript is a function that retains access to its outer scope even after the outer function has finished execution. This is made possible by JavaScript's lexical scoping, which allows inner functions to capture and "remember" the variables of their parent functions.
+
+For example:
+
+function outer() {
+  let message = "Hello, World!";
+  function inner() {
+    console.log(message); // Inner function retains access to message
+  }
+  return inner;
+}
+const myClosure = outer();
+myClosure(); // Outputs: "Hello, World!"
+
+Here, myClosure retains access to message even though outer() has already finished execution.
+
+Closures have several practical applications, such as:
+
+1.Emulating private variables
+2.Creating function factories
+3.Handling event listeners and callbacks
+4.Maintaining independent states in loops
+
+Given project you have to debug, the Closure Compiler, is an advanced JavaScript compiler and optimizer. Unlike traditional compilers that translate source code into machine code, Closure Compiler processes JavaScript by:
+
+1.Removing dead code: Eliminates unused code to reduce file size.
+2.Minifying and renaming variables: Optimizes variable names to make JavaScript more efficient.
+3.Checking syntax and types: Performs type checking and warns about potential errors.
+4.Optimizing performance: Applies aggressive optimizations, particularly in its ADVANCED mode.
+
+
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <Token>, summary : Defines constants for JavaScript token types used in lexical analysis, represented as integer values.
+ Class 2 : <DefinitionSite>, summary : Tracks variable definition context, including node, definition, module, and scope status.
+ Class 3 : <ErrorFunctionType>, summary : Represents a built-in error constructor in JavaScript with a function signature including optional parameters and a return type set to the instance type.
+ Class 4 : <Config>, summary : Provides configuration settings for AST factory during compilation, including language mode, JSDoc parsing, IDE mode, annotations, and ECMAScript feature support.
+ Class 5 : <FlowSensitiveInlineVariables>, summary : Optimizes JavaScript by safely inlining variables, analyzing control flow, performing safety checks, and efficiently replacing variable references to improve performance and minification.
+ Class 6 : <MarkNoSideEffectCalls>, summary : Identifies calls to functions marked with `@nosideeffects` and sets the `NoSideEffects` property accordingly.
+ Class 7 : <MaybeReachingVariableUse>, summary : Analyzes JavaScript code to identify potential variable uses before reassignment, aiding optimizations like dead code elimination by tracking code paths, handling control flows, and maintaining a "may-use" lattice to improve efficiency.
+ Class 8 : <UnionTypeBuilder>, summary : Constructs union types with alternate types, handling special cases and duplicates, while providing memoization for built types.
+ Class 9 : <InputId>, summary : Represents a unique string identifier for `CompilerInput`, offering methods for retrieval, equality check, and hash code generation.
+ Class 10 : <MustBeReachingVariableDef>, summary : Analyzes JavaScript code to track must-reach variable definitions, identifying and eliminating redundant assignments while handling control flow constructs to support optimization like dead code elimination and inlining.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testInlineAcrossSideEffect1
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError:
+
+--- Stack Trace ---
+--- com.google.javascript.jscomp.FlowSensitiveInlineVariablesTest::testInlineAcrossSideEffect1
+junit.framework.AssertionFailedError: 
+Expected: function _func(){var y;var x=noSFX(y);print(x)}
+Result: function _func(){var y;var x;print(noSFX(y))}
+Node tree inequality:
+Tree1:
+BLOCK [synthetic: 1]
+    SCRIPT 1 [synthetic: 1] [source_file: expected0] [input_id: InputId: expected0]
+        FUNCTION _func 1 [source_file: expected0]
+            NAME _func 1 [source_file: expected0]
+            PARAM_LIST 1 [source_file: expected0]
+            BLOCK 1 [source_file: expected0]
+                VAR 1 [source_file: expected0]
+                    NAME y 1 [source_file: expected0]
+                VAR 1 [source_file: expected0]
+                    NAME x 1 [source_file: expected0]
+                        CALL 1 [free_call: 1] [source_file: expected0]
+                            NAME noSFX 1 [source_file: expected0]
+                            NAME y 1 [source_file: expected0]
+                EXPR_RESULT 1 [source_file: expected0]
+                    CALL 1 [free_call: 1] [source_file: expected0]
+                        NAME print 1 [source_file: expected0]
+                        NAME x 1 [source_file: expected0]
+Tree2:
+BLOCK [synthetic: 1]
+    SCRIPT 1 [synthetic: 1] [source_file: testcode] [input_id: InputId: testcode]
+        FUNCTION _func 1 [source_file: testcode]
+            NAME _func 1 [source_file: testcode]
+            PARAM_LIST 1 [source_file: testcode]
+            BLOCK 1 [source_file: testcode]
+                VAR 1 [source_file: testcode]
+                    NAME y 1 [source_file: testcode]
+                VAR 1 [source_file: testcode]
+                    NAME x 1 [source_file: testcode]
+                EXPR_RESULT 1 [source_file: testcode]
+                    CALL 1 [free_call: 1] [source_file: testcode]
+                        NAME print 1 [source_file: testcode]
+                        CALL 1 [side_effect_flags: 15] [free_call: 1] [source_file: testcode]
+                            NAME noSFX 1 [source_file: testcode]
+                            NAME y 1 [source_file: testcode]
+Subtree1: NAME x 1 [source_file: expected0]
+    CALL 1 [free_call: 1] [source_file: expected0]
+        NAME noSFX 1 [source_file: expected0]
+        NAME y 1 [source_file: expected0]
+Subtree2: NAME x 1 [source_file: testcode]
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.Assert.assertTrue(Assert.java:22)
+	at junit.framework.Assert.assertNull(Assert.java:277)
+	at junit.framework.TestCase.assertNull(TestCase.java:447)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:873)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:434)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:398)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:376)
+	at com.google.javascript.jscomp.FlowSensitiveInlineVariablesTest.inline(FlowSensitiveInlineVariablesTest.java:443)
+	at com.google.javascript.jscomp.FlowSensitiveInlineVariablesTest.noInline(FlowSensitiveInlineVariablesTest.java:439)
+	at com.google.javascript.jscomp.FlowSensitiveInlineVariablesTest.testInlineAcrossSideEffect1(FlowSensitiveInlineVariablesTest.java:329)
+
+--- Test Function Code ---
+public void testInlineAcrossSideEffect1() {
+    // This can't be inlined because print() has side-effects and might change
+    // the definition of noSFX.
+    //
+    // noSFX must be both const and pure in order to inline it.
+    noInline("var y; var x = noSFX(y); print(x)");
+
+--- Related Functions ---
+private void noInline(String input) {
+    inline(input, input);
+  }
+
+private void inline(String input, String expected) {
+    test(EXTERN_FUNCTIONS, "function _func() {" + input + "}",
+        "function _func() {" + expected + "}", null, null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param externs Externs input
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   */
+  public void test(String externs, String js, String expected,
+                   DiagnosticType error, DiagnosticType warning) {
+    test(externs, js, expected, error, warning, null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param externs Externs input
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   * @param description The description of the expected warning,
+   *      or null if no warning is expected or if the warning's description
+   *      should not be examined
+   */
+  public void test(String externs, String js, String expected,
+                   DiagnosticType error, DiagnosticType warning,
+                   String description) {
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param externs Externs inputs
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   * @param description The description of the expected warning,
+   *      or null if no warning is expected or if the warning's description
+   *      should not be examined
+   */
+  public void test(List<SourceFile> externs, String js, String expected,
+                   DiagnosticType error,
+                   DiagnosticType warning, String description) {
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param compiler A compiler that has been initialized via
+   *     {@link Compiler#init}
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   * @param description The description of the expected warning,
+   *      or null if no warning is expected or if the warning's description
+   *      should not be examined
+   */
+  private void test(Compiler compiler, String[] expected,
+                    DiagnosticType error, DiagnosticType warning,
+                    String description) {
+
+===========================
+
+
+
+
+###4. Bug Report : ### Issue Summary ###
+Combining temporary strings are over-optimized in advanced build
+
+### Discussion ###
+
+##User 1:
+<b>What steps will reproduce the problem?</b>
+1. This bug only manifests itself in large code bases. How large, and what the specifics are, I haven't yet worked out, since the output differs. But the principle code is:
+sgxColorRGBA.prototype.asHex = function() {
+	var hexString = &quot;&quot;;
+	
+	str = (sgxFloor(this.r*255)).toString(16);
+	if (str.length &lt; 2) { str = &quot;0&quot;+str; }
+	hexString += str;
+	str = (sgxFloor(this.g*255)).toString(16);
+	if (str.length &lt; 2) { str = &quot;0&quot;+str; }
+	hexString += str;
+	str = (sgxFloor(this.b*255)).toString(16);
+	if (str.length &lt; 2) { str = &quot;0&quot;+str; }
+	hexString += str;
+	str = (sgxFloor(this.a*255)).toString(16);
+	if (str.length &lt; 2) { str = &quot;0&quot;+str; }
+	hexString += str;
+	return hexString;
+}
+Note that 'str' is not declared as var.
+<b>What is the expected output? What do you see instead?</b>
+I see this:
+sgxColorRGBA.prototype.pb = function() {
+  str = A(255 * this.A).toString(16);
+  2 &gt; str.length &amp;&amp; (str = &quot;0&quot; + str);
+  str = A(255 * this.w).toString(16);
+  2 &gt; str.length &amp;&amp; (str = &quot;0&quot; + str);
+  str = A(255 * this.s).toString(16);
+  2 &gt; str.length &amp;&amp; (str = &quot;0&quot; + str);
+  str = A(255 * this.r).toString(16);
+  2 &gt; str.length &amp;&amp; (str = &quot;0&quot; + str);
+  return&quot;&quot; + str + str + str + str
+};
+Obviously, repeatedly adding 'str' is broken in the final line, compared to the original. So whatever is aggregating the result is seeing a temporary 'str' reference and combining it, I guess. If 'str' is declared as var, the problem goes away.
+I'd expect a warning, at least.
+<b>What version of the product are you using? On what operating system?</b>
+
+Live at http://closure-compiler.appspot.com
+<b>Please provide any additional information below.</b>
+
+As a stand-alone method, both 'var str' and 'str' works. It's only when the project hits a certain (undetermined) size that it fails.
+
+
+##User 2:
+I entered your code into the compiler, but was not able to reproduce the issue. are you sure that's the code you're using?
+
+##User 1:
+It is the same code, but as I say in the comments section - it only happens when the project hits a certain (undetermined) size that it fails. I haven't determined how much (of my current 6KLOC project) I need to include, to repro.
+Issue 699 appears to have similar traits and might be connected.
+
+##User 2:
+Honest question: what would you like us to do with this bug?
+Suppose we fixed a bug in the compiler tomorrow that looked similar. We would have no way of testing if this is the same bug, because we currently don't have enough information to reproduce the issue and verify it. So it's unclear to me what you would like us to do.
+I'm confused by your reference to issue 699, which is expected behavior and seems totally unrelated.
+
+##User 2:
+(would you be comfortable sending me better repro steps over email if i agreed not to share the original code with anyone?)
+
+##User 1:
+Two-fold answer: Firstly as a note that a warning should probably be visible, that if you re-use a string variable  - without declaring it as var - its result is liable to get inlined and optimised out.
+Secondly, as a note for storing in the back of ones mind, so that anyone working on the collapsing strings routines might spot something in the code base that's wrong. (I'm following the bug, so would be able to re-test at that time, since I can't share the whole code base.)
+
+##User 1:
+p.s. apologies for the 699 ref. I saw a collapsed string and jumped to the wrong conclusion.
+
+##User 1:
+So I wrote those comments last night, but hadn't hit send :( I've since had a chance to prune down 6KLOC to 45. As below:
+// ==ClosureCompiler==
+// @compilation_level ADVANCED_OPTIMIZATIONS
+// @output_file_name default.js
+// @formatting pretty_print
+// ==/ClosureCompiler==
+/**
+* @constructor
+*/
+sgxColorRGBA = function(r,g,b,a) {
+	this.r = (r==undefined?1:r);
+	this.g = (g==undefined?1:g);
+	this.b = (b==undefined?1:b);
+	this.a = (a==undefined?1:a);
+}
+
+sgxColorRGBA.prototype.asHex = function() {
+	var hexString = "";
+	
+	str = (Math.floor(this.r*255)).toString(16);
+	if (str.length < 2) { str = "0"+str; }
+	hexString += str;
+	str = (Math.floor(this.g*255)).toString(16);
+	if (str.length < 2) { str = "0"+str; }
+	hexString += str;
+	str = (Math.floor(this.b*255)).toString(16);
+	if (str.length < 2) { str = "0"+str; }
+	hexString += str;
+	str = (Math.floor(this.a*255)).toString(16);
+	if (str.length < 2) { str = "0"+str; }
+	hexString += str;
+	return hexString;
+}
+
+var col = new sgxColorRGBA(0.2,0.3,0.4,1);
+alert(col.asHex());
+var col2 = new sgxColorRGBA(0.3,0.4,0.5,1);
+alert(col2.asHex());
+
+It's the second sgxColorRGBA invocation that triggers the bug. With only one, the crux is:
+str = Math.floor(255 * b.d).toString(16);
+2 > str.length && (str = "0" + str);
+c += str;
+With both, you get:
+  str = Math.floor(255 * a.d).toString(16);
+  2 > str.length && (str = "0" + str);
+[note no c += str; here]
+sgxFloor is/was a direct call to Math.floor and had no change on the results.
+Hope this is better :)
+
+
+##User 3:
+I suspect it is either the variable inliner or the variable name coalesceing.
+
+##User 4:
+The problem goes away if you declare the str variable locally:
+*var* str = (Math.floor(this.r*255)).toString(16);
+My guess is within Google, every undeclared string flags a compiler error. Some of passes assumes that is always the case.
+I am doing a binary search to see who's at fault but this should work you around the problem for now.
+
+##User 2:
+@alan- feel free to assign to me if you're swamped with too much work right now.
+
+##User 2:
+
+
+##User 5:
+This issue was closed by revision r1902.
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 3 methods contributing to the bug.
+
+Bug 1: A bug is present in Class javascript.jscomp.MustBeReachingVariableDef.java in method dependsOnOuterScopeVars.
+Bug 2: A bug is present in Class javascript.jscomp.MustBeReachingVariableDef.java in method visit.
+Bug 3: A bug is present in Class javascript.jscomp.FlowSensitiveInlineVariables.java in method process.
+
+
+Now, the source code for each buggy class along with its corresponding patch information will be provided.
+
+Class 1: javascript.jscomp.MustBeReachingVariableDef.java
+
+public class MustBeReachingVariableDef {
+
+    public MustDef(Iterator<Var> vars) {
+          this();
+          while(vars.hasNext()) {
+            Var var = vars.next();
+            // Every variable in the scope is defined once in the beginning of the
+            // function: all the declared variables are undefined, all functions
+            // have been assigned and all arguments has its value from the caller.
+            reachingDef.put(var, new Definition(var.scope.getRootNode()));
+          }
+        }
+
+    * @param n The node in question.
+       * @param cfgNode The node to add
+       * @param conditional true if the definition is not always executed.
+    private void computeMustDef(
+          Node n, Node cfgNode, MustDef output, boolean conditional) {
+        switch (n.getType()) {
+    
+          case Token.BLOCK:
+          case Token.FUNCTION:
+            return;
+    
+          case Token.WHILE:
+          case Token.DO:
+          case Token.IF:
+            computeMustDef(
+                NodeUtil.getConditionExpression(n), cfgNode, output, conditional);
+            return;
+    
+          case Token.FOR:
+            if (!NodeUtil.isForIn(n)) {
+              computeMustDef(
+                  NodeUtil.getConditionExpression(n), cfgNode, output, conditional);
+            } else {
+              // for(x in y) {...}
+              Node lhs = n.getFirstChild();
+              Node rhs = lhs.getNext();
+              if (lhs.isVar()) {
+                lhs = lhs.getLastChild(); // for(var x in y) {...}
+              }
+              if (lhs.isName()) {
+                addToDefIfLocal(lhs.getString(), cfgNode, rhs, output);
+              }
+            }
+            return;
+    
+          case Token.AND:
+          case Token.OR:
+            computeMustDef(n.getFirstChild(), cfgNode, output, conditional);
+            computeMustDef(n.getLastChild(), cfgNode, output, true);
+            return;
+    
+          case Token.HOOK:
+            computeMustDef(n.getFirstChild(), cfgNode, output, conditional);
+            computeMustDef(n.getFirstChild().getNext(), cfgNode, output, true);
+            computeMustDef(n.getLastChild(), cfgNode, output, true);
+            return;
+    
+          case Token.VAR:
+            for (Node c = n.getFirstChild(); c != null; c = c.getNext()) {
+              if (c.hasChildren()) {
+                computeMustDef(c.getFirstChild(), cfgNode, output, conditional);
+                addToDefIfLocal(c.getString(), conditional ? null : cfgNode,
+                    c.getFirstChild(), output);
+              }
+            }
+            return;
+    
+          default:
+            if (NodeUtil.isAssignmentOp(n)) {
+              if (n.getFirstChild().isName()) {
+                Node name = n.getFirstChild();
+                computeMustDef(name.getNext(), cfgNode, output, conditional);
+                addToDefIfLocal(name.getString(), conditional ? null : cfgNode,
+                  n.getLastChild(), output);
+                return;
+              } else if (NodeUtil.isGet(n.getFirstChild())) {
+                // Treat all assignments to arguments as redefining the
+                // parameters itself.
+                Node obj = n.getFirstChild().getFirstChild();
+                if (obj.isName() && "arguments".equals(obj.getString())) {
+                  // TODO(user): More accuracy can be introduced
+                  // ie: We know exactly what arguments[x] is if x is a constant
+                  // number.
+                  escapeParameters(output);
+                }
+              }
+            }
+    
+            if (n.isName() && "arguments".equals(n.getString())) {
+              escapeParameters(output);
+            }
+    
+            // DEC and INC actually defines the variable.
+            if (n.isDec() || n.isInc()) {
+              Node target = n.getFirstChild();
+              if (target.isName()) {
+                addToDefIfLocal(target.getString(),
+                    conditional ? null : cfgNode, null, output);
+                return;
+              }
+            }
+    
+            for (Node c = n.getFirstChild(); c != null; c = c.getNext()) {
+              computeMustDef(c, cfgNode, output, conditional);
+            }
+        }
+      }
+
+    * Set the variable lattice for the given name to the node value in the def
+       * lattice. Do nothing if the variable name is one of the escaped variable.
+       *
+       * @param node The CFG node where the definition should be record to.
+       *     {@code null} if this is a conditional define.
+    private void addToDefIfLocal( String name, @Nullable Node node,
+          @Nullable Node rValue, MustDef def) {
+        Var var = jsScope.getVar(name);
+    
+        // var might be null because the variable might be defined in the extern
+        // that we might not traverse.
+        if (var == null || var.scope != jsScope) {
+          return;
+        }
+    
+        for (Var other : def.reachingDef.keySet()) {
+          Definition otherDef = def.reachingDef.get(other);
+          if (otherDef == null) {
+            continue;
+          }
+          if (otherDef.depends.contains(var)) {
+            def.reachingDef.put(other, null);
+          }
+        }
+    
+        if (!escaped.contains(var)) {
+          if (node == null) {
+            def.reachingDef.put(var, null);
+          } else {
+            Definition definition = new Definition(node);
+            if (rValue != null) {
+              computeDependence(definition, rValue);
+            }
+            def.reachingDef.put(var, definition);
+          }
+        }
+      }
+
+    * Computes all the local variables that rValue reads from and store that
+       * in the def's depends set.
+    private void computeDependence(final Definition def, Node rValue) {
+        NodeTraversal.traverse(compiler, rValue,
+            new AbstractCfgNodeTraversalCallback() {
+          @Override
+          public void visit(NodeTraversal t, Node n, Node parent) {
+            if (n.isName() && jsScope.isDeclared(n.getString(), true)) {
+              Var dep = jsScope.getVar(n.getString());
+                def.depends.add(dep);
+            }
+          }
+        });
+      }
+
+    @Override
+          public void visit(NodeTraversal t, Node n, Node parent) {
+            if (n.isName() && jsScope.isDeclared(n.getString(), true)) {
+              Var dep = jsScope.getVar(n.getString());
+                def.depends.add(dep);
+            }
+          }
+
+    * Gets the must reaching definition of a given node. The node must be one of
+       * the control flow graph nodes.
+       *
+       * @param name name of the variable. It can only be names of local variable
+       *     that are not function parameters, escaped variables or variables
+       *     declared in catch.
+       * @param useNode the location of the use where the definition reaches.
+    Node getDef(String name, Node useNode) {
+        Preconditions.checkArgument(getCfg().hasNode(useNode));
+        GraphNode<Node, Branch> n = getCfg().getNode(useNode);
+        FlowState<MustDef> state = n.getAnnotation();
+        Definition def = state.getIn().reachingDef.get(jsScope.getVar(name));
+        if (def == null) {
+          return null;
+        } else {
+          return def.node;
+        }
+      }
+
+    boolean dependsOnOuterScopeVars(String name, Node useNode) {
+        Preconditions.checkArgument(getCfg().hasNode(useNode));
+        GraphNode<Node, Branch> n = getCfg().getNode(useNode);
+        FlowState<MustDef> state = n.getAnnotation();
+        Definition def = state.getIn().reachingDef.get(jsScope.getVar(name));
+    
+        for (Var s : def.depends) {
+          if (s.scope != jsScope) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+}
+
+
+
+Patch for class javascript.jscomp.MustBeReachingVariableDef.java: 
+diff --git a/src/com/google/javascript/jscomp/FlowSensitiveInlineVariables.java b/src/com/google/javascript/jscomp/FlowSensitiveInlineVariables.java
+index 3f39c07..d53a8f8 100644
+--- a/src/com/google/javascript/jscomp/FlowSensitiveInlineVariables.java
++++ b/src/com/google/javascript/jscomp/FlowSensitiveInlineVariables.java
+@@ -154,7 +154,7 @@ class FlowSensitiveInlineVariables extends AbstractPostOrderCallback
+ 
+   @Override
+   public void process(Node externs, Node root) {
+-    (new NodeTraversal(compiler, this)).traverseRoots(externs, root);
++    (new NodeTraversal(compiler, this)).traverse(root);
+   }
+ 
+   @Override
+
+
+
+
+Class 2: javascript.jscomp.FlowSensitiveInlineVariables.java
+
+public class FlowSensitiveInlineVariables {
+
+    @Override
+          public boolean apply(Node n) {
+            // When the node is null it means, we reached the implicit return
+            // where the function returns (possibly without an return statement)
+            if (n == null) {
+              return false;
+            }
+    
+            // TODO(user): We only care about calls to functions that
+            // passes one of the dependent variable to a non-sideeffect free
+            // function.
+            if (n.isCall() && NodeUtil.functionCallHasSideEffects(n)) {
+              return true;
+            }
+    
+            if (n.isNew() && NodeUtil.constructorCallHasSideEffects(n)) {
+              return true;
+            }
+    
+            for (Node c = n.getFirstChild(); c != null; c = c.getNext()) {
+              if (!ControlFlowGraph.isEnteringNewCfgNode(c) && apply(c)) {
+                return true;
+              }
+            }
+            return false;
+          }
+
+    @Override
+      public void enterScope(NodeTraversal t) {
+    
+        if (t.inGlobalScope()) {
+          return; // Don't even brother. All global variables are likely escaped.
+        }
+    
+        if (LiveVariablesAnalysis.MAX_VARIABLES_TO_ANALYZE <
+            t.getScope().getVarCount()) {
+          return;
+        }
+    
+        // Compute the forward reaching definition.
+        ControlFlowAnalysis cfa = new ControlFlowAnalysis(compiler, false, true);
+        // Process the body of the function.
+        Preconditions.checkState(t.getScopeRoot().isFunction());
+        cfa.process(null, t.getScopeRoot().getLastChild());
+        cfg = cfa.getCfg();
+        reachingDef = new MustBeReachingVariableDef(cfg, t.getScope(), compiler);
+        reachingDef.analyze();
+        candidates = Lists.newLinkedList();
+    
+        // Using the forward reaching definition search to find all the inline
+        // candiates
+        new NodeTraversal(compiler, new GatherCandiates()).traverse(
+            t.getScopeRoot().getLastChild());
+    
+        // Compute the backward reaching use. The CFG can be reused.
+        reachingUses = new MaybeReachingVariableUse(cfg, t.getScope(), compiler);
+        reachingUses.analyze();
+        for (Candidate c : candidates) {
+          if (c.canInline()) {
+            c.inlineVariable();
+          }
+        }
+      }
+
+    @Override
+      public void process(Node externs, Node root) {
+        (new NodeTraversal(compiler, this)).traverse(root);
+      }
+
+    private boolean canInline() {
+    
+          // Cannot inline a parameter.
+          if (defCfgNode.isFunction()) {
+            return false;
+          }
+    
+          getDefinition(defCfgNode, null);
+          getNumUseInUseCfgNode(useCfgNode, null);
+    
+          // Definition was not found.
+          if (def == null) {
+            return false;
+          }
+    
+          // Check that the assignment isn't used as a R-Value.
+          // TODO(user): Certain cases we can still inline.
+          if (def.isAssign() && !NodeUtil.isExprAssign(def.getParent())) {
+            return false;
+          }
+    
+    
+          // The right of the definition has side effect:
+          // Example, for x:
+          // x = readProp(b), modifyProp(b); print(x);
+          if (checkRightOf(def, defCfgNode, SIDE_EFFECT_PREDICATE)) {
+            return false;
+          }
+    
+          // Similar check as the above but this time, all the sub-expressions
+          // left of the use of the variable.
+          // x = readProp(b); modifyProp(b), print(x);
+          if (checkLeftOf(use, useCfgNode, SIDE_EFFECT_PREDICATE)) {
+            return false;
+          }
+    
+    
+          // TODO(user): Side-effect is ok sometimes. As long as there are no
+          // side-effect function down all paths to the use. Once we have all the
+          // side-effect analysis tool.
+          if (NodeUtil.mayHaveSideEffects(def.getLastChild())) {
+            return false;
+          }
+    
+          // TODO(user): We could inline all the uses if the expression is short.
+    
+          // Finally we have to make sure that there are no more than one use
+          // in the program and in the CFG node. Even when it is semantically
+          // correctly inlining twice increases code size.
+          if (numUseWithinUseCfgNode != 1) {
+            return false;
+          }
+    
+          // Make sure that the name is not within a loop
+          if (NodeUtil.isWithinLoop(use)) {
+            return false;
+          }
+    
+    
+          Collection<Node> uses = reachingUses.getUses(varName, defCfgNode);
+    
+          if (uses.size() != 1) {
+            return false;
+          }
+    
+          // We give up inling stuff with R-Value that has GETPROP, GETELEM,
+          // or anything that creates a new object.
+          // Example:
+          // var x = a.b.c; j.c = 1; print(x);
+          // Inlining print(a.b.c) is not safe consider j and be alias to a.b.
+          // TODO(user): We could get more accuracy by looking more in-detail
+          // what j is and what x is trying to into to.
+          if (NodeUtil.has(def.getLastChild(),
+              new Predicate<Node>() {
+                  @Override
+                  public boolean apply(Node input) {
+                    switch (input.getType()) {
+                      case Token.GETELEM:
+                      case Token.GETPROP:
+                      case Token.ARRAYLIT:
+                      case Token.OBJECTLIT:
+                      case Token.REGEXP:
+                      case Token.NEW:
+                        return true;
+                    }
+                    return false;
+                  }
+              },
+              new Predicate<Node>() {
+                  @Override
+                  public boolean apply(Node input) {
+                    // Recurse if the node is not a function.
+                    return !input.isFunction();
+                  }
+              })) {
+            return false;
+          }
+    
+          // We can skip the side effect check along the paths of two nodes if
+          // they are just next to each other.
+          if (NodeUtil.isStatementBlock(defCfgNode.getParent()) &&
+              defCfgNode.getNext() != useCfgNode) {
+            // Similar side effect check as above but this time the side effect is
+            // else where along the path.
+            // x = readProp(b); while(modifyProp(b)) {}; print(x);
+            CheckPathsBetweenNodes<Node, ControlFlowGraph.Branch>
+              pathCheck = new CheckPathsBetweenNodes<Node, ControlFlowGraph.Branch>(
+                     cfg,
+                     cfg.getDirectedGraphNode(defCfgNode),
+                     cfg.getDirectedGraphNode(useCfgNode),
+                     SIDE_EFFECT_PREDICATE,
+                     Predicates.
+                         <DiGraphEdge<Node, ControlFlowGraph.Branch>>alwaysTrue(),
+                     false);
+            if (pathCheck.somePathsSatisfyPredicate()) {
+              return false;
+            }
+          }
+    
+          return true;
+        }
+
+    @Override
+                  public boolean apply(Node input) {
+                    // Recurse if the node is not a function.
+                    return !input.isFunction();
+                  }
+
+    * Actual transformation.
+    private void inlineVariable() {
+          Node defParent = def.getParent();
+          Node useParent = use.getParent();
+          if (def.isAssign()) {
+            Node rhs = def.getLastChild();
+            rhs.detachFromParent();
+            // Oh yes! I have grandparent to remove this.
+            Preconditions.checkState(defParent.isExprResult());
+            while (defParent.getParent().isLabel()) {
+              defParent = defParent.getParent();
+            }
+            defParent.detachFromParent();
+            useParent.replaceChild(use, rhs);
+          } else if (defParent.isVar()) {
+            Node rhs = def.getLastChild();
+            def.removeChild(rhs);
+            useParent.replaceChild(use, rhs);
+          } else {
+            Preconditions.checkState(false, "No other definitions can be inlined.");
+          }
+          compiler.reportCodeChange();
+        }
+
+    * Given an expression by its root and sub-expression n, return true if there
+       * the predicate is true for some expression on the right of n.
+       *
+       * Example:
+       *
+       * NotChecked(), NotChecked(), n, Checked(), Checked();
+    private static boolean checkRightOf(
+          Node n, Node expressionRoot, Predicate<Node> predicate) {
+        for (Node p = n; p != expressionRoot; p = p.getParent()) {
+          for (Node cur = p.getNext(); cur != null; cur = cur.getNext()) {
+            if (predicate.apply(cur)) {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+
+    * Given an expression by its root and sub-expression n, return true if there
+       * the predicate is true for some expression on the left of n.
+       *
+       * Example:
+       *
+       * Checked(), Checked(), n, NotChecked(), NotChecked();
+    private static boolean checkLeftOf(
+          Node n, Node expressionRoot, Predicate<Node> predicate) {
+        for (Node p = n.getParent(); p != expressionRoot; p = p.getParent()) {
+          for (Node cur = p.getParent().getFirstChild(); cur != p;
+              cur = cur.getNext()) {
+            if (predicate.apply(cur)) {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+
+}
+
+
+
+Patch for class javascript.jscomp.FlowSensitiveInlineVariables.java: 
+diff --git a/src/com/google/javascript/jscomp/MustBeReachingVariableDef.java b/src/com/google/javascript/jscomp/MustBeReachingVariableDef.java
+index 589f673..1487af3 100644
+--- a/src/com/google/javascript/jscomp/MustBeReachingVariableDef.java
++++ b/src/com/google/javascript/jscomp/MustBeReachingVariableDef.java
+@@ -68,7 +68,6 @@ final class MustBeReachingVariableDef extends
+   private static class Definition {
+     final Node node;
+     final Set<Var> depends = Sets.newHashSet();
+-    private boolean unknownDependencies = false;
+ 
+     Definition(Node node) {
+       this.node = node;
+@@ -394,13 +393,9 @@ final class MustBeReachingVariableDef extends
+         new AbstractCfgNodeTraversalCallback() {
+       @Override
+       public void visit(NodeTraversal t, Node n, Node parent) {
+-        if (n.isName()) {
++        if (n.isName() && jsScope.isDeclared(n.getString(), true)) {
+           Var dep = jsScope.getVar(n.getString());
+-          if (dep == null) {
+-            def.unknownDependencies = true;
+-          } else {
+             def.depends.add(dep);
+-          }
+         }
+       }
+     });
+@@ -432,9 +427,6 @@ final class MustBeReachingVariableDef extends
+     GraphNode<Node, Branch> n = getCfg().getNode(useNode);
+     FlowState<MustDef> state = n.getAnnotation();
+     Definition def = state.getIn().reachingDef.get(jsScope.getVar(name));
+-    if (def.unknownDependencies) {
+-      return true;
+-    }
+ 
+     for (Var s : def.depends) {
+       if (s.scope != jsScope) {
+
+
+
+
+
+
+
+Now, let's start:

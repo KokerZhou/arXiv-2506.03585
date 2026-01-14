@@ -1,0 +1,41 @@
+## Bug Report
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case:
+The test case `testContainsAnyCharArrayWithSupplementaryChars` is designed to verify the `StringUtils.containsAny` method from the Apache Commons Lang library. This method checks whether a given string contains any character from a specified set of characters represented as a character array, particularly focusing on the correct handling of Unicode supplementary characters defined in Unicode 2.0 and above.
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior:** The method is expected to return `false` when checking if the `CharU20000` (and by extension, `CharU20001`) string contains any character from the `CharU20001` array as these characters are separate in the Unicode character set. Thus, the assertion `assertEquals(false, StringUtils.containsAny(CharU20000, CharU20001.toCharArray()));` should pass.
+- **Actual Behavior:** The assertion fails with the error message stating `expected:<false> but was:<true>`, indicating that `StringUtils.containsAny` returned `true`, suggesting that it incorrectly identified the characters as being present in the string. The failure emitted from `StringUtilsEqualsIndexOfTest.testContainsAnyCharArrayWithSupplementaryChars` at line 696 points to the flawed implementation.
+
+#### Key Observations:
+- The stack trace indicates a failure specifically within the handling of supplement characters.
+- Assertions that run checks using the underlying Java String methods (like `indexOf`) behave as expected, thereby hinting that the problem lies within the custom `containsAny` implementation and not the underlying Java functionality.
+- The critical error is evident when supplementary characters are involved, suggesting a mismatch in how these characters are checked compared to how they are represented in the character arrays.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries:
+The failing functionality traces back to the `StringUtils` class located in the `commons.lang3` package. Given the nature of the bug, it directly pertains to the execution of string handling utility functions, specifically:
+
+- **Class 1: `StringUtils`** - This class provides utility methods for string manipulation. The buggy method `containsAny` is integral as it attempts to determine if any characters from a character array exist in a provided string, but fails to account properly for Unicode supplementary characters, leading to incorrect results.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods:
+- **Method:** `containsAny(CharSequence cs, char[] searchChars)`
+- **Functionality Review:** The method checks if the sequence contains any characters from the provided character array. It starts by checking for empty/null values. The core logic involves iterating through each character in the source string and comparing it against the characters in the search array.
+
+#### Review of Bug Patch:
+The patch made to the `containsAny` method identifies that the logic for checking characters needed refinement, especially in how supplementary characters are processed. The original method did not account for characters beyond the Basic Multilingual Plane correctly.
+
+- The critical code block in the patch shifts the validation logic to correctly differentiate between supplementary characters and standard characters:
+  - It added checks for surrogate pairs (characters requiring two char values), thus ensuring that comparison logic correctly interprets them by avoiding misinterpretation as they are distinct characters.
+  
+This effectively rectifies the flawed checks, making the `containsAny` method accurately confirm the presence of supplementary characters in the source string.
+
+### 4. Summary of the Bug
+In summary, the core issue arose from the `containsAny` method in the `StringUtils` class, failing to handle Unicode 2.0+ supplementary characters correctly. The mismatch between expected and actual behavior during testing was highlighted in the test failures related to character arrays consisting of these supplementary characters. The bug patch was designed to modify the logic surrounding character checks within the method to ensure compatibility with the full range of Unicode characters, especially those in supplementary ranges.
+
+This resolution allows the `containsAny` method to function as intended, supporting proper Unicode character comparisons and ensuring accurate results in future invocations adhering to the defined behavior in Java's Unicode standards.

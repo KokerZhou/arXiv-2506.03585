@@ -1,0 +1,45 @@
+## Bug Report
+
+---
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case:
+The test case `testIssue284` is designed to verify the Closure Compiler's ability to handle complex JavaScript constructs, particularly those involving inheritance and class definitions. It focuses on ensuring `smartNameRemoval` does not cause a compiler crash when processing these constructs.
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior:** The test should compile the JavaScript code without errors, preserving the intended inheritance chain between constructors defined within the code.
+- **Actual Behavior:** The test results in an `INTERNAL COMPILER ERROR`, specifically caused by an "Unexpected variable goog" message. The stack trace indicates the problem arises when the test attempts to invoke `goog.inherits` to establish inheritance in the JavaScript code, resulting in a runtime exception at the `NameAnalyzer` visit method.
+
+#### Key Observations:
+- **Error Message:** "Unexpected variable goog" suggests the compiler fails to properly track the `goog` namespace, especially in the context of the `goog.inherits` call.
+- The stack trace highlights the `NameAnalyzer` class as a potential culprit, particularly during the traversal of global node assignments.
+
+---
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries:
+- **Identified Class:** `NameAnalyzer`
+- **Path:** `javascript.jscomp.NameAnalyzer.java`
+- **Functionality Link:** The issue reported directly involves class name analysis related to inheritance and variable scope management, logically linking the test case failure to the `NameAnalyzer` class responsible for these functionalities during compilation.
+
+---
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods:
+- **Method in Focus:** `visit(NodeTraversal t, Node n, Node parent)`
+- **Functionality:** The method is responsible for analyzing and recording global variable and function declarations, assignments, and call sites. It tracks dependencies and references to prevent mismanagement of JavaScript constructs during compilation.
+
+#### Review of Bug Patch:
+- **Root Cause:** The method failed because it treats certain calls, like those affecting class definitions (`goog.inherits`), without ensuring the presence of a defining reference, leading to errors in subsequent analysis phases due to missing or improperly set dependencies.
+- **Patch Explanation:** 
+  - Modifies the behavior within the `visit` method to correctly handle calls affecting class defining functions (`goog.inherits`) by obtaining the `JsName` object with `getName` using the correct parameters (fixing a logical error by using `false` instead of `true`).
+  - By ensuring `name != null` before reference nodes are added, the patch prevents the addition of undefined or invalid class reference nodes which could lead to unpredictable behavior or crashes during later stages of compilation. This change ensures the `NameAnalyzer` properly navigates the class dependency and reference graphs.
+
+---
+
+### 4. Summary of the Bug
+
+The compiler crash is caused by the incorrect handling of class-defining calls in the `NameAnalyzer`'s `visit` method due to erroneous reference registration within the `smartNameRemoval` process. The `goog.inherits` statement was processed without establishing a necessary reference, leading to runtime exceptions. The patch corrects the reference management logic by ensuring valid references are established before manipulating class-defining functions, consequently resolving the crash and allowing for successful compilation without runtime exceptions.

@@ -1,0 +1,39 @@
+### Bug Report
+
+---
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**  
+The failing test case `testRootEndpoints` verifies the functionality of the `BrentSolver` class, specifically its ability to locate roots of a mathematical function (in this case, a sine function) over specified intervals. The test checks if the solver can correctly identify that Pi (`π`) is a root when the interval is set appropriately.
+
+- **Expected vs. Actual Behavior:**  
+  - **Expected Behavior:** The solver should successfully determine that the function crosses zero within the defined bounds, either returning the point of intersection (the root) or recognizing that one of the endpoints is precisely zero if it falls within the interval.
+  - **Actual Behavior:** An `IllegalArgumentException` is thrown, indicating that the function values at the endpoints do not exhibit signs that differ. The stack trace shows the error occurring in `BrentSolver.java` at line 141 during the execution of the `solve` method.
+  
+  **Key Observations:**
+  - The test case failed due to inappropriate handling of the edge case where one of the endpoint values evaluates to zero but is treated as a non-root.
+  - The values at the endpoints of the intervals were `[0.1411200080598672, 1.2246467991473532E-16]` for the interval `[3.0, 3.141592653589793]`. Here, the behavior of the sine function was not as expected due to the exceedingly small second endpoint value near zero.
+
+### 2. Buggy Class Identification
+- **Class and Path Summaries:**  
+The bug is identified within the `BrentSolver` class located under the path `commons.math.analysis.BrentSolver`. This class utilizes Brent's algorithm to find roots within a specified interval of a continuous real univariate function. The foundational class `UnivariateRealSolverImpl` serves as a base for this implementation, but the bug is specifically tied to how bracketing conditions are verified in the `solve` method of `BrentSolver`.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**  
+  - The method contributing to the bug is `solve(double min, double max)`. It aims to locate a zero in a given interval but incorrectly throws an exception when the function reaches zero at one of the endpoints. The critical check for the sign of endpoint values leads to premature failure of the method without correctly identifying the zero value.
+
+- **Review of Bug Patch:**
+  - The patch modifies the method by allowing a return of zero if the function value at either endpoint is zero (`yMin == 0` or `yMax == 0`). This change effectively prevents the `IllegalArgumentException` from being thrown when the specific values at the limits indicate a root yet are treated incorrectly due to zero sign checks.
+
+  **Root Cause of the Bug:**
+  The core issue lies in the condition used to check for sign differences. The method fails to account for situations where function values are precisely zero. As such, the original `solve` implementation was overly restrictive, treating zero values as disallowed rather than valid roots.
+
+### 4. Summary of the Bug
+The bug has been identified in the `BrentSolver` while performing zero-finding operations. Specifically, the algorithm was prematurely aborting attempts to find roots when it encountered zeros at endpoints of intervals. The bug has been patched to allow for these edge cases, thus enhancing the robustness of the solver by enabling it to recognize when the function value precisely equals zero at an endpoint. The implemented patch allows the method to return zero in such scenarios instead of throwing an exception, thereby improving its functionality and correctness. 
+
+--- 
+
+### Conclusion
+This report outlines a significant bug within the `BrentSolver` class's handling of endpoints during root-finding operations. The testing demonstrates the necessity for stringent checks on function values, particularly surrounding zero, illustrating the importance of refining logical conditions to enhance algorithm robustness. The patch successfully rectifies the issue, ensuring that the `BrentSolver` can now gracefully handle cases where the function reaches zero at the bounds of its interval.

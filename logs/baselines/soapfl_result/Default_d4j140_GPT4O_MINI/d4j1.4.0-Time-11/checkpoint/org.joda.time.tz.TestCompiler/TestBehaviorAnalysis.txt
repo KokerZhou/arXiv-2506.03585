@@ -1,0 +1,26 @@
+'''
+1) Explanation for test "testDateTimeZoneBuilder":
+   - The test method `testDateTimeZoneBuilder` is designed to verify the behavior of the `DateTimeZoneBuilder` class in a multithreaded context. The test aims to ensure that the `toDateTimeZone` method can be called concurrently without issues, specifically focusing on the creation of time zones.
+   - The first line of the test calls `getTestDataTimeZoneBuilder().toDateTimeZone("TestDTZ1", true);`. This line initializes a `DateTimeZone` using the `getTestDataTimeZoneBuilder` method, which constructs a `DateTimeZoneBuilder` and converts it into a `DateTimeZone` named "TestDTZ1". The second parameter `true` indicates that the time zone should be fixed.
+   - Next, the test creates an array `zone` of type `DateTimeZone` with a single element. This array is intended to hold the result of the concurrent thread's execution.
+   - A new thread `t` is created, which runs a `Runnable` that calls `getTestDataTimeZoneBuilder().toDateTimeZone("TestDTZ2", true);`. This means that the thread will also create a `DateTimeZone` named "TestDTZ2" concurrently.
+   - The thread is started with `t.start()`, allowing it to execute in parallel with the main thread.
+   - The main thread then waits for the completion of the thread `t` using `t.join()`. This ensures that the main thread will not proceed until the thread `t` has finished executing.
+   - Finally, the test asserts that `zone[0]` is not null with `assertNotNull(zone[0]);`. This assertion checks that the concurrent thread successfully created a `DateTimeZone` and assigned it to the `zone` array. If `zone[0]` is null, it indicates that the thread failed to create the time zone, which is the point of failure in this test.
+
+2) Explanation for utility method "setUp":
+   - The `setUp` method is a standard setup method that is called before each test case is executed. It prepares the test environment.
+   - In this method, `originalDateTimeZone` is initialized to the current default time zone using `DateTimeZone.getDefault()`. This allows the test to restore the original time zone after the tests are completed.
+   - The default time zone is then set to UTC using `DateTimeZone.setDefault(DateTimeZone.UTC)`. This ensures that all time zone-related operations in the tests are consistent and based on UTC, avoiding any discrepancies due to local time zone settings.
+
+3) Explanation for utility method "tearDown":
+   - The `tearDown` method is called after each test case is executed. It is used to clean up the test environment and restore any changes made during the test.
+   - In this method, the default time zone is reset to its original value using `DateTimeZone.setDefault(originalDateTimeZone)`. This ensures that any changes made to the default time zone during the tests do not affect subsequent tests.
+
+4) Explanation for utility method "getTestDataTimeZoneBuilder":
+   - The `getTestDataTimeZoneBuilder` method constructs and returns a new instance of `DateTimeZoneBuilder`, which is used to create time zones for testing.
+   - The method adds a cutover point using `addCutover(1601, 'w', 1, 1, 1, false, 7200000)`, which specifies when the time zone changes from standard time to daylight saving time. The parameters define the year, the day of the week, the month, the day of the month, and the offset in milliseconds.
+   - It sets a standard offset of 1 hour (3600000 milliseconds) using `setStandardOffset(3600000)`, which is the base offset for the time zone.
+   - The method then adds recurring savings using `addRecurringSavings("", 3600000, 1601, Integer.MAX_VALUE, 'w', 3, -1, 1, false, 7200000)` and `addRecurringSavings("", 0, 1601, Integer.MAX_VALUE, 'w', 10, -1, 1, false, 10800000)`. These methods define the rules for daylight saving time, including the start and end times, the duration, and the offset during daylight saving time.
+   - Overall, this method prepares a `DateTimeZoneBuilder` with specific rules that can be used to create time zones for testing purposes.
+'''

@@ -1,0 +1,995 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : The given project that you should analyze is Closure, or more specifically compiler for the Closure. 
+This Summary describe what Closure is and the objective of the project ( Closure Compiler )
+
+A Closure in JavaScript is a function that retains access to its outer scope even after the outer function has finished execution. This is made possible by JavaScript's lexical scoping, which allows inner functions to capture and "remember" the variables of their parent functions.
+
+For example:
+
+function outer() {
+  let message = "Hello, World!";
+  function inner() {
+    console.log(message); // Inner function retains access to message
+  }
+  return inner;
+}
+const myClosure = outer();
+myClosure(); // Outputs: "Hello, World!"
+
+Here, myClosure retains access to message even though outer() has already finished execution.
+
+Closures have several practical applications, such as:
+
+1.Emulating private variables
+2.Creating function factories
+3.Handling event listeners and callbacks
+4.Maintaining independent states in loops
+
+Given project you have to debug, the Closure Compiler, is an advanced JavaScript compiler and optimizer. Unlike traditional compilers that translate source code into machine code, Closure Compiler processes JavaScript by:
+
+1.Removing dead code: Eliminates unused code to reduce file size.
+2.Minifying and renaming variables: Optimizes variable names to make JavaScript more efficient.
+3.Checking syntax and types: Performs type checking and warns about potential errors.
+4.Optimizing performance: Applies aggressive optimizations, particularly in its ADVANCED mode.
+
+
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <Config>, summary : Provides configuration settings for AST factory during compilation, including language mode, JSDoc parsing, IDE mode, annotations, and ECMAScript feature support.
+ Class 2 : <DiagnosticGroup>, summary : Groups related diagnostic types for easy toggling and filtering of diagnostic messages.
+ Class 3 : <DiagnosticType>, summary : Represents compile or analysis error types with severity levels and message formatting, facilitating error management.
+ Class 4 : <WarningsGuard>, summary : Abstract class for managing and customizing warning handling during compilation.
+ Class 5 : <ComposeWarningsGuard>, summary : Chains multiple `WarningsGuard` instances to manage warnings and errors, processing them in order and allowing error demotion to warnings.
+ Class 6 : <ParserRunner>, summary : Configures and manages JavaScript code parsing with Rhino, handling different language modes, parsing to an AST, and supporting custom annotations and configurations.
+ Class 7 : <SuppressDocWarningsGuard>, summary : Filters out JavaScript warnings based on `@suppress` annotations in JSDoc, allowing developers to selectively suppress warnings.
+ Class 8 : <DiagnosticGroupWarningsGuard>, summary : Controls severity levels for a `DiagnosticGroup`, enabling or disabling diagnostic messages based on group membership.
+ Class 9 : <JsAst>, summary : Generates and manages an AST for JavaScript code, parsing it with error handling, storing nodes for optimization, and managing source file metadata.
+ Class 10 : <DiagnosticGroups>, summary : Manages diagnostic groups for the Closure Compiler, enabling configuration of warning levels to improve code quality.
+ Class 11 : <CodeGenerator>, summary : Generates JavaScript from an AST, ensuring correct syntax and optimization.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testZero
+
+--- Failure Reason ---
+junit.framework.ComparisonFailure: expected:<var x="\0[00]"> but was:<var x="\0[]">
+
+--- Stack Trace ---
+--- com.google.javascript.jscomp.CodePrinterTest::testZero
+junit.framework.ComparisonFailure: expected:<var x="\0[00]"> but was:<var x="\0[]">
+	at junit.framework.Assert.assertEquals(Assert.java:100)
+	at junit.framework.Assert.assertEquals(Assert.java:107)
+	at junit.framework.TestCase.assertEquals(TestCase.java:269)
+	at com.google.javascript.jscomp.CodePrinterTest.assertPrint(CodePrinterTest.java:387)
+	at com.google.javascript.jscomp.CodePrinterTest.testZero(CodePrinterTest.java:1231)
+
+--- Test Function Code ---
+public void testZero() {
+    assertPrint("var x ='\\0';", "var x=\"\\000\"");
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : ### Issue Summary ###
+String escaping mishandles null byte
+
+### Discussion ###
+
+##User 1:
+<b>What steps will reproduce the problem?</b>
+1. Run:
+var x = &quot;\u00003&quot;; if (x.length &lt; 2) { alert(&quot;fail&quot;); } else { alert(&quot;win&quot;); }
+2. Compile and run
+<b>What is the expected output? What do you see instead?</b>
+&quot;win&quot; is expected. &quot;fail&quot; is observed
+<b>What version of the product are you using? On what operating system?</b>
+r1167 on OS x 10.6
+<b>Please provide any additional information below.</b>
+The problem is here: http://code.google.com/p/closure-compiler/source/browse/trunk/src/com/google/javascript/jscomp/CodeGenerator.java#1015
+Here's a patch that fixes it:
+$ svn diff
+Index: src/com/google/javascript/jscomp/CodeGenerator.java
+===================================================================
+--- src/com/google/javascript/jscomp/CodeGenerator.java	(revision 1167)
++++ src/com/google/javascript/jscomp/CodeGenerator.java	(working copy)
+@@ -1012,7 +1012,7 @@
+     for (int i = 0; i &lt; s.length(); i++) {
+       char c = s.charAt(i);
+       switch (c) {
+-        case '\0': sb.append(&quot;\\0&quot;); break;
++        case '\0': sb.append(&quot;\\000&quot;); break;
+         case '\n': sb.append(&quot;\\n&quot;); break;
+         case '\r': sb.append(&quot;\\r&quot;); break;
+         case '\t': sb.append(&quot;\\t&quot;); break;
+You could also lookahead and output &quot;\\000&quot; only if the following char is 0-7 (octal valid) and otherwise output &quot;\\0&quot;. Is 2 bytes worth the complexity?
+
+##User 1:
+This bug was introduced in r904 "Special case the NUL character"
+
+##User 2:
+thanks for the patch.
+Can you sign a CLA so that we can accept patches from you? See this for more explanation:
+http://code.google.com/p/closure-compiler/source/browse/trunk/CONTRIBUTORS
+
+##User 1:
+CLA email sent. I grant sheets@ashimaarts.com licensure privilege over the above patch.
+
+##User 3:
+I accept full license rights to the above patch and submit the patch to Google under the aforementioned CLA.
+
+##User 2:
+This issue was closed by revision r1179.
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class javascript.jscomp.CodeGenerator.java in method strEscape.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: javascript.jscomp.CodeGenerator.java
+
+public class CodeGenerator {
+
+    void add(Node n, Context context) {
+        if (!cc.continueProcessing()) {
+          return;
+        }
+    
+        int type = n.getType();
+        String opstr = NodeUtil.opToStr(type);
+        int childCount = n.getChildCount();
+        Node first = n.getFirstChild();
+        Node last = n.getLastChild();
+    
+        // Handle all binary operators
+        if (opstr != null && first != last) {
+          Preconditions.checkState(
+              childCount == 2,
+              "Bad binary operator \"%s\": expected 2 arguments but got %s",
+              opstr, childCount);
+          int p = NodeUtil.precedence(type);
+          addLeftExpr(first, p, context);
+          cc.addOp(opstr, true);
+    
+          // For right-hand-side of operations, only pass context if it's
+          // the IN_FOR_INIT_CLAUSE one.
+          Context rhsContext = getContextForNoInOperator(context);
+    
+          // Handle associativity.
+          // e.g. if the parse tree is a * (b * c),
+          // we can simply generate a * b * c.
+          if (last.getType() == type &&
+              NodeUtil.isAssociative(type)) {
+            addExpr(last, p, rhsContext);
+          } else if (NodeUtil.isAssignmentOp(n) && NodeUtil.isAssignmentOp(last)) {
+            // Assignments are the only right-associative binary operators
+            addExpr(last, p, rhsContext);
+          } else {
+            addExpr(last, p + 1, rhsContext);
+          }
+          return;
+        }
+    
+        cc.startSourceMapping(n);
+    
+        switch (type) {
+          case Token.TRY: {
+            Preconditions.checkState(first.getNext().getType() == Token.BLOCK &&
+                    !first.getNext().hasMoreThanOneChild());
+            Preconditions.checkState(childCount >= 2 && childCount <= 3);
+    
+            add("try");
+            add(first, Context.PRESERVE_BLOCK);
+    
+            // second child contains the catch block, or nothing if there
+            // isn't a catch block
+            Node catchblock = first.getNext().getFirstChild();
+            if (catchblock != null) {
+              add(catchblock);
+            }
+    
+            if (childCount == 3) {
+              add("finally");
+              add(last, Context.PRESERVE_BLOCK);
+            }
+            break;
+          }
+    
+          case Token.CATCH:
+            Preconditions.checkState(childCount == 2);
+            add("catch(");
+            add(first);
+            add(")");
+            add(last, Context.PRESERVE_BLOCK);
+            break;
+    
+          case Token.THROW:
+            Preconditions.checkState(childCount == 1);
+            add("throw");
+            add(first);
+    
+            // Must have a ';' after a throw statement, otherwise safari can't
+            // parse this.
+            cc.endStatement(true);
+            break;
+    
+          case Token.RETURN:
+            add("return");
+            if (childCount == 1) {
+              add(first);
+            } else {
+              Preconditions.checkState(childCount == 0);
+            }
+            cc.endStatement();
+            break;
+    
+          case Token.VAR:
+            if (first != null) {
+              add("var ");
+              addList(first, false, getContextForNoInOperator(context));
+            }
+            break;
+    
+          case Token.LABEL_NAME:
+            Preconditions.checkState(!n.getString().isEmpty());
+            addIdentifier(n.getString());
+            break;
+    
+          case Token.NAME:
+            if (first == null || first.getType() == Token.EMPTY) {
+              addIdentifier(n.getString());
+            } else {
+              Preconditions.checkState(childCount == 1);
+              addIdentifier(n.getString());
+              cc.addOp("=", true);
+              if (first.getType() == Token.COMMA) {
+                addExpr(first, NodeUtil.precedence(Token.ASSIGN));
+              } else {
+                // Add expression, consider nearby code at lowest level of
+                // precedence.
+                addExpr(first, 0, getContextForNoInOperator(context));
+              }
+            }
+            break;
+    
+          case Token.ARRAYLIT:
+            add("[");
+            addArrayList(first);
+            add("]");
+            break;
+    
+          case Token.LP:
+            add("(");
+            addList(first);
+            add(")");
+            break;
+    
+          case Token.COMMA:
+            Preconditions.checkState(childCount == 2);
+            addList(first, false, context);
+            break;
+    
+          case Token.NUMBER:
+            Preconditions.checkState(childCount == 0);
+            cc.addNumber(n.getDouble());
+            break;
+    
+          case Token.TYPEOF:
+          case Token.VOID:
+          case Token.NOT:
+          case Token.BITNOT:
+          case Token.POS: {
+            // All of these unary operators are right-associative
+            Preconditions.checkState(childCount == 1);
+            cc.addOp(NodeUtil.opToStrNoFail(type), false);
+            addExpr(first, NodeUtil.precedence(type));
+            break;
+          }
+    
+          case Token.NEG: {
+            Preconditions.checkState(childCount == 1);
+    
+            // It's important to our sanity checker that the code
+            // we print produces the same AST as the code we parse back.
+            // NEG is a weird case because Rhino parses "- -2" as "2".
+            if (n.getFirstChild().getType() == Token.NUMBER) {
+              cc.addNumber(-n.getFirstChild().getDouble());
+            } else {
+              cc.addOp(NodeUtil.opToStrNoFail(type), false);
+              addExpr(first, NodeUtil.precedence(type));
+            }
+    
+            break;
+          }
+    
+          case Token.HOOK: {
+            Preconditions.checkState(childCount == 3);
+            int p = NodeUtil.precedence(type);
+            addLeftExpr(first, p + 1, context);
+            cc.addOp("?", true);
+            addExpr(first.getNext(), 1);
+            cc.addOp(":", true);
+            addExpr(last, 1);
+            break;
+          }
+    
+          case Token.REGEXP:
+            if (first.getType() != Token.STRING ||
+                last.getType() != Token.STRING) {
+              throw new Error("Expected children to be strings");
+            }
+    
+            String regexp = regexpEscape(first.getString(), outputCharsetEncoder);
+    
+            // I only use one .add because whitespace matters
+            if (childCount == 2) {
+              add(regexp + last.getString());
+            } else {
+              Preconditions.checkState(childCount == 1);
+              add(regexp);
+            }
+            break;
+    
+          case Token.GET_REF:
+            add(first);
+            break;
+    
+          case Token.REF_SPECIAL:
+            Preconditions.checkState(childCount == 1);
+            add(first);
+            add(".");
+            add((String) n.getProp(Node.NAME_PROP));
+            break;
+    
+          case Token.FUNCTION:
+            if (n.getClass() != Node.class) {
+              throw new Error("Unexpected Node subclass.");
+            }
+            Preconditions.checkState(childCount == 3);
+            boolean funcNeedsParens = (context == Context.START_OF_EXPR);
+            if (funcNeedsParens) {
+              add("(");
+            }
+    
+            add("function");
+            add(first);
+    
+            add(first.getNext());
+            add(last, Context.PRESERVE_BLOCK);
+            cc.endFunction(context == Context.STATEMENT);
+    
+            if (funcNeedsParens) {
+              add(")");
+            }
+            break;
+    
+          case Token.GET:
+          case Token.SET:
+            Preconditions.checkState(n.getParent().getType() == Token.OBJECTLIT);
+            Preconditions.checkState(childCount == 1);
+            Preconditions.checkState(first.getType() == Token.FUNCTION);
+    
+            // Get methods are unnamed
+            Preconditions.checkState(first.getFirstChild().getString().isEmpty());
+            if (type == Token.GET) {
+              // Get methods have no parameters.
+              Preconditions.checkState(!first.getChildAtIndex(1).hasChildren());
+              add("get ");
+            } else {
+              // Set methods have one parameter.
+              Preconditions.checkState(first.getChildAtIndex(1).hasOneChild());
+              add("set ");
+            }
+    
+            // The name is on the GET or SET node.
+            String name = n.getString();
+            Node fn = first;
+            Node parameters = fn.getChildAtIndex(1);
+            Node body = fn.getLastChild();
+    
+            // Add the property name.
+            if (!n.isQuotedString() &&
+                TokenStream.isJSIdentifier(name) &&
+                // do not encode literally any non-literal characters that were
+                // unicode escaped.
+                NodeUtil.isLatin(name)) {
+              add(name);
+            } else {
+              // Determine if the string is a simple number.
+              double d = getSimpleNumber(name);
+              if (!Double.isNaN(d)) {
+                cc.addNumber(d);
+              } else {
+                addJsString(n.getString());
+              }
+            }
+    
+            add(parameters);
+            add(body, Context.PRESERVE_BLOCK);
+            break;
+    
+          case Token.SCRIPT:
+          case Token.BLOCK: {
+            if (n.getClass() != Node.class) {
+              throw new Error("Unexpected Node subclass.");
+            }
+            boolean preserveBlock = context == Context.PRESERVE_BLOCK;
+            if (preserveBlock) {
+              cc.beginBlock();
+            }
+    
+            boolean preferLineBreaks =
+                type == Token.SCRIPT ||
+                (type == Token.BLOCK &&
+                    !preserveBlock &&
+                    n.getParent() != null &&
+                    n.getParent().getType() == Token.SCRIPT);
+            for (Node c = first; c != null; c = c.getNext()) {
+              add(c, Context.STATEMENT);
+    
+              // VAR doesn't include ';' since it gets used in expressions
+              if (c.getType() == Token.VAR) {
+                cc.endStatement();
+              }
+    
+              if (c.getType() == Token.FUNCTION) {
+                cc.maybeLineBreak();
+              }
+    
+              // Prefer to break lines in between top-level statements
+              // because top level statements are more homogeneous.
+              if (preferLineBreaks) {
+                cc.notePreferredLineBreak();
+              }
+            }
+            if (preserveBlock) {
+              cc.endBlock(cc.breakAfterBlockFor(n, context == Context.STATEMENT));
+            }
+            break;
+          }
+    
+          case Token.FOR:
+            if (childCount == 4) {
+              add("for(");
+              if (first.getType() == Token.VAR) {
+                add(first, Context.IN_FOR_INIT_CLAUSE);
+              } else {
+                addExpr(first, 0, Context.IN_FOR_INIT_CLAUSE);
+              }
+              add(";");
+              add(first.getNext());
+              add(";");
+              add(first.getNext().getNext());
+              add(")");
+              addNonEmptyStatement(
+                  last, getContextForNonEmptyExpression(context), false);
+            } else {
+              Preconditions.checkState(childCount == 3);
+              add("for(");
+              add(first);
+              add("in");
+              add(first.getNext());
+              add(")");
+              addNonEmptyStatement(
+                  last, getContextForNonEmptyExpression(context), false);
+            }
+            break;
+    
+          case Token.DO:
+            Preconditions.checkState(childCount == 2);
+            add("do");
+            addNonEmptyStatement(first, Context.OTHER, false);
+            add("while(");
+            add(last);
+            add(")");
+            cc.endStatement();
+            break;
+    
+          case Token.WHILE:
+            Preconditions.checkState(childCount == 2);
+            add("while(");
+            add(first);
+            add(")");
+            addNonEmptyStatement(
+                last, getContextForNonEmptyExpression(context), false);
+            break;
+    
+          case Token.EMPTY:
+            Preconditions.checkState(childCount == 0);
+            break;
+    
+          case Token.GETPROP: {
+            Preconditions.checkState(
+                childCount == 2,
+                "Bad GETPROP: expected 2 children, but got %s", childCount);
+            Preconditions.checkState(
+                last.getType() == Token.STRING,
+                "Bad GETPROP: RHS should be STRING");
+            boolean needsParens = (first.getType() == Token.NUMBER);
+            if (needsParens) {
+              add("(");
+            }
+            addLeftExpr(first, NodeUtil.precedence(type), context);
+            if (needsParens) {
+              add(")");
+            }
+            add(".");
+            addIdentifier(last.getString());
+            break;
+          }
+    
+          case Token.GETELEM:
+            Preconditions.checkState(
+                childCount == 2,
+                "Bad GETELEM: expected 2 children but got %s", childCount);
+            addLeftExpr(first, NodeUtil.precedence(type), context);
+            add("[");
+            add(first.getNext());
+            add("]");
+            break;
+    
+          case Token.WITH:
+            Preconditions.checkState(childCount == 2);
+            add("with(");
+            add(first);
+            add(")");
+            addNonEmptyStatement(
+                last, getContextForNonEmptyExpression(context), false);
+            break;
+    
+          case Token.INC:
+          case Token.DEC: {
+            Preconditions.checkState(childCount == 1);
+            String o = type == Token.INC ? "++" : "--";
+            int postProp = n.getIntProp(Node.INCRDECR_PROP);
+            // A non-zero post-prop value indicates a post inc/dec, default of zero
+            // is a pre-inc/dec.
+            if (postProp != 0) {
+              addLeftExpr(first, NodeUtil.precedence(type), context);
+              cc.addOp(o, false);
+            } else {
+              cc.addOp(o, false);
+              add(first);
+            }
+            break;
+          }
+    
+          case Token.CALL:
+            // We have two special cases here:
+            // 1) If the left hand side of the call is a direct reference to eval,
+            // then it must have a DIRECT_EVAL annotation. If it does not, then
+            // that means it was originally an indirect call to eval, and that
+            // indirectness must be preserved.
+            // 2) If the left hand side of the call is a property reference,
+            // then the call must not a FREE_CALL annotation. If it does, then
+            // that means it was originally an call without an explicit this and
+            // that must be preserved.
+            if (isIndirectEval(first)
+                || n.getBooleanProp(Node.FREE_CALL) && NodeUtil.isGet(first)) {
+              add("(0,");
+              addExpr(first, NodeUtil.precedence(Token.COMMA));
+              add(")");
+            } else {
+              addLeftExpr(first, NodeUtil.precedence(type), context);
+            }
+            add("(");
+            addList(first.getNext());
+            add(")");
+            break;
+    
+          case Token.IF:
+            boolean hasElse = childCount == 3;
+            boolean ambiguousElseClause =
+                context == Context.BEFORE_DANGLING_ELSE && !hasElse;
+            if (ambiguousElseClause) {
+              cc.beginBlock();
+            }
+    
+            add("if(");
+            add(first);
+            add(")");
+    
+            if (hasElse) {
+              addNonEmptyStatement(
+                  first.getNext(), Context.BEFORE_DANGLING_ELSE, false);
+              add("else");
+              addNonEmptyStatement(
+                  last, getContextForNonEmptyExpression(context), false);
+            } else {
+              addNonEmptyStatement(first.getNext(), Context.OTHER, false);
+              Preconditions.checkState(childCount == 2);
+            }
+    
+            if (ambiguousElseClause) {
+              cc.endBlock();
+            }
+            break;
+    
+          case Token.NULL:
+          case Token.THIS:
+          case Token.FALSE:
+          case Token.TRUE:
+            Preconditions.checkState(childCount == 0);
+            add(Node.tokenToName(type));
+            break;
+    
+          case Token.CONTINUE:
+            Preconditions.checkState(childCount <= 1);
+            add("continue");
+            if (childCount == 1) {
+              if (first.getType() != Token.LABEL_NAME) {
+                throw new Error("Unexpected token type. Should be LABEL_NAME.");
+              }
+              add(" ");
+              add(first);
+            }
+            cc.endStatement();
+            break;
+    
+          case Token.DEBUGGER:
+            Preconditions.checkState(childCount == 0);
+            add("debugger");
+            cc.endStatement();
+            break;
+    
+          case Token.BREAK:
+            Preconditions.checkState(childCount <= 1);
+            add("break");
+            if (childCount == 1) {
+              if (first.getType() != Token.LABEL_NAME) {
+                throw new Error("Unexpected token type. Should be LABEL_NAME.");
+              }
+              add(" ");
+              add(first);
+            }
+            cc.endStatement();
+            break;
+    
+          case Token.EXPR_VOID:
+            throw new Error("Unexpected EXPR_VOID. Should be EXPR_RESULT.");
+    
+          case Token.EXPR_RESULT:
+            Preconditions.checkState(childCount == 1);
+            add(first, Context.START_OF_EXPR);
+            cc.endStatement();
+            break;
+    
+          case Token.NEW:
+            add("new ");
+            int precedence = NodeUtil.precedence(type);
+    
+            // If the first child contains a CALL, then claim higher precedence
+            // to force parentheses. Otherwise, when parsed, NEW will bind to the
+            // first viable parentheses (don't traverse into functions).
+            if (NodeUtil.containsType(first, Token.CALL, new MatchNotFunction())) {
+              precedence = NodeUtil.precedence(first.getType()) + 1;
+            }
+            addExpr(first, precedence);
+    
+            // '()' is optional when no arguments are present
+            Node next = first.getNext();
+            if (next != null) {
+              add("(");
+              addList(next);
+              add(")");
+            }
+            break;
+    
+          case Token.STRING:
+            if (childCount !=
+                ((n.getParent() != null &&
+                  n.getParent().getType() == Token.OBJECTLIT) ? 1 : 0)) {
+              throw new IllegalStateException(
+                  "Unexpected String children: " + n.getParent().toStringTree());
+            }
+            addJsString(n.getString());
+            break;
+    
+          case Token.DELPROP:
+            Preconditions.checkState(childCount == 1);
+            add("delete ");
+            add(first);
+            break;
+    
+          case Token.OBJECTLIT: {
+            boolean needsParens = (context == Context.START_OF_EXPR);
+            if (needsParens) {
+              add("(");
+            }
+            add("{");
+            for (Node c = first; c != null; c = c.getNext()) {
+              if (c != first) {
+                cc.listSeparator();
+              }
+    
+              if (c.getType() == Token.GET || c.getType() == Token.SET) {
+                add(c);
+              } else {
+                Preconditions.checkState(c.getType() == Token.STRING);
+                String key = c.getString();
+                // Object literal property names don't have to be quoted if they
+                // are not JavaScript keywords
+                if (!c.isQuotedString() &&
+                    !TokenStream.isKeyword(key) &&
+                    TokenStream.isJSIdentifier(key) &&
+                    // do not encode literally any non-literal characters that
+                    // were unicode escaped.
+                    NodeUtil.isLatin(key)) {
+                  add(key);
+                } else {
+                  // Determine if the string is a simple number.
+                  double d = getSimpleNumber(key);
+                  if (!Double.isNaN(d)) {
+                    cc.addNumber(d);
+                  } else {
+                    addExpr(c, 1);
+                  }
+                }
+                add(":");
+                addExpr(c.getFirstChild(), 1);
+              }
+            }
+            add("}");
+            if (needsParens) {
+              add(")");
+            }
+            break;
+          }
+    
+          case Token.SWITCH:
+            add("switch(");
+            add(first);
+            add(")");
+            cc.beginBlock();
+            addAllSiblings(first.getNext());
+            cc.endBlock(context == Context.STATEMENT);
+            break;
+    
+          case Token.CASE:
+            Preconditions.checkState(childCount == 2);
+            add("case ");
+            add(first);
+            addCaseBody(last);
+            break;
+    
+          case Token.DEFAULT:
+            Preconditions.checkState(childCount == 1);
+            add("default");
+            addCaseBody(first);
+            break;
+    
+          case Token.LABEL:
+            Preconditions.checkState(childCount == 2);
+            if (first.getType() != Token.LABEL_NAME) {
+              throw new Error("Unexpected token type. Should be LABEL_NAME.");
+            }
+            add(first);
+            add(":");
+            addNonEmptyStatement(
+                last, getContextForNonEmptyExpression(context), true);
+            break;
+    
+          // This node is auto generated in anonymous functions and should just get
+          // ignored for our purposes.
+          case Token.SETNAME:
+            break;
+    
+          default:
+            throw new Error("Unknown type " + type + "\n" + n.toStringTree());
+        }
+    
+        cc.endSourceMapping(n);
+      }
+
+    * Adds a node at the left-hand side of an expression. Unlike
+       * {@link #addExpr(Node,int)}, this preserves information about the context.
+       *
+       * The left side of an expression is special because in the JavaScript
+       * grammar, certain tokens may be parsed differently when they are at
+       * the beginning of a statement. For example, "{}" is parsed as a block,
+       * but "{'x': 'y'}" is parsed as an object literal.
+    void addLeftExpr(Node n, int minPrecedence, Context context) {
+        addExpr(n, minPrecedence, context);
+      }
+
+    void addList(Node firstInList, boolean isArrayOrFunctionArgument,
+                   Context lhsContext) {
+        for (Node n = firstInList; n != null; n = n.getNext()) {
+          boolean isFirst = n == firstInList;
+          if (isFirst) {
+            addLeftExpr(n, isArrayOrFunctionArgument ? 1 : 0, lhsContext);
+          } else {
+            cc.listSeparator();
+            addExpr(n, isArrayOrFunctionArgument ? 1 : 0);
+          }
+        }
+      }
+
+    Outputs a js string, using the optimal (single/double) quote character
+    void addJsString(String s) {
+        String cached = ESCAPED_JS_STRINGS.get(s);
+        if (cached == null) {
+          cached = jsString(s);
+          ESCAPED_JS_STRINGS.put(s, cached);
+        }
+        add(cached);
+      }
+
+    String jsString(String s) {
+        int singleq = 0, doubleq = 0;
+    
+        // could count the quotes and pick the optimal quote character
+        for (int i = 0; i < s.length(); i++) {
+          switch (s.charAt(i)) {
+            case '"': doubleq++; break;
+            case '\'': singleq++; break;
+          }
+        }
+    
+        String doublequote, singlequote;
+        char quote;
+        if (singleq < doubleq) {
+          // more double quotes so escape the single quotes
+          quote = '\'';
+          doublequote = "\"";
+          singlequote = "\\\'";
+        } else {
+          // more single quotes so escape the doubles
+          quote = '\"';
+          doublequote = "\\\"";
+          singlequote = "\'";
+        }
+    
+        return strEscape(s, quote, doublequote, singlequote, "\\\\",
+            outputCharsetEncoder);
+      }
+
+    Helper to escape javascript string as well as regular expression
+    static String strEscape(String s, char quote,
+                              String doublequoteEscape,
+                              String singlequoteEscape,
+                              String backslashEscape,
+                              CharsetEncoder outputCharsetEncoder) {
+        StringBuilder sb = new StringBuilder(s.length() + 2);
+        sb.append(quote);
+        for (int i = 0; i < s.length(); i++) {
+          char c = s.charAt(i);
+          switch (c) {
+            case '\0': sb.append("\\0"); break;
+            case '\n': sb.append("\\n"); break;
+            case '\r': sb.append("\\r"); break;
+            case '\t': sb.append("\\t"); break;
+            case '\\': sb.append(backslashEscape); break;
+            case '\"': sb.append(doublequoteEscape); break;
+            case '\'': sb.append(singlequoteEscape); break;
+            case '>':                       // Break --> into --\> or ]]> into ]]\>
+              if (i >= 2 &&
+                  ((s.charAt(i - 1) == '-' && s.charAt(i - 2) == '-') ||
+                   (s.charAt(i - 1) == ']' && s.charAt(i - 2) == ']'))) {
+                sb.append("\\>");
+              } else {
+                sb.append(c);
+              }
+              break;
+            case '<':
+              // Break </script into <\/script
+              final String END_SCRIPT = "/script";
+    
+              // Break <!-- into <\!--
+              final String START_COMMENT = "!--";
+    
+              if (s.regionMatches(true, i + 1, END_SCRIPT, 0,
+                                  END_SCRIPT.length())) {
+                sb.append("<\\");
+              } else if (s.regionMatches(false, i + 1, START_COMMENT, 0,
+                                         START_COMMENT.length())) {
+                sb.append("<\\");
+              } else {
+                sb.append(c);
+              }
+              break;
+            default:
+              // If we're given an outputCharsetEncoder, then check if the
+              //  character can be represented in this character set.
+              if (outputCharsetEncoder != null) {
+                if (outputCharsetEncoder.canEncode(c)) {
+                  sb.append(c);
+                } else {
+                  // Unicode-escape the character.
+                  appendHexJavaScriptRepresentation(sb, c);
+                }
+              } else {
+                // No charsetEncoder provided - pass straight latin characters
+                // through, and escape the rest.  Doing the explicit character
+                // check is measurably faster than using the CharsetEncoder.
+                if (c > 0x1f && c < 0x7f) {
+                  sb.append(c);
+                } else {
+                  // Other characters can be misinterpreted by some js parsers,
+                  // or perhaps mangled by proxies along the way,
+                  // so we play it safe and unicode escape them.
+                  appendHexJavaScriptRepresentation(sb, c);
+                }
+              }
+          }
+        }
+        sb.append(quote);
+        return sb.toString();
+      }
+
+    * If we're in a IN_FOR_INIT_CLAUSE, we can't permit in operators in the
+       * expression.  Pass on the IN_FOR_INIT_CLAUSE flag through subexpressions.
+    private  Context getContextForNoInOperator(Context context) {
+        return (context == Context.IN_FOR_INIT_CLAUSE
+            ? Context.IN_FOR_INIT_CLAUSE : Context.OTHER);
+      }
+
+}
+
+
+
+Patch for class javascript.jscomp.CodeGenerator.java: 
+diff --git a/src/com/google/javascript/jscomp/CodeGenerator.java b/src/com/google/javascript/jscomp/CodeGenerator.java
+index cb9229a..6117a89 100644
+--- a/src/com/google/javascript/jscomp/CodeGenerator.java
++++ b/src/com/google/javascript/jscomp/CodeGenerator.java
+@@ -1012,7 +1012,7 @@ class CodeGenerator {
+     for (int i = 0; i < s.length(); i++) {
+       char c = s.charAt(i);
+       switch (c) {
+-        case '\0': sb.append("\\000"); break;
++        case '\0': sb.append("\\0"); break;
+         case '\n': sb.append("\\n"); break;
+         case '\r': sb.append("\\r"); break;
+         case '\t': sb.append("\\t"); break;
+
+
+
+
+
+
+
+Now, let's start:

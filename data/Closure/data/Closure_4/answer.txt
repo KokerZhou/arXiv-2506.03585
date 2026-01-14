@@ -1,0 +1,30 @@
+## Detailed Bug Report
+
+### 1. Test Case Analysis
+- **Summary of the Failing Test Case:**
+  The test case `testImplementsExtendsLoop` is designed to verify that the type checking process correctly identifies and warns about invalid implementations and extensions in JavaScript code, particularly when dealing with cyclic relationships between interfaces and types.
+
+- **Expected vs. Actual Behavior:**
+  - **Expected Behavior:** The test case expects a single warning (indicated by `expected:<1>`) concerning incorrect implementation or extension, as detected by the type checker.
+  - **Actual Behavior:** Two warnings are reported instead of one (`but was:<2>`), indicating that the type checker is potentially incorrectly detecting or handling these issues.
+
+- **Key Observations:**
+  - The core warning highlighted is `JSC_IMPLEMENTS_NON_INTERFACE` which suggests a part in the code incorrectly implements non-interface entities. 
+  - There's a discrepancy in warning counts, indicating that an inheritance or implementation cycle may have been incorrectly handled or detected twice.
+
+### 2. Buggy Class Identification
+- **Class and Path Summaries:**
+  - The failure in the test case is linked to `TypeInferencePass` and possibly `NamedType` where type inference rules and resolution logic are implemented.
+  - Specifically, the bug is determined to originate from `NamedType.java`, which plays a role in resolving type names and managing type cycles or prototypes.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+- **Review of Buggy Methods:**
+  - **Method:** `resolveInternal` in `NamedType.java`.
+  - **Functionality:** This method resolves the type name within the scope, often invoking other helper methods like `resolveViaRegistry` and `resolveViaProperties`. Importantly, it includes cycle detection logic and is central to handling inheritance and prototype cycles.
+
+- **Review of Bug Patch:**
+  - **Root Cause:** The use of `detectImplicitPrototypeCycle()` instead of `detectInheritanceCycle()` in the cycle detection logic was incorrect. This confused the mechanism meant for prototype cycles with that for inheritance cycles, leading to incorrect cycle handling and excessive warnings.
+  - **Bug Fix:** The patch effectuates a simple, yet crucial change, replacing calls to `detectInheritanceCycle()` with `detectImplicitPrototypeCycle()`. This correctly aligns the cycle detection mechanism to the expected prototype cycles, preventing unnecessary or incorrect recursion/warnings.
+
+### 4. Summary of the Bug
+The bug in the Closure Compiler's `NamedType` class was causing erroneous type checking by incorrectly handling type cycles. Specifically, the mix-up between prototype cycle detection and inheritance cycle detection led to redundant warnings about type implementations. The fix appropriately replaced the incorrect cycle detection function, thereby aligning the logic with the intended behaviour and reducing the erroneous warning count from two to the correct single count, as validated by subsequent tests.

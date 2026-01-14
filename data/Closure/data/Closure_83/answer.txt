@@ -1,0 +1,45 @@
+## Bug Report
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**
+  The test case `testVersionFlag2` is designed to verify that the `--version` command-line flag for the Closure Compiler outputs the correct version information without requiring additional operands.
+
+- **Expected vs. Actual Behavior:**
+  - **Expected Behavior:** When running the Closure Compiler with the `--version` flag, it should print version-specific information, similar to:
+  
+    ```
+    Closure Compiler (http://code.google.com/closure/compiler)
+    Version: 698
+    Built on: 2011/01/17 12:16
+    ```
+
+  - **Actual Behavior:** The test case fails due to a `junit.framework.AssertionFailedError`. The error message suggests that the `--version` flag requires an additional operand, which results in displaying an error message and a full list of command-line options instead.
+
+- **Key Observations:**
+  - The failure suggests that the logic handling the `--version` flag does not behave correctly when no additional arguments are provided.
+  - The stack trace indicates the failure occurs at:
+    - `com.google.javascript.jscomp.CommandLineRunnerTest::testVersionFlag2`
+    - This points to the `CommandLineRunner` class where command-line arguments are parsed.
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**
+  Based on the test case and functionalities described:
+  - The failure is logically tied to the `CommandLineRunner` class, responsible for parsing command-line arguments and configuring options.
+  - CommandLineRunner (`javascript.jscomp.CommandLineRunner`) is the key class involved in this behavior as it handles how command-line flags like `--version` are interpreted and processed.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+  - **Method Identified:** `parseArguments` in `CommandLineRunner`
+  - **Functionality:** This method parses command-line arguments, sets corresponding command-line options, and manages boolean flags.
+  - **Issue:** This method fails to handle scenarios where optional parameters, such as for the `--version` flag, are absent. Mismanagement of null or missing arguments leads to the expectation of an operand, triggering errors.
+
+- **Review of Bug Patch:**
+  - **Root Cause:** The initial implementation of `parseArguments` tries to get a parameter for the `--version` flag without effectively handling the absence of parameters. 
+  - **Bug Fix:** The patch modifies the method to properly recognize when no parameters are present for a boolean flag, directly setting the flag to true if no additional operand is given. The fix ensures that `--version` can execute correctly standalone by not demanding additional parameters.
+
+### 4. Summary of the Bug
+
+The bug was caused by the incorrect handling of boolean options without arguments in the `CommandLineRunner` class's `parseArguments` method. Specifically, the method did not correctly process the `--version` flag without extra parameters, leading to errors and unexpected command-line help messages. The issue was addressed by simplifying argument handling in `parseArguments` to set boolean options like `--version` to `true` by default when no subsequent arguments are provided. This change allows the `--version` flag to function as expected, displaying version information without triggering errors.

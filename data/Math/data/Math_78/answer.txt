@@ -1,0 +1,27 @@
+### Bug Report: [MATH-322] Close Events Not Detected During ODE Integration
+
+#### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case**: The `closeEvents` test case is designed to validate that an event handler properly detects two closely occurring events during an Ordinary Differential Equation (ODE) integration step. Specifically, it checks if the detection logic can correctly identify when to trigger an event when the two events occur in close proximity.
+
+- **Expected vs. Actual Behavior**: The test case expects the event at time `r1` (90.0) to be detected when the integration step proceeds from 89.999 to 153.1. The failure occurs because the event handler does not find a sign change between the endpoints during the evaluation step—both `g(89.999)` and `g(153.1)` return negative values. 
+  - **Failure Reason**: `org.apache.commons.math.MathRuntimeException$4: function values at endpoints do not have different signs.  Endpoints: [89.999, 153.1], Values: [-0.066, -1142.11]`.
+  
+- **Key Observations**: The test failure indicates that a condition exists where the two function values at these endpoints do not display the expected sign change to trigger the event detection mechanism, violating the core expectation of the event detection process.
+
+#### 2. Buggy Class Identification
+
+- **Class and Path Summaries**:
+  - The failure is rooted in the `EventState` class, particularly in the `evaluateStep` method. The method is responsible for evaluating potential event occurrences during the proposed integration step and is expected to manage transitions between these events effectively. The logic in this method fails when the events are too close together, resulting in incorrect assumptions about sign changes.
+
+#### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods**: The `evaluateStep` method in the `EventState` class is where the malfunction occurs due to its incorrect handling of sign changes when events are closely spaced. 
+  - The key issue arises from the logic that checks whether there is a sign change between the initial values of the switching function (`g0`) and the subsequent evaluations (`gb`). When the integration step is situated such that both evaluations return negative results, the method improperly assumes no event occurs, leading to missed detections.
+
+- **Review of Bug Patch**: The patch removes unnecessary checks that led to the condition where the function values retained the same sign despite being close to an event. 
+  - By eliminating the redundant code that adjusted the step time (`ta`) when both `ga` and `gb` were positive or negative, the method can still verify validity through its inherent checks for sign changes without forcing a shift that was conditionally based on the incorrect premise. This directly addresses the issue of incorrect event detection logic.
+
+#### 4. Summary of the Bug
+
+In summary, the bug represented by MATH-322 arises in the ODE event handling due to a flaw in the logic managing the integration steps within the `EventState` class. The specific situation where two closely spaced events yield negative function evaluations—the absence of a required sign shift—led to undetected events during integration. The patch offered provides a clearer logic path for event detection by removing the faulty bracketing mechanism and thus resolves the test case failure, allowing accurate detection of events accordingly within the bounds of numerical integration routines.

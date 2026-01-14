@@ -1,0 +1,38 @@
+## Bug Report: Detailed Analysis of Closure Compiler's Bug
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case:
+The test case `testBackwardsInferenceNew` is designed to validate that the type inference mechanism in the Closure Compiler accurately infers the types of parameters when an object is used as a constructor argument. Specifically, it checks whether the object `y` is inferred to have the type `{foo: (number|undefined)}` after being used as a parameter in a constructor `F`.
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior:** The type of `y` should be `{foo: (number|undefined)}` after the instantiation of `F` with `y`.
+- **Actual Behavior:** The type inference mechanism failed and resulted in an empty type `{[]}` instead of `{foo: (number|undefined)}`, leading to the `ComparisonFailure` error.
+
+Key additional details:
+- **Test Function Stack Trace:** Points to failure at `TypeInferenceTest.testBackwardsInferenceNew`, where the expected type does not match the actual resulting type.
+- **Error Message:** `junit.framework.ComparisonFailure: expected:<{[foo: (number|undefined)]}> but was:<{[]}>`.
+
+#### Key Observations:
+- The failed inference relates to an object used as a constructor parameter.
+- The error indicates a failure in backward inference from the constructor call site.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries:
+The failing test case is linked logically to the **TypeInference** class responsible for conducting type inference. Given the test case failed due to incorrect type inference, the issue is conceptually tied to this class's methods for inferring types particularly in constructor calls. The relevant project class summary and function point to:
+- **Class 11:** `TypeInference` - This analyzes JavaScript functions to dynamically refine variable types, directly addressing the root of the problem which is incorrect type inference.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods:
+- **Method Identified:** `traverseNew` in `TypeInference`.
+- **Functionality:** This method processes the `NEW` token in the AST, implying inference of the instance type returned by constructor functions.
+
+#### Review of Bug Patch:
+- **Root Cause:** The original `traverseNew` implementation did not correctly order the traversal of the constructor and its arguments. The backward inference from the call site (learning the expected object type from constructor parameters) wasn't executed properly.
+- **Bug Fix:** The patch rectifies the order of operations, ensuring `traverse(constructor, scope)` executes before the children nodes (arguments) are traversed. Additionally, the call to `backwardsInferenceFromCallSite(n, ct);` was removed from `inside` the constructor checking logic, aligning better with the intended inference flow.
+
+### 4. Summary of the Bug
+
+The bug originated from an erroneous order of operations in the `traverseNew` method of the `TypeInference` class, resulting in incorrect type inference of constructor arguments. The solution involves rearranging the traversal order in the AST processing, ensuring that constructors and their parameters are correctly analyzed, thereby restoring expected functionality in the Closure Compiler's type inference capability. This patch corrects the flow of type inference, yielding the expected result in the test case and verifying that parameters passed to constructors are now appropriately processed and inferred.

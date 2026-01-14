@@ -1,0 +1,62 @@
+### Bug Report
+
+---
+
+**Title**: [LANG-299] Bug in method `appendFixedWidthPadRight` of class `StrBuilder` causes an `ArrayIndexOutOfBoundsException` - ASF JIRA
+
+---
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case**:  
+  The test case `testLang299` is designed to verify the behavior of the `StrBuilder` class’s method `appendFixedWidthPadRight`. Specifically, it checks whether the method correctly appends a string to the builder while padding it to a specified width, handling cases where the string exceeds this width.
+
+- **Expected vs. Actual Behavior**:  
+  **Expected Behavior**: The method should pad the string to the specified width, appending '-' characters if the string length is less than the specified width.  
+  **Actual Behavior**: The test fails with an `java.lang.ArrayIndexOutOfBoundsException` when `strLen` is greater than `width`. The failure occurs at the line:
+  ```java
+  str.getChars(0, strLen, buffer, size);
+  ```
+  where the method attempts to copy characters to the buffer without confirming that the buffer has enough capacity.
+
+- **Key Observations**:  
+  - The exception trace points to `StrBuilder.java:884`, indicating the precise location of the error in the `appendFixedWidthPadRight` method.
+  - When `strLen` (length of the provided string) is greater than `width`, the code incorrectly uses `str.getChars(0, strLen, ...)` instead of `str.getChars(0, width, ...)`, attempting to access an out-of-bounds index in the resulting buffer.
+
+---
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries**:  
+  The relevant class is `StrBuilder`, found in the `commons.lang.text` package. This class is responsible for managing character sequences with mutable operations such as appending, inserting, and manipulating strings efficiently. The test case specifically checks the functionality of a string appending method where padding behavior plays a crucial role.
+
+---
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods**:  
+The method classified as buggy is:
+```java
+public StrBuilder appendFixedWidthPadRight(Object obj, int width, char padChar)
+```
+This method is supposed to ensure that the object’s string representation fits within a given width, padding the output as necessary. The check for string length versus width is flawed, leading to potential buffer overflow when the input string is longer than the specified width.
+
+- **Review of Bug Patch**:  
+The fixed code from the bug patch modifies the line that retrieves string characters:
+```diff
+-                str.getChars(0, width, buffer, size);
++                str.getChars(0, strLen, buffer, size);
+```
+This change ensures that the method correctly retrieves only the characters that will fit according to the width defined by the caller, thus preventing the `ArrayIndexOutOfBoundsException`. The fix changes the line to ensure that it correctly uses the string length when coping characters if it matches the specified width to avoid exceptions during character copying.
+
+The root cause of the bug was due to a logical error where the method assumed that any string can fit into the specified width without checking its length first. The fix addresses this oversight, allowing the method to behave as expected without exceptions.
+
+---
+
+### 4. Summary of the Bug
+
+The bug found in the `appendFixedWidthPadRight` method of the `StrBuilder` class was a direct result of an improper boundary check during character copying. This led to an `ArrayIndexOutOfBoundsException` when the input string’s length (`strLen`) exceeded the specified width. The applied patch corrected this by ensuring that only characters that can fit within the bounds of the designated width are considered, thereby resolving the test case failure and enhancing the reliability of the method.
+
+--- 
+
+This comprehensive report should aid developers in understanding and resolving the identified bug effectively. Further unit testing is recommended to validate the robustness of the function following the patch application.

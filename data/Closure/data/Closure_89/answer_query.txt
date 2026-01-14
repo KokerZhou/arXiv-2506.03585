@@ -1,0 +1,997 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : The given project that you should analyze is Closure, or more specifically compiler for the Closure. 
+This Summary describe what Closure is and the objective of the project ( Closure Compiler )
+
+A Closure in JavaScript is a function that retains access to its outer scope even after the outer function has finished execution. This is made possible by JavaScript's lexical scoping, which allows inner functions to capture and "remember" the variables of their parent functions.
+
+For example:
+
+function outer() {
+  let message = "Hello, World!";
+  function inner() {
+    console.log(message); // Inner function retains access to message
+  }
+  return inner;
+}
+const myClosure = outer();
+myClosure(); // Outputs: "Hello, World!"
+
+Here, myClosure retains access to message even though outer() has already finished execution.
+
+Closures have several practical applications, such as:
+
+1.Emulating private variables
+2.Creating function factories
+3.Handling event listeners and callbacks
+4.Maintaining independent states in loops
+
+Given project you have to debug, the Closure Compiler, is an advanced JavaScript compiler and optimizer. Unlike traditional compilers that translate source code into machine code, Closure Compiler processes JavaScript by:
+
+1.Removing dead code: Eliminates unused code to reduce file size.
+2.Minifying and renaming variables: Optimizes variable names to make JavaScript more efficient.
+3.Checking syntax and types: Performs type checking and warns about potential errors.
+4.Optimizing performance: Applies aggressive optimizations, particularly in its ADVANCED mode.
+
+
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <UnionTypeBuilder>, summary : Constructs union types with alternate types, handling special cases and duplicates, while providing memoization for built types.
+ Class 2 : <ErrorFunctionType>, summary : Represents a built-in error constructor in JavaScript with a function signature including optional parameters and a return type set to the instance type.
+ Class 3 : <Config>, summary : Provides configuration settings for AST factory during compilation, including language mode, JSDoc parsing, IDE mode, annotations, and ECMAScript feature support.
+ Class 4 : <FunctionParamBuilder>, summary : Constructs Rhino `Node` representations for JavaScript function parameters, managing required, optional, and variable-length arguments with order checks and support for copying specifications.
+ Class 5 : <LineNumberCheck>, summary : Ensures all AST nodes have monotonic line numbers and reports errors for missing source locations during traversal.
+ Class 6 : <ParserRunner>, summary : Configures and manages JavaScript code parsing with Rhino, handling different language modes, parsing to an AST, and supporting custom annotations and configurations.
+ Class 7 : <SyntacticScopeCreator>, summary : Analyzes JavaScript parse tree to build Scope objects, manage variable visibility, scope hierarchy, and enforce unique declarations for optimization and error detection.
+ Class 8 : <Normalize>, summary : Simplifies and restructures JavaScript code by splitting variable declarations, rewriting function declarations, normalizing control flow, ensuring unique variable names, removing redundant declarations, propagating constant annotations, and processing @expose annotations to enhance optimization and ensure a consistent AST.
+ Class 9 : <GlobalNamespace>, summary : Builds and maintains a global namespace for JavaScript code, tracking global variables and references to enable static analysis and optimizations like property collapsing and dead code elimination.
+ Class 10 : <SuppressDocWarningsGuard>, summary : Filters out JavaScript warnings based on `@suppress` annotations in JSDoc, allowing developers to selectively suppress warnings.
+ Class 11 : <CollapseProperties>, summary : Optimizes JavaScript by flattening global property accesses, replacing dot-separated names with single variables, ensuring correctness, and handling aliasing.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testAddPropertyToChildOfUncollapsibleFunctionInLocalScope
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError:
+
+--- Stack Trace ---
+--- com.google.javascript.jscomp.CollapsePropertiesTest::testAddPropertyToChildOfUncollapsibleFunctionInLocalScope
+junit.framework.AssertionFailedError: 
+Expected: function a(){}a.b={x:0};var c=a;(function(){a.b.y=0})();a.b.y
+Result: function a(){}var a$b$x=0;var a$b$y;var c=a;(function(){a$b$y=0})();a$b$y
+Node tree inequality:
+Tree1:
+BLOCK [synthetic: 1]
+    SCRIPT 1 [sourcename: expected0] [synthetic: 1]
+        FUNCTION  1 [sourcename: expected0]
+            NAME a 1 [sourcename: expected0]
+            LP 1 [sourcename: expected0]
+            BLOCK 1 [sourcename: expected0]
+        EXPR_RESULT 1 [sourcename: expected0]
+            ASSIGN 1 [sourcename: expected0]
+                GETPROP 1 [sourcename: expected0]
+                    NAME a 1 [sourcename: expected0]
+                    STRING b 1 [sourcename: expected0]
+                OBJECTLIT 1 [sourcename: expected0]
+                    STRING x 1 [sourcename: expected0]
+                        NUMBER 0.0 1 [sourcename: expected0]
+        VAR 1 [sourcename: expected0]
+            NAME c 1 [sourcename: expected0]
+                NAME a 1 [sourcename: expected0]
+        EXPR_RESULT 1 [sourcename: expected0]
+            CALL 1 [sourcename: expected0] [free_call: 1]
+                FUNCTION  1 [sourcename: expected0] [parenthesized: true]
+                    NAME  1 [sourcename: expected0]
+                    LP 1 [sourcename: expected0]
+                    BLOCK 1 [sourcename: expected0]
+                        EXPR_RESULT 1 [sourcename: expected0]
+                            ASSIGN 1 [sourcename: expected0]
+                                GETPROP 1 [sourcename: expected0]
+                                    GETPROP 1 [sourcename: expected0]
+                                        NAME a 1 [sourcename: expected0]
+                                        STRING b 1 [sourcename: expected0]
+                                    STRING y 1 [sourcename: expected0]
+                                NUMBER 0.0 1 [sourcename: expected0]
+        EXPR_RESULT 1 [sourcename: expected0]
+            GETPROP 1 [sourcename: expected0]
+                GETPROP 1 [sourcename: expected0]
+                    NAME a 1 [sourcename: expected0]
+                    STRING b 1 [sourcename: expected0]
+                STRING y 1 [sourcename: expected0]
+Tree2:
+BLOCK [synthetic: 1]
+    SCRIPT 1 [sourcename: testcode] [synthetic: 1]
+        FUNCTION  1 [sourcename: testcode]
+            NAME a 1 [sourcename: testcode]
+            LP 1 [sourcename: testcode]
+            BLOCK 1 [sourcename: testcode]
+        VAR 1 [sourcename: testcode]
+            NAME a$b$x 1 [sourcename: testcode]
+                NUMBER 0.0 1 [sourcename: testcode]
+        VAR 1 [sourcename: testcode]
+            NAME a$b$y 1 [sourcename: testcode]
+        VAR 1 [sourcename: testcode]
+            NAME c 1 [sourcename: testcode]
+                NAME a 1 [sourcename: testcode]
+        EXPR_RESULT 1 [sourcename: testcode]
+            CALL 1 [sourcename: testcode] [free_call: 1]
+                FUNCTION  1 [sourcename: testcode] [parenthesized: true]
+                    NAME  1 [sourcename: testcode]
+                    LP 1 [sourcename: testcode]
+                    BLOCK 1 [sourcename: testcode]
+                        EXPR_RESULT 1 [sourcename: testcode]
+                            ASSIGN 1 [sourcename: testcode]
+                                NAME a$b$y 1 [sourcename: testcode] [originalname: a.b.y]
+                                NUMBER 0.0 1 [sourcename: testcode]
+        EXPR_RESULT 1 [sourcename: testcode]
+            NAME a$b$y 1 [sourcename: testcode] [originalname: a.b.y]
+Subtree1: SCRIPT 1 [sourcename: expected0] [synthetic: 1]
+    FUNCTION  1 [sourcename: expected0]
+        NAME a 1 [sourcename: expected0]
+        LP 1 [sourcename: expected0]
+        BLOCK 1 [sourcename: expected0]
+    EXPR_RESULT 1 [sourcename: expected0]
+        ASSIGN 1 [sourcename: expected0]
+            GETPROP 1 [sourcename: expected0]
+                NAME a 1 [sourcename: expected0]
+                STRING b 1 [sourcename: expected0]
+            OBJECTLIT 1 [sourcename: expected0]
+                STRING x 1 [sourcename: expected0]
+                    NUMBER 0.0 1 [sourcename: expected0]
+    VAR 1 [sourcename: expected0]
+        NAME c 1 [sourcename: expected0]
+            NAME a 1 [sourcename: expected0]
+    EXPR_RESULT 1 [sourcename: expected0]
+        CALL 1 [sourcename: expected0] [free_call: 1]
+            FUNCTION  1 [sourcename: expected0] [parenthesized: true]
+                NAME  1 [sourcename: expected0]
+                LP 1 [sourcename: expected0]
+                BLOCK 1 [sourcename: expected0]
+                    EXPR_RESULT 1 [sourcename: expected0]
+                        ASSIGN 1 [sourcename: expected0]
+                            GETPROP 1 [sourcename: expected0]
+                                GETPROP 1 [sourcename: expected0]
+                                    NAME a 1 [sourcename: expected0]
+                                    STRING b 1 [sourcename: expected0]
+                                STRING y 1 [sourcename: expected0]
+                            NUMBER 0.0 1 [sourcename: expected0]
+    EXPR_RESULT 1 [sourcename: expected0]
+        GETPROP 1 [sourcename: expected0]
+            GETPROP 1 [sourcename: expected0]
+                NAME a 1 [sourcename: expected0]
+                STRING b 1 [sourcename: expected0]
+            STRING y 1 [sourcename: expected0]
+Subtree2: SCRIPT 1 [sourcename: testcode] [synthetic: 1]
+    FUNCTION  1 [sourcename: testcode]
+        NAME a 1 [sourcename: testcode]
+        LP 1 [sourcename: testcode]
+        BLOCK 1 [sourcename: testcode]
+    VAR 1 [sourcename: testcode]
+        NAME a$b$x 1 [sourcename: testcode]
+            NUMBER 0.0 1 [sourcename: testcode]
+    VAR 1 [sourcename: testcode]
+        NAME a$b$y 1 [sourcename: testcode]
+    VAR 1 [sourcename: testcode]
+        NAME c 1 [sourcename: testcode]
+            NAME a 1 [sourcename: testcode]
+    EXPR_RESULT 1 [sourcename: testcode]
+        CALL 1 [sourcename: testcode] [free_call: 1]
+            FUNCTION  1 [sourcename: testcode] [parenthesized: true]
+                NAME  1 [sourcename: testcode]
+                LP 1 [sourcename: testcode]
+                BLOCK 1 [sourcename: testcode]
+                    EXPR_RESULT 1 [sourcename: testcode]
+                        ASSIGN 1 [sourcename: testcode]
+                            NAME a$b$y 1 [sourcename: testcode] [originalname: a.b.y]
+                            NUMBER 0.0 1 [sourcename: testcode]
+    EXPR_RESULT 1 [sourcename: testcode]
+        NAME a$b$y 1 [sourcename: testcode] [originalname: a.b.y]
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.Assert.assertTrue(Assert.java:22)
+	at junit.framework.Assert.assertNull(Assert.java:277)
+	at junit.framework.TestCase.assertNull(TestCase.java:447)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:797)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:377)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:306)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:275)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:263)
+	at com.google.javascript.jscomp.CompilerTestCase.testSame(CompilerTestCase.java:491)
+	at com.google.javascript.jscomp.CollapsePropertiesTest.testAddPropertyToChildOfUncollapsibleFunctionInLocalScope(CollapsePropertiesTest.java:610)
+
+--- Test Function Code ---
+public void testAddPropertyToChildOfUncollapsibleFunctionInLocalScope() {
+    testSame(
+
+--- Related Functions ---
+/**
+   * Verifies that the compiler pass's JS output is the same as its input.
+   *
+   * @param js Input and output
+   */
+  public void testSame(String js) {
+    test(js, js);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output.
+   *
+   * @param js Input
+   * @param expected Expected JS output
+   */
+  public void test(String js, String expected) {
+    test(js, expected, (DiagnosticType) null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output,
+   * or that an expected error is encountered.
+   *
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   */
+  public void test(String js, String expected, DiagnosticType error) {
+    test(js, expected, error, null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   */
+  public void test(String js, String expected,
+                   DiagnosticType error, DiagnosticType warning) {
+    test(externsInputs, js, expected, error, warning, null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param externs Externs inputs
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   * @param description The description of the expected warning,
+   *      or null if no warning is expected or if the warning's description
+   *      should not be examined
+   */
+  public void test(JSSourceFile[] externs, String js, String expected,
+                   DiagnosticType error,
+                   DiagnosticType warning, String description) {
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param compiler A compiler that has been initialized via
+   *     {@link Compiler#init}
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   * @param description The description of the expected warning,
+   *      or null if no warning is expected or if the warning's description
+   *      should not be examined
+   */
+  private void test(Compiler compiler, String[] expected,
+                    DiagnosticType error, DiagnosticType warning,
+                    String description) {
+
+===========================
+
+
+
+
+###4. Bug Report : ### Issue Summary ###
+Compiler removes function properties that it should not
+
+### Discussion ###
+
+##User 1:
+The Compiler appears to remove properties that are added to functions. I do not believe that it should do such a thing. In the following example, I add a property named &quot;alwaysCall&quot; to a function that I check later. The property appears to be stripped, which changes the behavior of the program. To see this in action run the following through http://closure-compiler.appspot.com/home:
+// ==ClosureCompiler==
+// @compilation_level ADVANCED_OPTIMIZATIONS
+// @output_file_name default.js
+// @use_closure_library true
+// @formatting pretty_print
+// ==/ClosureCompiler==
+var lastMsg;
+var map = {};
+var addToMap = function(key, func) {
+  map[key] = func;
+};
+var f1 = function() { alert('f1'); };
+f1.alwaysCall = true;
+var f2 = function() { alert('f2'); };
+addToMap('f1', f1);
+addToMap('f2', f2);
+var callFunctionByKey = function(key) {
+  var f = map[key];
+  if (f.alwaysCall) f();
+};
+callFunctionByKey(Math.random() &gt; 0.5 ? 'f1' : 'f2');
+
+The compiled code is:
+
+var a = {};
+a.f1 = function() {
+  alert(&quot;f1&quot;)
+};
+a.f2 = function() {
+  alert(&quot;f2&quot;)
+};
+var b = a[Math.random() &gt; 0.5 ? &quot;f1&quot; : &quot;f2&quot;];
+b.a &amp;&amp; b();
+Note that a.f1 does not have a property defined on it anymore, though it still appears to be checked on this line of code:
+b.a &amp;&amp; b();
+So it looks like it is missing the following:
+a.f1.a =  true;
+For now, I can workaround this by quoting the property:
+f1['alwaysCall'] = true;
+// In callFunctionByKey:
+if (f['alwaysCall']) f();
+But that seems as though it should not be necessary.
+
+
+##User 2:
+thanks for the report. i think i know what the problem is. you can also workaround for now by having a setAlwaysCall(f, true) method.
+
+##User 2:
+This issue was closed by revision r580.
+
+##User 1:
+Awesome, thanks so much for fixing this!
+So if I understand correctly, there is now a distinction between collapsing properties on ordinary functions as opposed to constructor functions, as the latter are collapsed to become global variables rather than properties of the constructor function (as they are semantically static variables, anyway), whereas the former will continue to be properties of the function? Nifty! Hopefully this distinction works for everyone.
+
+##User 2:
+yep. i think this is the correct behavior.
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 2 methods contributing to the bug.
+
+Bug 1: A bug is present in Class javascript.jscomp.GlobalNamespace.java in method canCollapseUnannotatedChildNames.
+Bug 2: A bug is present in Class javascript.jscomp.CollapseProperties.java in method updateSimpleDeclaration.
+
+
+Now, the source code for each buggy class along with its corresponding patch information will be provided.
+
+Class 1: javascript.jscomp.GlobalNamespace.java
+
+public class GlobalNamespace {
+
+    @Override
+        public void visit(NodeTraversal t, Node n, Node parent) {
+          if (nodeFilter != null && !nodeFilter.apply(n)) {
+            return;
+          }
+    
+          // If we are traversing the externs, then we save a pointer to the scope
+          // generated by them, so that we can do lookups in it later.
+          if (externsRoot != null && n == externsRoot) {
+            externsScope = t.getScope();
+          }
+    
+          String name;
+          boolean isSet = false;
+          Name.Type type = Name.Type.OTHER;
+          boolean isPropAssign = false;
+    
+          switch (n.getType()) {
+            case Token.STRING:
+              // This may be a key in an object literal declaration.
+              name = null;
+              if (parent != null && parent.getType() == Token.OBJECTLIT) {
+                name = getNameForObjLitKey(n);
+              }
+              if (name == null) return;
+              isSet = true;
+              type = getValueType(n.getFirstChild());
+              break;
+            case Token.NAME:
+              // This may be a variable get or set.
+              if (parent != null) {
+                switch (parent.getType()) {
+                  case Token.VAR:
+                    isSet = true;
+                    Node rvalue = n.getFirstChild();
+                    type = rvalue == null ? Name.Type.OTHER : getValueType(rvalue);
+                    break;
+                  case Token.ASSIGN:
+                    if (parent.getFirstChild() == n) {
+                      isSet = true;
+                      type = getValueType(n.getNext());
+                    }
+                    break;
+                  case Token.GETPROP:
+                    return;
+                  case Token.FUNCTION:
+                    Node gramps = parent.getParent();
+                    if (gramps == null ||
+                        NodeUtil.isFunctionExpression(parent)) return;
+                    isSet = true;
+                    type = Name.Type.FUNCTION;
+                    break;
+                }
+              }
+              name = n.getString();
+              break;
+            case Token.GETPROP:
+              // This may be a namespaced name get or set.
+              if (parent != null) {
+                switch (parent.getType()) {
+                  case Token.ASSIGN:
+                    if (parent.getFirstChild() == n) {
+                      isSet = true;
+                      type = getValueType(n.getNext());
+                      isPropAssign = true;
+                    }
+                    break;
+                  case Token.GETPROP:
+                    return;
+                }
+              }
+              name = n.getQualifiedName();
+              if (name == null) return;
+              break;
+            default:
+              return;
+          }
+    
+          // We are only interested in global names.
+          Scope scope = t.getScope();
+          if (!isGlobalNameReference(name, scope)) {
+            return;
+          }
+    
+          if (isSet) {
+            if (isGlobalScope(scope)) {
+              handleSetFromGlobal(t, n, parent, name, isPropAssign, type);
+            } else {
+              handleSetFromLocal(t, n, parent, name);
+            }
+          } else {
+            handleGet(t, n, parent, name);
+          }
+        }
+
+    * Updates our respresentation of the global namespace to reflect an
+         * assignment to a global name in a local scope.
+         *
+         * @param t The traversal
+         * @param n The node currently being visited
+         * @param parent {@code n}'s parent
+         * @param name The global name (e.g. "a" or "a.b.c.d")
+    void handleSetFromLocal(NodeTraversal t, Node n, Node parent,
+                                String name) {
+          if (maybeHandlePrototypePrefix(t, n, parent, name)) return;
+    
+          Name node = getOrCreateName(name);
+          Ref set = new Ref(t, n, Ref.Type.SET_FROM_LOCAL);
+          node.addRef(set);
+    
+          if (isNestedAssign(parent)) {
+            // This assignment is both a set and a get that creates an alias.
+            Ref get = new Ref(t, n, Ref.Type.ALIASING_GET);
+            node.addRef(get);
+            Ref.markTwins(set, get);
+          }
+        }
+
+    * Updates our respresentation of the global namespace to reflect a read
+         * of a global name.
+         *
+         * @param t The traversal
+         * @param n The node currently being visited
+         * @param parent {@code n}'s parent
+         * @param name The global name (e.g. "a" or "a.b.c.d")
+    void handleGet(NodeTraversal t, Node n, Node parent, String name) {
+          if (maybeHandlePrototypePrefix(t, n, parent, name)) return;
+    
+          Ref.Type type = Ref.Type.DIRECT_GET;
+          if (parent != null) {
+            switch (parent.getType()) {
+              case Token.IF:
+              case Token.TYPEOF:
+              case Token.VOID:
+              case Token.NOT:
+              case Token.BITNOT:
+              case Token.POS:
+              case Token.NEG:
+                break;
+              case Token.CALL:
+                type = n == parent.getFirstChild()
+                       ? Ref.Type.CALL_GET
+                       : Ref.Type.ALIASING_GET;
+                break;
+              case Token.NEW:
+                type = n == parent.getFirstChild()
+                       ? Ref.Type.DIRECT_GET
+                       : Ref.Type.ALIASING_GET;
+                break;
+              case Token.OR:
+              case Token.AND:
+                // This node is x or y in (x||y) or (x&&y). We only know that an
+                // alias is not getting created for this name if the result is used
+                // in a boolean context or assigned to the same name
+                // (e.g. var a = a || {}).
+                type = determineGetTypeForHookOrBooleanExpr(t, parent, name);
+                break;
+              case Token.HOOK:
+                if (n != parent.getFirstChild()) {
+                  // This node is y or z in (x?y:z). We only know that an alias is
+                  // not getting created for this name if the result is assigned to
+                  // the same name (e.g. var a = a ? a : {}).
+                  type = determineGetTypeForHookOrBooleanExpr(t, parent, name);
+                }
+                break;
+              default:
+                type = Ref.Type.ALIASING_GET;
+                break;
+            }
+          }
+    
+          handleGet(t, n, parent, name, type);
+        }
+
+    void addRef(Ref ref) {
+          switch (ref.type) {
+            case SET_FROM_GLOBAL:
+              if (declaration == null) {
+                declaration = ref;
+                docInfo = getDocInfoForDeclaration(ref);
+              } else {
+                addRefInternal(ref);
+              }
+              globalSets++;
+              break;
+            case SET_FROM_LOCAL:
+              addRefInternal(ref);
+              localSets++;
+              break;
+            case PROTOTYPE_GET:
+            case DIRECT_GET:
+              addRefInternal(ref);
+              totalGets++;
+              break;
+            case ALIASING_GET:
+              addRefInternal(ref);
+              aliasingGets++;
+              totalGets++;
+              break;
+            case CALL_GET:
+              addRefInternal(ref);
+              callGets++;
+              totalGets++;
+              break;
+            default:
+              throw new IllegalStateException();
+          }
+        }
+
+    boolean canCollapse() {
+          return !inExterns && (isClassOrEnum ||
+              (parent == null || parent.canCollapseUnannotatedChildNames()) &&
+              (globalSets > 0 || localSets > 0));
+        }
+
+    boolean canCollapseUnannotatedChildNames() {
+          if (type == Type.OTHER || globalSets != 1 || localSets != 0) {
+            return false;
+          }
+    
+          // Don't try to collapse if the one global set is a twin reference.
+          // We could theoretically handle this case in CollapseProperties, but
+          // it's probably not worth the effort.
+          Preconditions.checkNotNull(declaration);
+          if (declaration.getTwin() != null) {
+            return false;
+          }
+    
+          if (isClassOrEnum) {
+            return true;
+          }
+    
+          // If this is a key of an aliased object literal, then it will be aliased
+          // later. So we won't be able to collapse its properties.
+          if (parent != null && parent.shouldKeepKeys()) {
+            return false;
+          }
+    
+          // If this is aliased, then its properties can't be collapsed either.
+          if (type != Type.FUNCTION && aliasingGets > 0) {
+            return false;
+          }
+    
+          return (parent == null || parent.canCollapseUnannotatedChildNames());
+        }
+
+    boolean needsToBeStubbed() {
+          return globalSets == 0 && localSets > 0;
+        }
+
+}
+
+
+
+Patch for class javascript.jscomp.GlobalNamespace.java: 
+diff --git a/src/com/google/javascript/jscomp/CollapseProperties.java b/src/com/google/javascript/jscomp/CollapseProperties.java
+index ddccf0d..16d533d 100644
+--- a/src/com/google/javascript/jscomp/CollapseProperties.java
++++ b/src/com/google/javascript/jscomp/CollapseProperties.java
+@@ -481,9 +481,6 @@ class CollapseProperties implements CompilerPass {
+     Node greatGramps = gramps.getParent();
+     Node greatGreatGramps = greatGramps.getParent();
+ 
+-    if (rvalue != null && rvalue.getType() == Token.FUNCTION) {
+-      checkForHosedThisReferences(rvalue, refName.docInfo, refName);
+-    }
+ 
+     // Create the new alias node.
+     Node nameNode = NodeUtil.newName(
+
+
+
+
+Class 2: javascript.jscomp.CollapseProperties.java
+
+public class CollapseProperties {
+
+    * For each qualified name N in the global scope, we check if:
+       * (a) No ancestor of N is ever aliased or assigned an unknown value type.
+       *     (If N = "a.b.c", "a" and "a.b" are never aliased).
+       * (b) N has exactly one write, and it lives in the global scope.
+       * (c) N is aliased in a local scope.
+       *
+       * If (a) is true, then GlobalNamespace must know all the writes to N.
+       * If (a) and (b) are true, then N cannot change during the execution of
+       *    a local scope.
+       * If (a) and (b) and (c) are true, then the alias can be inlined if the
+       *    alias obeys the usual rules for how we decide whether a variable is
+       *    inlineable.
+       * @see InlineVariables
+    private void inlineAliases(GlobalNamespace namespace) {
+        // Invariant: All the names in the worklist meet condition (a).
+        Deque<Name> workList = new ArrayDeque<Name>(namespace.getNameForest());
+        while (!workList.isEmpty()) {
+          Name name = workList.pop();
+    
+          if (name.globalSets == 1 && name.localSets == 0 &&
+              name.aliasingGets > 0) {
+            // {@code name} meets condition (b). Find all of its local aliases
+            // and try to inline them.
+            List<Ref> refs = Lists.newArrayList(name.refs);
+            for (Ref ref : refs) {
+              if (ref.type == Type.ALIASING_GET && ref.scope.isLocal()) {
+                // {@code name} meets condition (c). Try to inline it.
+                if (inlineAliasIfPossible(ref, namespace)) {
+                  name.removeRef(ref);
+                }
+              }
+            }
+          }
+    
+          // Check if {@code name} has any aliases left after the
+          // local-alias-inlining above.
+          if ((name.type == Name.Type.OBJECTLIT ||
+               name.type == Name.Type.FUNCTION) &&
+              name.aliasingGets == 0 && name.props != null) {
+            // All of {@code name}'s children meet condition (a), so they can be
+            // added to the worklist.
+            workList.addAll(name.props);
+          }
+        }
+      }
+
+    * Flattens all references to collapsible properties of a global name except
+       * their initial definitions. Recurses on subnames.
+       *
+       * @param n An object representing a global name
+       * @param alias The flattened name for {@code n}
+    private void flattenReferencesToCollapsibleDescendantNames(
+          Name n, String alias) {
+        if (n.props == null) return;
+    
+        for (Name p : n.props) {
+          String propAlias = appendPropForAlias(alias, p.name);
+    
+          if (p.canCollapse()) {
+            flattenReferencesTo(p, propAlias);
+          }
+    
+          flattenReferencesToCollapsibleDescendantNames(p, propAlias);
+        }
+      }
+
+    * Flattens all references to a collapsible property of a global name except
+       * its initial definition.
+       *
+       * @param n A global property name (e.g. "a.b" or "a.b.c.d")
+       * @param alias The flattened name (e.g. "a$b" or "a$b$c$d")
+    private void flattenReferencesTo(Name n, String alias) {
+        if (n.refs != null) {
+          String originalName = n.fullName();
+          for (Ref r : n.refs) {
+            Node rParent = r.node.getParent();
+    
+            // There are two cases when we shouldn't flatten a reference:
+            // 1) Object literal keys, because duplicate keys show up as refs.
+            // 2) References inside a complex assign. (a = x.y = 0). These are
+            //    called TWIN references, because they show up twice in the
+            //    reference list. Only collapse the set, not the alias.
+            if (!NodeUtil.isObjectLitKey(r.node, rParent) &&
+                (r.getTwin() == null || r.isSet())) {
+              flattenNameRef(alias, r.node, rParent, originalName);
+            }
+          }
+        }
+    
+        // Flatten all occurrences of a name as a prefix of its subnames. For
+        // example, if {@code n} corresponds to the name "a.b", then "a.b" will be
+        // replaced with "a$b" in all occurrences of "a.b.c", "a.b.c.d", etc.
+        if (n.props != null) {
+          for (Name p : n.props) {
+            flattenPrefixes(alias, p, 1);
+          }
+        }
+      }
+
+    * Replaces a GETPROP a.b.c with a NAME a$b$c.
+       *
+       * @param alias A flattened prefix name (e.g. "a$b")
+       * @param n The GETPROP node corresponding to the original name (e.g. "a.b")
+       * @param parent {@code n}'s parent
+       * @param originalName String version of the property name.
+    private void flattenNameRef(String alias, Node n, Node parent,
+          String originalName) {
+        // BEFORE:
+        //   getprop
+        //     getprop
+        //       name a
+        //       string b
+        //     string c
+        // AFTER:
+        //   name a$b$c
+        Node ref = NodeUtil.newName(
+            compiler.getCodingConvention(), alias, n, originalName);
+        NodeUtil.copyNameAnnotations(n.getLastChild(), ref);
+        parent.replaceChild(n, ref);
+        compiler.reportCodeChange();
+      }
+
+    * Collapses definitions of the collapsible properties of a global name.
+       * Recurses on subnames that also represent JavaScript objects with
+       * collapsible properties.
+       *
+       * @param n A node representing a global name
+       * @param alias The flattened name for {@code n}
+    private void collapseDeclarationOfNameAndDescendants(Name n, String alias) {
+        boolean canCollapseChildNames = n.canCollapseUnannotatedChildNames();
+    
+        // Handle this name first so that nested object literals get unrolled.
+        if (n.canCollapse() && canCollapseChildNames) {
+          updateObjLitOrFunctionDeclaration(n, alias);
+        }
+    
+        if (n.props != null) {
+          for (Name p : n.props) {
+            // Recurse first so that saved node ancestries are intact when needed.
+            collapseDeclarationOfNameAndDescendants(
+                p, appendPropForAlias(alias, p.name));
+    
+            if (!p.inExterns && canCollapseChildNames && p.declaration != null &&
+                p.declaration.node != null &&
+                p.declaration.node.getParent() != null &&
+                p.declaration.node.getParent().getType() == Token.ASSIGN) {
+              updateSimpleDeclaration(
+                  appendPropForAlias(alias, p.name), p, p.declaration);
+            }
+          }
+        }
+      }
+
+    * Updates the initial assignment to a collapsible property at global scope
+       * by changing it to a variable declaration (e.g. a.b = 1 -> var a$b = 1).
+       * The property's value may either be a primitive or an object literal or
+       * function whose properties aren't collapsible.
+       *
+       * @param alias The flattened property name (e.g. "a$b")
+       * @param refName The name for the reference being updated.
+       * @param ref An object containing information about the assignment getting
+       *     updated
+    private void updateSimpleDeclaration(String alias, Name refName, Ref ref) {
+        Node rvalue = ref.node.getNext();
+        Node parent = ref.node.getParent();
+        Node gramps = parent.getParent();
+        Node greatGramps = gramps.getParent();
+        Node greatGreatGramps = greatGramps.getParent();
+    
+    
+        // Create the new alias node.
+        Node nameNode = NodeUtil.newName(
+            compiler.getCodingConvention(), alias, gramps.getFirstChild(),
+            refName.fullName());
+        NodeUtil.copyNameAnnotations(ref.node.getLastChild(), nameNode);
+    
+        if (gramps.getType() == Token.EXPR_RESULT) {
+          // BEFORE: a.b.c = ...;
+          //   exprstmt
+          //     assign
+          //       getprop
+          //         getprop
+          //           name a
+          //           string b
+          //         string c
+          //       NODE
+          // AFTER: var a$b$c = ...;
+          //   var
+          //     name a$b$c
+          //       NODE
+    
+          // Remove the rvalue (NODE).
+          parent.removeChild(rvalue);
+          nameNode.addChildToFront(rvalue);
+    
+          Node varNode = new Node(Token.VAR, nameNode);
+          greatGramps.replaceChild(gramps, varNode);
+        } else {
+          // This must be a complex assignment.
+          Preconditions.checkNotNull(ref.getTwin());
+    
+          // BEFORE:
+          // ... (x.y = 3);
+          //
+          // AFTER:
+          // var x$y;
+          // ... (x$y = 3);
+    
+          Node current = gramps;
+          Node currentParent = gramps.getParent();
+          for (; currentParent.getType() != Token.SCRIPT &&
+                 currentParent.getType() != Token.BLOCK;
+               current = currentParent,
+               currentParent = currentParent.getParent()) {}
+    
+          // Create a stub variable declaration right
+          // before the current statement.
+          Node stubVar = new Node(Token.VAR, nameNode.cloneTree())
+              .copyInformationFrom(nameNode);
+          currentParent.addChildBefore(stubVar, current);
+    
+          parent.replaceChild(ref.node, nameNode);
+        }
+    
+        compiler.reportCodeChange();
+      }
+
+    * Updates the first initialization (a.k.a "declaration") of a global name.
+       * This involves flattening the global name (if it's not just a global
+       * variable name already), collapsing object literal keys into global
+       * variables, declaring stub global variables for properties added later
+       * in a local scope, and eliminating the global name entirely (if possible).
+       *
+       * @param n An object representing a global name (e.g. "a", "a.b.c")
+       * @param alias The flattened name for {@code n} (e.g. "a", "a$b$c")
+    private void updateObjLitOrFunctionDeclaration(Name n, String alias) {
+        switch (n.declaration.node.getParent().getType()) {
+          case Token.ASSIGN:
+            updateObjLitOrFunctionDeclarationAtAssignNode(n, alias);
+            break;
+          case Token.VAR:
+            updateObjLitOrFunctionDeclarationAtVarNode(n);
+            break;
+          case Token.FUNCTION:
+            updateFunctionDeclarationAtFunctionNode(n);
+            break;
+        }
+      }
+
+    * Adds global variable "stubs" for any properties of a global name that are
+       * only set in a local scope or read but never set.
+       *
+       * @param n An object representing a global name (e.g. "a", "a.b.c")
+       * @param alias The flattened name of the object whose properties we are
+       *     adding stubs for (e.g. "a$b$c")
+       * @param parent The node to which new global variables should be added
+       *     as children
+       * @param addAfter The child of after which new
+       *     variables should be added (may be null)
+       * @return The number of variables added
+    private int addStubsForUndeclaredProperties(
+          Name n, String alias, Node parent, Node addAfter) {
+        Preconditions.checkArgument(NodeUtil.isStatementBlock(parent));
+        Preconditions.checkNotNull(addAfter);
+        int numStubs = 0;
+        if (n.props != null) {
+          for (Name p : n.props) {
+            if (p.needsToBeStubbed()) {
+              String propAlias = appendPropForAlias(alias, p.name);
+              Node nameNode = Node.newString(Token.NAME, propAlias);
+              Node newVar = new Node(Token.VAR, nameNode)
+                  .copyInformationFromForTree(addAfter);
+              parent.addChildAfter(newVar, addAfter);
+              addAfter = newVar;
+              numStubs++;
+              compiler.reportCodeChange();
+    
+              // Determine if this is a constant var by checking the first
+              // reference to it. Don't check the declaration, as it might be null.
+              if (p.refs.get(0).node.getLastChild().getBooleanProp(
+                    Node.IS_CONSTANT_NAME)) {
+                nameNode.putBooleanProp(Node.IS_CONSTANT_NAME, true);
+              }
+            }
+          }
+        }
+        return numStubs;
+      }
+
+}
+
+
+
+Patch for class javascript.jscomp.CollapseProperties.java: 
+diff --git a/src/com/google/javascript/jscomp/GlobalNamespace.java b/src/com/google/javascript/jscomp/GlobalNamespace.java
+index 8268339..311e343 100644
+--- a/src/com/google/javascript/jscomp/GlobalNamespace.java
++++ b/src/com/google/javascript/jscomp/GlobalNamespace.java
+@@ -917,7 +917,7 @@ class GlobalNamespace {
+       }
+ 
+       // If this is aliased, then its properties can't be collapsed either.
+-      if (aliasingGets > 0) {
++      if (type != Type.FUNCTION && aliasingGets > 0) {
+         return false;
+       }
+ 
+
+
+
+
+
+
+
+Now, let's start:

@@ -1,0 +1,14 @@
+[
+    [
+        "/home/##/ttr/temp/Closure_19/Closure_19_buggy/test/com/google/javascript/jscomp/TypeInferenceTest.java",
+        "TypeInferenceTest.inFunction",
+        "126",
+        "\n  private void inFunction(String js) {\n    // Parse the body of the function.\n    String thisBlock = assumedThisType == null\n        ? \"\"\n        : \"/** @this {\" + assumedThisType + \"} */\";\n    Node root = compiler.parseTestCode(\n        \"(\" + thisBlock + \" function() {\" + js + \"});\");\n    assertEquals(\"parsing error: \" +\n        Joiner.on(\", \").join(compiler.getErrors()),\n        0, compiler.getErrorCount());\n\n    Node n = root.getFirstChild().getFirstChild();\n    // Create the scope with the assumptions.\n    TypedScopeCreator scopeCreator = new TypedScopeCreator(compiler);\n    Scope assumedScope = scopeCreator.createScope(\n        n, scopeCreator.createScope(root, null));\n    for (Map.Entry<String,JSType> entry : assumptions.entrySet()) {\n      assumedScope.declare(entry.getKey(), null, entry.getValue(), null, false);\n    }\n    // Create the control graph.\n    ControlFlowAnalysis cfa = new ControlFlowAnalysis(compiler, false, false);\n    cfa.process(null, n);\n    ControlFlowGraph<Node> cfg = cfa.getCfg();\n    // Create a simple reverse abstract interpreter.\n    ReverseAbstractInterpreter rai = compiler.getReverseAbstractInterpreter();\n    // Do the type inference by data-flow analysis.\n    TypeInference dfa = new TypeInference(compiler, cfg, rai, assumedScope,\n        ASSERTION_FUNCTION_MAP);\n    dfa.analyze();\n    // Get the scope of the implicit return.\n    BranchedFlowState<FlowScope> rtnState =\n        cfg.getImplicitReturn().getAnnotation();\n    returnScope = rtnState.getIn();\n  }\n"
+    ],
+    [
+        "/home/##/ttr/temp/Closure_19/Closure_19_buggy/test/com/google/javascript/jscomp/TypeInferenceTest.java",
+        "TypeInferenceTest.testNoThisInference",
+        "1003",
+        "\n  public void testNoThisInference() {\n    JSType thisType = createNullableType(OBJECT_TYPE);\n    assumingThisType(thisType);\n    inFunction(\"var out = 3; if (goog.isNull(this)) out = this;\");\n    verify(\"out\", createUnionType(OBJECT_TYPE, NUMBER_TYPE));\n  }\n"
+    ]
+]

@@ -1,0 +1,49 @@
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case**: 
+  The failing test case, `testEscapedQuote_LANG_477`, is designed to verify the behavior of `ExtendedMessageFormat` when parsing a pattern that includes escaped single quotes and using a custom format registry. It aims to ensure that the method does not lead to an `OutOfMemoryError`.
+
+- **Expected vs. Actual Behavior**: 
+  The expected behavior is that the test executes without triggering an `OutOfMemoryError`, successfully parsing the input pattern. However, during execution, an `OutOfMemoryError` occurs due to excessive memory consumption when attempting to append a quoted string. 
+  This is indicated by the following failure details from the stack trace:
+  ```
+  java.lang.OutOfMemoryError: Java heap space
+  ...
+  at org.apache.commons.lang.text.ExtendedMessageFormat.appendQuotedString(ExtendedMessageFormat.java:422)
+  ```
+  Within the test function code:
+  ```java
+  ExtendedMessageFormat emf = new ExtendedMessageFormat(pattern, registry);
+  ```
+  This suggests that the method `appendQuotedString` caused a recursive or otherwise excessive memory allocation.
+
+- **Key Observations**: 
+  - The stack trace indicates that `appendQuotedString` had a significant role in the failure, as it was the last method called before the heap space error.
+  - The presence of a `next(pos)` method call inside the `appendQuotedString` when conditions were met suggested that the state manipulation potentially led to uncontrolled recursion or loop iteration, consuming more memory.
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries**: 
+  The class `ExtendedMessageFormat` located in the path `commons.lang.text` is responsible for creating and managing the formatted strings. The observed test case points directly to this class, particularly its methods related to handling quoted strings in patterns. 
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods**: 
+  The problematic method is `appendQuotedString`, specifically within the class `ExtendedMessageFormat`:
+  - This method is designed to parse quoted strings while taking care of escaped quotes and managing the parsing index.
+  - The lines of code around where the bug originated involve checking for quotes and appending them to either a new `StringBuffer` or an existing one.
+  - It appears that the condition `if (escapingOn && c[start] == QUOTE)` attempts to handle escaped quotes but erroneously does not advance the position correctly under certain conditions, leading the method to reprocess the same index repeatedly.
+
+- **Review of Bug Patch**: 
+  The patch for the class modifies the `appendQuotedString` method:
+  ```java
+  if (escapingOn && c[start] == QUOTE) {
+      next(pos);  // This line has been removed
+      return appendTo == null ? null : appendTo.append(QUOTE);
+  }
+  ```
+  The removal of `next(pos)` in this case prevents the method from erroneously consuming additional memory by advancing the position in a controlled manner. This corrected logic ensures that when an escaped quote is detected, it does not inadvertently fall into repeated appending which leads to a memory overflow.
+
+### 4. Summary of the Bug 
+
+The bug, identified as `LANG-477`, manifests in the `appendQuotedString` method of the `ExtendedMessageFormat` class, leading to an `OutOfMemoryError` when patterns containing escaped quotes are processed. The root cause was incorrect state management in the `appendQuotedString` method when handling quote characters, particularly when managing how indices are advanced during parsing. The bug patch resolves this by modifying the flow of control in the method to prevent memory overflow scenarios, allowing `ExtendedMessageFormat` to handle complex patterns with escaped quotes correctly without leading to excessive memory use.

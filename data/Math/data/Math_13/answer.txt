@@ -1,0 +1,39 @@
+### Bug Report
+
+#### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**
+  The `testLargeSample` is designed to evaluate the `PolynomialFitter`'s ability to fit a polynomial curve onto a large sample of observed data. This test aims to ensure that the implementation can handle a significant number of data points without running into performance issues or memory constraints.
+
+- **Expected vs. Actual Behavior:**
+  The expected behavior of the test case is that the `PolynomialFitter` should successfully fit a polynomial to the provided set of 40,000 points without any memory overflow errors. However, the actual outcome was a `java.lang.OutOfMemoryError: Java heap space`, indicating that the memory allocated to the Java Virtual Machine (JVM) was insufficient to handle the creation of internal data structures necessary for the optimization process. 
+
+  **Key Aspects from Failure Reason and Stack Trace:**
+  - The stack trace shows that the error occurred during the execution of methods related to the `EigenDecomposition` while setting up the optimizer.
+  - Specifically, at `AbstractLeastSquaresOptimizer.squareRoot()`, the optimization process attempts to compute the square root of a possibly large weight matrix.
+  
+- **Key Observations:**
+  - The failure is traced back to the `EigenDecomposition` of a huge diagonal matrix that exceeds the memory limits when handling weights (`Weights` class), causing the `OutOfMemoryError`.
+  - The bug arises when the number of data points (in this case, 41,200) leads to the generation of a full nxn matrix, where n is the number of data points.
+
+#### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**
+  The failing functionality primarily involves the following classes:
+  
+  - **`AbstractLeastSquaresOptimizer`**: This class is responsible for implementing the least squares optimization logic and has an existing bug in how it handles large matrices in the `squareRoot` method.
+  - **`DiagonalMatrix`**: This is the class whose instance is being created when the large matrix is passed to the `squareRoot` method, leading to the `OutOfMemoryError`.
+
+These classes are related because the `AbstractLeastSquaresOptimizer` expects the weights as input for optimization and attempts to compute their square root in the context of polynomial curve fitting.
+
+#### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+  The bug is linked to the `squareRoot` method within `AbstractLeastSquaresOptimizer`. This method computes the square root of a provided weight matrix, but it does not handle large input matrices efficiently. Specifically, the part where it checks if `m` is an instance of `DiagonalMatrix` is commented out in the patch, which prevents unnecessary memory-intensive operations when `m` is a diagonal matrix.
+
+- **Review of Bug Patch:**
+  The patch optimizes the `squareRoot` function by removing the creation of a new `DiagonalMatrix` for the square root computation, which previously led to high memory consumption. Instead of creating a new matrix and filling it, the patch likely computes the square root of the entries directly when the matrix is diagonal. This allows for the handling of large data sets without excessive memory usage, thus avoiding the `OutOfMemoryError`.
+
+#### 4. Summary of the Bug
+
+The bug in Apache Commons Math was identified as an `OutOfMemoryError` occurring in the `squareRoot` method of `AbstractLeastSquaresOptimizer` during the execution of the `testLargeSample` test case. The issue arises because large matrices are created in memory when fitting polynomials to numerous data points. The patch addresses this by optimizing the method to avoid unnecessary matrix instantiation and handling, effectively resolving the memory overflow challenges during large optimizations. This patch contributes significantly to the improved stability of the `PolynomialFitter` when handling substantial datasets.

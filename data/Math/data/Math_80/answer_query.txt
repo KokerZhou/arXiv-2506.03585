@@ -1,0 +1,990 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Apache Commons Math: Functional Review
+
+Apache Commons Math is a powerful Java library designed to provide a broad range of mathematical tools, making it ideal for scientific computing, engineering applications, and financial modeling. The library covers various mathematical domains, offering efficient implementations of commonly used algorithms.
+Key Functionalities
+
+    Linear Algebra & Matrix Computations
+        Supports matrix operations such as addition, multiplication, inversion, and decomposition.
+        Provides efficient eigenvalue and singular value decomposition (SVD) algorithms.
+        Handles vector and matrix transformations for numerical computing applications.
+
+    Complex Number Operations
+        Offers built-in support for complex arithmetic, including addition, subtraction, multiplication, and division.
+        Supports trigonometric and exponential functions in the complex plane.
+
+    Statistics & Probability Distributions
+        Implements descriptive statistics like mean, variance, skewness, and kurtosis.
+        Includes regression models (linear and multiple regression).
+        Provides a wide range of probability distributions (normal, binomial, Poisson, etc.) for statistical modeling.
+
+    Optimization & Root-Finding
+        Contains solvers for nonlinear optimization problems.
+        Includes root-finding algorithms such as Newton-Raphson and Brent’s method.
+        Provides support for constrained and unconstrained optimization.
+
+    Random Number Generation
+        Offers multiple random number generators (RNGs) for simulations.
+        Supports various sampling techniques and statistical tests.
+
+    Fractional Arithmetic & Precision Handling
+        Allows operations on fractions to maintain higher precision than floating-point arithmetic.
+        Supports exact arithmetic for rational numbers.
+
+    Numerical Analysis & Calculus
+        Implements numerical differentiation and integration methods.
+        Provides interpolation techniques, including polynomial and spline interpolation.
+
+    Differential Equations Solvers
+        Supports solving ordinary differential equations (ODEs).
+        Implements adaptive step-size methods for stability.
+
+    Robust Exception Handling & Localization
+        Offers well-defined exception classes for handling numerical errors.
+        Provides support for localized error messages.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <DefaultRealMatrixPreservingVisitor>, summary : Provides a skeletal implementation of `RealMatrixPreservingVisitor`, allowing users to create custom visitors by overriding only selected methods with default no-op implementations.
+ Class 2 : <EigenDecompositionImpl>, summary : Computes eigenvalues and eigenvectors of a symmetric matrix using the implicit QL algorithm, transforming it to tridiagonal form and offering methods for decomposition, linear equations, determinants, and singularity checks.
+ Class 3 : <Array2DRowRealMatrix>, summary : Represents a 2D matrix of doubles, supporting serialization and including a default constructor and math exception handling.
+ Class 4 : <RealVectorFormat>, summary : Formats and parses vectors with customizable string representations, including prefix, suffix, and separator, while handling whitespace and number formatting.
+ Class 5 : <CompositeFormat>, summary : Utility for formatting composite objects using static methods to create default number formats.
+ Class 6 : <ArrayRealVector>, summary : Represents a double array vector with operations for addition, subtraction, dot product, outer product, element access, norms, function mapping, appending, and subvector extraction.
+ Class 7 : <AbstractRealMatrix>, summary : Provides foundational methods for real matrix operations, enabling flexible element access and handling mathematical exceptions, while relying on subclasses for optimization.
+ Class 8 : <MatrixUtils>, summary : Provides static methods for robust matrix operations, handling exceptions for null arguments and dimension mismatches.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testMathpbx02
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError: expected:<16828.208208485466> but was:<20654.74511575945>
+
+--- Stack Trace ---
+--- org.apache.commons.math.linear.EigenDecompositionImplTest::testMathpbx02
+junit.framework.AssertionFailedError: expected:<16828.208208485466> but was:<20654.74511575945>
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.Assert.failNotEquals(Assert.java:329)
+	at junit.framework.Assert.assertEquals(Assert.java:120)
+	at junit.framework.Assert.assertEquals(Assert.java:129)
+	at junit.framework.TestCase.assertEquals(TestCase.java:288)
+	at org.apache.commons.math.linear.EigenDecompositionImplTest.testMathpbx02(EigenDecompositionImplTest.java:181)
+
+--- Test Function Code ---
+public void testMathpbx02() {
+
+        double[] mainTridiagonal = {
+        	  7484.860960227216, 18405.28129035345, 13855.225609560746,
+        	 10016.708722343366, 559.8117399576674, 6750.190788301587, 
+        	    71.21428769782159
+        };
+        double[] secondaryTridiagonal = {
+        	 -4175.088570476366,1975.7955858241994,5193.178422374075, 
+        	  1995.286659169179,75.34535882933804,-234.0808002076056
+        };
+
+        // the reference values have been computed using routine DSTEMR
+        // from the fortran library LAPACK version 3.2.1
+        double[] refEigenValues = {
+        		20654.744890306974412,16828.208208485466457,
+        		6893.155912634994820,6757.083016675340332,
+        		5887.799885688558788,64.309089923240379,
+        		57.992628792736340
+        };
+        RealVector[] refEigenVectors = {
+        		new ArrayRealVector(new double[] {-0.270356342026904, 0.852811091326997, 0.399639490702077, 0.198794657813990, 0.019739323307666, 0.000106983022327, -0.000001216636321}),
+        		new ArrayRealVector(new double[] {0.179995273578326,-0.402807848153042,0.701870993525734,0.555058211014888,0.068079148898236,0.000509139115227,-0.000007112235617}),
+        		new ArrayRealVector(new double[] {-0.399582721284727,-0.056629954519333,-0.514406488522827,0.711168164518580,0.225548081276367,0.125943999652923,-0.004321507456014}),
+        		new ArrayRealVector(new double[] {0.058515721572821,0.010200130057739,0.063516274916536,-0.090696087449378,-0.017148420432597,0.991318870265707,-0.034707338554096}),
+        		new ArrayRealVector(new double[] {0.855205995537564,0.327134656629775,-0.265382397060548,0.282690729026706,0.105736068025572,-0.009138126622039,0.000367751821196}),
+        		new ArrayRealVector(new double[] {-0.002913069901144,-0.005177515777101,0.041906334478672,-0.109315918416258,0.436192305456741,0.026307315639535,0.891797507436344}),
+        		new ArrayRealVector(new double[] {-0.005738311176435,-0.010207611670378,0.082662420517928,-0.215733886094368,0.861606487840411,-0.025478530652759,-0.451080697503958})
+        };
+
+        // the following line triggers the exception
+        EigenDecomposition decomposition =
+            new EigenDecompositionImpl(mainTridiagonal, secondaryTridiagonal, MathUtils.SAFE_MIN);
+
+        double[] eigenValues = decomposition.getRealEigenvalues();
+        for (int i = 0; i < refEigenValues.length; ++i) {
+            assertEquals(refEigenValues[i], eigenValues[i], 1.0e-3);
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[MATH-318] wrong result in eigen decomposition - ASF JIRA
+Description:
+Some results computed by EigenDecompositionImpl are wrong. The following case computed by Fortran Lapack fails with version 2.0
+    
+public
+ void testMathpbx02() {
+        
+double
+[] mainTridiagonal = {
+        	  7484.860960227216, 18405.28129035345, 13855.225609560746,
+        	 10016.708722343366, 559.8117399576674, 6750.190788301587, 
+        	    71.21428769782159
+        };
+        
+double
+[] secondaryTridiagonal = {
+        	 -4175.088570476366,1975.7955858241994,5193.178422374075, 
+        	  1995.286659169179,75.34535882933804,-234.0808002076056
+        };
+        
+// the reference values have been computed using routine DSTEMR
+        
+// from the fortran library LAPACK version 3.2.1
+        
+double
+[] refEigenValues = {
+        		20654.744890306974412,16828.208208485466457,
+        		6893.155912634994820,6757.083016675340332,
+        		5887.799885688558788,64.309089923240379,
+        		57.992628792736340
+        };
+        RealVector[] refEigenVectors = {
+        		
+new
+ ArrayRealVector(
+new
+ 
+double
+[] {-0.270356342026904, 0.852811091326997, 0.399639490702077, 0.198794657813990, 0.019739323307666, 0.000106983022327, -0.000001216636321}),
+        		
+new
+ ArrayRealVector(
+new
+ 
+double
+[] {0.179995273578326,-0.402807848153042,0.701870993525734,0.555058211014888,0.068079148898236,0.000509139115227,-0.000007112235617}),
+        		
+new
+ ArrayRealVector(
+new
+ 
+double
+[] {-0.399582721284727,-0.056629954519333,-0.514406488522827,0.711168164518580,0.225548081276367,0.125943999652923,-0.004321507456014}),
+        		
+new
+ ArrayRealVector(
+new
+ 
+double
+[] {0.058515721572821,0.010200130057739,0.063516274916536,-0.090696087449378,-0.017148420432597,0.991318870265707,-0.034707338554096}),
+        		
+new
+ ArrayRealVector(
+new
+ 
+double
+[] {0.855205995537564,0.327134656629775,-0.265382397060548,0.282690729026706,0.105736068025572,-0.009138126622039,0.000367751821196}),
+        		
+new
+ ArrayRealVector(
+new
+ 
+double
+[] {-0.002913069901144,-0.005177515777101,0.041906334478672,-0.109315918416258,0.436192305456741,0.026307315639535,0.891797507436344}),
+        		
+new
+ ArrayRealVector(
+new
+ 
+double
+[] {-0.005738311176435,-0.010207611670378,0.082662420517928,-0.215733886094368,0.861606487840411,-0.025478530652759,-0.451080697503958})
+        };
+        
+// the following line triggers the exception
+        EigenDecomposition decomposition =
+            
+new
+ EigenDecompositionImpl(mainTridiagonal, secondaryTridiagonal, MathUtils.SAFE_MIN);
+        
+double
+[] eigenValues = decomposition.getRealEigenvalues();
+        
+for
+ (
+int
+ i = 0; i < refEigenValues.length; ++i) {
+            assertEquals(refEigenValues[i], eigenValues[i], 1.0e-3);
+            
+if
+ (refEigenVectors[i].dotProduct(decomposition.getEigenvector(i)) < 0) {
+                assertEquals(0, refEigenVectors[i].add(decomposition.getEigenvector(i)).getNorm(), 1.0e-5);
+            } 
+else
+ {
+                assertEquals(0, refEigenVectors[i].subtract(decomposition.getEigenvector(i)).getNorm(), 1.0e-5);
+            }
+        }
+    }
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.math.linear.EigenDecompositionImpl.java in method flipIfWarranted.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: commons.math.linear.EigenDecompositionImpl.java
+
+public class EigenDecompositionImpl {
+
+    {@inheritDoc}
+    public RealVector getEigenvector(final int i)
+            throws InvalidMatrixException, ArrayIndexOutOfBoundsException {
+            if (eigenvectors == null) {
+                findEigenVectors();
+            }
+            return eigenvectors[i].copy();
+        }
+
+    * Find realEigenvalues using dqd/dqds algorithms.
+         * <p>This implementation is based on Beresford N. Parlett
+         * and Osni A. Marques paper <a
+         * href="http://www.netlib.org/lapack/lawnspdf/lawn155.pdf">An
+         * Implementation of the dqds Algorithm (Positive Case)</a> and on the
+         * corresponding LAPACK routine DLASQ2.</p>
+         * @param n number of rows of the block
+         * @exception InvalidMatrixException if block cannot be diagonalized
+         * after 30 * n iterations
+    private void processGeneralBlock(final int n)
+            throws InvalidMatrixException {
+    
+            // check decomposed matrix data range
+            double sumOffDiag = 0;
+            for (int i = 0; i < n - 1; ++i) {
+                final int fourI = 4 * i;
+                final double ei = work[fourI + 2];
+                sumOffDiag += ei;
+            }
+    
+            if (sumOffDiag == 0) {
+                // matrix is already diagonal
+                return;
+            }
+    
+            // initial checks for splits (see Parlett & Marques section 3.3)
+            flipIfWarranted(n, 2);
+    
+            // two iterations with Li's test for initial splits
+            initialSplits(n);
+    
+            // initialize parameters used by goodStep
+            tType = 0;
+            dMin1 = 0;
+            dMin2 = 0;
+            dN    = 0;
+            dN1   = 0;
+            dN2   = 0;
+            tau   = 0;
+    
+            // process split segments
+            int i0 = 0;
+            int n0 = n;
+            while (n0 > 0) {
+    
+                // retrieve shift that was temporarily stored as a negative off-diagonal element
+                sigma    = (n0 == n) ? 0 : -work[4 * n0 - 2];
+                sigmaLow = 0;
+    
+                // find start of a new split segment to process
+                double offDiagMin = (i0 == n0) ? 0 : work[4 * n0 - 6];
+                double offDiagMax = 0;
+                double diagMax    = work[4 * n0 - 4];
+                double diagMin    = diagMax;
+                i0 = 0;
+                for (int i = 4 * (n0 - 2); i >= 0; i -= 4) {
+                    if (work[i + 2] <= 0) {
+                        i0 = 1 + i / 4;
+                        break;
+                    }
+                    if (diagMin >= 4 * offDiagMax) {
+                        diagMin    = Math.min(diagMin, work[i + 4]);
+                        offDiagMax = Math.max(offDiagMax, work[i + 2]);
+                    }
+                    diagMax    = Math.max(diagMax, work[i] + work[i + 2]);
+                    offDiagMin = Math.min(offDiagMin, work[i + 2]);
+                }
+                work[4 * n0 - 2] = offDiagMin;
+    
+                // lower bound of Gershgorin disk
+                dMin = -Math.max(0, diagMin - 2 * Math.sqrt(diagMin * offDiagMax));
+    
+                pingPong = 0;
+                int maxIter = 30 * (n0 - i0);
+                for (int k = 0; i0 < n0; ++k) {
+                    if (k >= maxIter) {
+                        throw new InvalidMatrixException(new MaxIterationsExceededException(maxIter));
+                    }
+    
+                    // perform one step
+                    n0 = goodStep(i0, n0);
+                    pingPong = 1 - pingPong;
+    
+                    // check for new splits after "ping" steps
+                    // when the last elements of qd array are very small
+                    if ((pingPong == 0) && (n0 - i0 > 3) &&
+                        (work[4 * n0 - 1] <= TOLERANCE_2 * diagMax) &&
+                        (work[4 * n0 - 2] <= TOLERANCE_2 * sigma)) {
+                        int split  = i0 - 1;
+                        diagMax    = work[4 * i0];
+                        offDiagMin = work[4 * i0 + 2];
+                        double previousEMin = work[4 * i0 + 3];
+                        for (int i = 4 * i0; i < 4 * n0 - 16; i += 4) {
+                            if ((work[i + 3] <= TOLERANCE_2 * work[i]) ||
+                                (work[i + 2] <= TOLERANCE_2 * sigma)) {
+                                // insert a split
+                                work[i + 2]  = -sigma;
+                                split        = i / 4;
+                                diagMax      = 0;
+                                offDiagMin   = work[i + 6];
+                                previousEMin = work[i + 7];
+                            } else {
+                                diagMax      = Math.max(diagMax, work[i + 4]);
+                                offDiagMin   = Math.min(offDiagMin, work[i + 2]);
+                                previousEMin = Math.min(previousEMin, work[i + 3]);
+                            }
+                        }
+                        work[4 * n0 - 2] = offDiagMin;
+                        work[4 * n0 - 1] = previousEMin;
+                        i0 = split + 1;
+                    }
+                }
+    
+            }
+    
+        }
+
+    * Perform two iterations with Li's tests for initial splits.
+         * @param n number of rows of the matrix to process
+    private void initialSplits(final int n) {
+    
+            pingPong = 0;
+            for (int k = 0; k < 2; ++k) {
+    
+                // apply Li's reverse test
+                double d = work[4 * (n - 1) + pingPong];
+                for (int i = 4 * (n - 2) + pingPong; i >= 0; i -= 4) {
+                    if (work[i + 2] <= TOLERANCE_2 * d) {
+                        work[i + 2] = -0.0;
+                        d = work[i];
+                    } else {
+                        d *= work[i] / (d + work[i + 2]);
+                    }
+                }
+    
+                // apply dqd plus Li's forward test.
+                d = work[pingPong];
+                for (int i = 2 + pingPong; i < 4 * n - 2; i += 4) {
+                    final int j = i - 2 * pingPong - 1;
+                    work[j] = d + work[i];
+                    if (work[i] <= TOLERANCE_2 * d) {
+                        work[i]     = -0.0;
+                        work[j]     = d;
+                        work[j + 2] = 0.0;
+                        d = work[i + 2];
+                    } else if ((MathUtils.SAFE_MIN * work[i + 2] < work[j]) &&
+                               (MathUtils.SAFE_MIN * work[j] < work[i + 2])) {
+                        final double tmp = work[i + 2] / work[j];
+                        work[j + 2] = work[i] * tmp;
+                        d *= tmp;
+                    } else {
+                        work[j + 2] = work[i + 2] * (work[i] / work[j]);
+                        d *= work[i + 2] / work[j];
+                   }
+                }
+                work[4 * n - 3 - pingPong] = d;
+    
+                // from ping to pong
+                pingPong = 1 - pingPong;
+    
+            }
+    
+        }
+
+    * Perform one "good" dqd/dqds step.
+         * <p>This implementation is based on Beresford N. Parlett
+         * and Osni A. Marques paper <a
+         * href="http://www.netlib.org/lapack/lawnspdf/lawn155.pdf">An
+         * Implementation of the dqds Algorithm (Positive Case)</a> and on the
+         * corresponding LAPACK routine DLAZQ3.</p>
+         * @param start start index
+         * @param end end index
+         * @return new end (maybe deflated)
+    private int goodStep(final int start, final int end) {
+    
+            g = 0.0;
+    
+            // step 1: accepting realEigenvalues
+            int deflatedEnd = end;
+            for (boolean deflating = true; deflating;) {
+    
+                if (start >= deflatedEnd) {
+                    // the array has been completely deflated
+                    return deflatedEnd;
+                }
+    
+                final int k = 4 * deflatedEnd + pingPong - 1;
+    
+                if ((start == deflatedEnd - 1) ||
+                    ((start != deflatedEnd - 2) &&
+                     ((work[k - 5] <= TOLERANCE_2 * (sigma + work[k - 3])) ||
+                      (work[k - 2 * pingPong - 4] <= TOLERANCE_2 * work[k - 7])))) {
+    
+                    // one eigenvalue found, deflate array
+                    work[4 * deflatedEnd - 4] = sigma + work[4 * deflatedEnd - 4 + pingPong];
+                    deflatedEnd -= 1;
+    
+                } else if ((start == deflatedEnd - 2) ||
+                    (work[k - 9] <= TOLERANCE_2 * sigma) ||
+                    (work[k - 2 * pingPong - 8] <= TOLERANCE_2 * work[k - 11])) {
+    
+                    // two realEigenvalues found, deflate array
+                    if (work[k - 3] > work[k - 7]) {
+                        final double tmp = work[k - 3];
+                        work[k - 3] = work[k - 7];
+                        work[k - 7] = tmp;
+                    }
+    
+                    if (work[k - 5] > TOLERANCE_2 * work[k - 3]) {
+                        double t = 0.5 * ((work[k - 7] - work[k - 3]) + work[k - 5]);
+                        double s = work[k - 3] * (work[k - 5] / t);
+                        if (s <= t) {
+                            s = work[k - 3] * work[k - 5] / (t * (1 + Math.sqrt(1 + s / t)));
+                        } else {
+                            s = work[k - 3] * work[k - 5] / (t + Math.sqrt(t * (t + s)));
+                        }
+                        t = work[k - 7] + (s + work[k - 5]);
+                        work[k - 3] *= work[k - 7] / t;
+                        work[k - 7]  = t;
+                    }
+                    work[4 * deflatedEnd - 8] = sigma + work[k - 7];
+                    work[4 * deflatedEnd - 4] = sigma + work[k - 3];
+                    deflatedEnd -= 2;
+                } else {
+    
+                    // no more realEigenvalues found, we need to iterate
+                    deflating = false;
+    
+                }
+    
+            }
+    
+            final int l = 4 * deflatedEnd + pingPong - 1;
+    
+            // step 2: flip array if needed
+            if ((dMin <= 0) || (deflatedEnd < end)) {
+                if (flipIfWarranted(deflatedEnd, 1)) {
+                    dMin2 = Math.min(dMin2, work[l - 1]);
+                    work[l - 1] =
+                        Math.min(work[l - 1],
+                                 Math.min(work[3 + pingPong], work[7 + pingPong]));
+                    work[l - 2 * pingPong] =
+                        Math.min(work[l - 2 * pingPong],
+                                 Math.min(work[6 + pingPong], work[6 + pingPong]));
+                    qMax  = Math.max(qMax, Math.max(work[3 + pingPong], work[7 + pingPong]));
+                    dMin  = -0.0;
+                }
+            }
+    
+            if ((dMin < 0) ||
+                (MathUtils.SAFE_MIN * qMax < Math.min(work[l - 1],
+                                                      Math.min(work[l - 9],
+                                                               dMin2 + work[l - 2 * pingPong])))) {
+                // step 3: choose a shift
+                computeShiftIncrement(start, deflatedEnd, end - deflatedEnd);
+    
+                // step 4a: dqds
+                for (boolean loop = true; loop;) {
+    
+                    // perform one dqds step with the chosen shift
+                    dqds(start, deflatedEnd);
+    
+                    // check result of the dqds step
+                    if ((dMin >= 0) && (dMin1 > 0)) {
+                        // the shift was good
+                        updateSigma(tau);
+                        return deflatedEnd;
+                    } else if ((dMin < 0.0) &&
+                               (dMin1 > 0.0) &&
+                               (work[4 * deflatedEnd - 5 - pingPong] < TOLERANCE * (sigma + dN1)) &&
+                               (Math.abs(dN) < TOLERANCE * sigma)) {
+                       // convergence hidden by negative DN.
+                        work[4 * deflatedEnd - 3 - pingPong] = 0.0;
+                        dMin = 0.0;
+                        updateSigma(tau);
+                        return deflatedEnd;
+                    } else if (dMin < 0.0) {
+                        // tau too big. Select new tau and try again.
+                        if (tType < -22) {
+                            // failed twice. Play it safe.
+                            tau = 0.0;
+                        } else if (dMin1 > 0.0) {
+                            // late failure. Gives excellent shift.
+                            tau = (tau + dMin) * (1.0 - 2.0 * MathUtils.EPSILON);
+                            tType -= 11;
+                        } else {
+                            // early failure. Divide by 4.
+                            tau *= 0.25;
+                            tType -= 12;
+                        }
+                    } else if (Double.isNaN(dMin)) {
+                        tau = 0.0;
+                    } else {
+                        // possible underflow. Play it safe.
+                        loop = false;
+                    }
+                }
+    
+            }
+    
+            // perform a dqd step (i.e. no shift)
+            dqd(start, deflatedEnd);
+    
+            return deflatedEnd;
+    
+        }
+
+    * Flip qd array if warranted.
+         * @param n number of rows in the block
+         * @param step within the array (1 for flipping all elements, 2 for flipping
+         * only every other element)
+         * @return true if qd array was flipped
+    private boolean flipIfWarranted(final int n, final int step) {
+            if (1.5 * work[pingPong] < work[4 * (n - 1) + pingPong]) {
+                // flip array
+                int j = 4 * n - 1;
+                for (int i = 0; i < j; i += 4) {
+                    for (int k = 0; k < 4; k += step) {
+                        final double tmp = work[i + k];
+                        work[i + k] = work[j - k];
+                        work[j - k] = tmp;
+                    }
+                    j -= 4;
+                }
+                return true;
+            }
+            return false;
+        }
+
+    * Perform a dqd step.
+         * <p>This implementation is a translation of the LAPACK routine DLASQ6.</p>
+         * @param start start index
+         * @param end end index
+    private void dqd(final int start, final int end) {
+    
+            eMin = work[4 * start + pingPong + 4];
+            double d = work[4 * start + pingPong];
+            dMin = d;
+    
+            if (pingPong == 0) {
+                for (int j4 = 4 * start + 3; j4 < 4 * (end - 3); j4 += 4) {
+                    work[j4 - 2] = d + work[j4 - 1];
+                    if (work[j4 - 2] == 0.0) {
+                        work[j4] = 0.0;
+                        d = work[j4 + 1];
+                        dMin = d;
+                        eMin = 0.0;
+                    } else if ((MathUtils.SAFE_MIN * work[j4 + 1] < work[j4 - 2]) &&
+                               (MathUtils.SAFE_MIN * work[j4 - 2] < work[j4 + 1])) {
+                        final double tmp = work[j4 + 1] / work[j4 - 2];
+                        work[j4] = work[j4 - 1] * tmp;
+                        d *= tmp;
+                    } else {
+                        work[j4] = work[j4 + 1] * (work[j4 - 1] / work[j4 - 2]);
+                        d *= work[j4 + 1] / work[j4 - 2];
+                    }
+                    dMin = Math.min(dMin, d);
+                    eMin = Math.min(eMin, work[j4]);
+                }
+            } else {
+                for (int j4 = 4 * start + 3; j4 < 4 * (end - 3); j4 += 4) {
+                    work[j4 - 3] = d + work[j4];
+                    if (work[j4 - 3] == 0.0) {
+                        work[j4 - 1] = 0.0;
+                        d = work[j4 + 2];
+                        dMin = d;
+                        eMin = 0.0;
+                    } else if ((MathUtils.SAFE_MIN * work[j4 + 2] < work[j4 - 3]) &&
+                               (MathUtils.SAFE_MIN * work[j4 - 3] < work[j4 + 2])) {
+                        final double tmp = work[j4 + 2] / work[j4 - 3];
+                        work[j4 - 1] = work[j4] * tmp;
+                        d *= tmp;
+                    } else {
+                        work[j4 - 1] = work[j4 + 2] * (work[j4] / work[j4 - 3]);
+                        d *= work[j4 + 2] / work[j4 - 3];
+                    }
+                    dMin = Math.min(dMin, d);
+                    eMin = Math.min(eMin, work[j4 - 1]);
+                }
+            }
+    
+            // Unroll last two steps
+            dN2   = d;
+            dMin2 = dMin;
+            int j4 = 4 * (end - 2) - pingPong - 1;
+            int j4p2 = j4 + 2 * pingPong - 1;
+            work[j4 - 2] = dN2 + work[j4p2];
+            if (work[j4 - 2] == 0.0) {
+                work[j4] = 0.0;
+                dN1  = work[j4p2 + 2];
+                dMin = dN1;
+                eMin = 0.0;
+            } else if ((MathUtils.SAFE_MIN * work[j4p2 + 2] < work[j4 - 2]) &&
+                       (MathUtils.SAFE_MIN * work[j4 - 2] < work[j4p2 + 2])) {
+                final double tmp = work[j4p2 + 2] / work[j4 - 2];
+                work[j4] = work[j4p2] * tmp;
+                dN1 = dN2 * tmp;
+            } else {
+                work[j4] = work[j4p2 + 2] * (work[j4p2] / work[j4 - 2]);
+                dN1 = work[j4p2 + 2] * (dN2 / work[j4 - 2]);
+            }
+            dMin = Math.min(dMin, dN1);
+    
+            dMin1 = dMin;
+            j4 = j4 + 4;
+            j4p2 = j4 + 2 * pingPong - 1;
+            work[j4 - 2] = dN1 + work[j4p2];
+            if (work[j4 - 2] == 0.0) {
+                work[j4] = 0.0;
+                dN   = work[j4p2 + 2];
+                dMin = dN;
+                eMin = 0.0;
+            } else if ((MathUtils.SAFE_MIN * work[j4p2 + 2] < work[j4 - 2]) &&
+                       (MathUtils.SAFE_MIN * work[j4 - 2] < work[j4p2 + 2])) {
+                final double tmp = work[j4p2 + 2] / work[j4 - 2];
+                work[j4] = work[j4p2] * tmp;
+                dN = dN1 * tmp;
+            } else {
+                work[j4] = work[j4p2 + 2] * (work[j4p2] / work[j4 - 2]);
+                dN = work[j4p2 + 2] * (dN1 / work[j4 - 2]);
+            }
+            dMin = Math.min(dMin, dN);
+    
+            work[j4 + 2] = dN;
+            work[4 * end - pingPong - 1] = eMin;
+    
+        }
+
+    * Compute the shift increment as an estimate of the smallest eigenvalue.
+         * <p>This implementation is a translation of the LAPACK routine DLAZQ4.</p>
+         * @param start start index
+         * @param end end index
+         * @param deflated number of realEigenvalues just deflated
+    private void computeShiftIncrement(final int start, final int end, final int deflated) {
+    
+            final double cnst1 = 0.563;
+            final double cnst2 = 1.010;
+            final double cnst3 = 1.05;
+    
+            // a negative dMin forces the shift to take that absolute value
+            // tType records the type of shift.
+            if (dMin <= 0.0) {
+                tau = -dMin;
+                tType = -1;
+                return;
+            }
+    
+            int nn = 4 * end + pingPong - 1;
+            switch (deflated) {
+    
+            case 0 : // no realEigenvalues deflated.
+                if (dMin == dN || dMin == dN1) {
+    
+                    double b1 = Math.sqrt(work[nn - 3]) * Math.sqrt(work[nn - 5]);
+                    double b2 = Math.sqrt(work[nn - 7]) * Math.sqrt(work[nn - 9]);
+                    double a2 = work[nn - 7] + work[nn - 5];
+    
+                    if (dMin == dN && dMin1 == dN1) {
+                        // cases 2 and 3.
+                        final double gap2 = dMin2 - a2 - dMin2 * 0.25;
+                        final double gap1 = a2 - dN - ((gap2 > 0.0 && gap2 > b2) ? (b2 / gap2) * b2 : (b1 + b2));
+                        if (gap1 > 0.0 && gap1 > b1) {
+                            tau   = Math.max(dN - (b1 / gap1) * b1, 0.5 * dMin);
+                            tType = -2;
+                        } else {
+                            double s = 0.0;
+                            if (dN > b1) {
+                                s = dN - b1;
+                            }
+                            if (a2 > (b1 + b2)) {
+                                s = Math.min(s, a2 - (b1 + b2));
+                            }
+                            tau   = Math.max(s, 0.333 * dMin);
+                            tType = -3;
+                        }
+                    } else {
+                        // case 4.
+                        tType = -4;
+                        double s = 0.25 * dMin;
+                        double gam;
+                        int np;
+                        if (dMin == dN) {
+                            gam = dN;
+                            a2 = 0.0;
+                            if (work[nn - 5]  >  work[nn - 7]) {
+                                return;
+                            }
+                            b2 = work[nn - 5] / work[nn - 7];
+                            np = nn - 9;
+                        } else {
+                            np = nn - 2 * pingPong;
+                            b2 = work[np - 2];
+                            gam = dN1;
+                            if (work[np - 4]  >  work[np - 2]) {
+                                return;
+                            }
+                            a2 = work[np - 4] / work[np - 2];
+                            if (work[nn - 9]  >  work[nn - 11]) {
+                                return;
+                            }
+                            b2 = work[nn - 9] / work[nn - 11];
+                            np = nn - 13;
+                        }
+    
+                        // approximate contribution to norm squared from i < nn-1.
+                        a2 = a2 + b2;
+                        for (int i4 = np; i4 >= 4 * start + 2 + pingPong; i4 -= 4) {
+                            if(b2 == 0.0) {
+                                break;
+                            }
+                            b1 = b2;
+                            if (work[i4]  >  work[i4 - 2]) {
+                                return;
+                            }
+                            b2 = b2 * (work[i4] / work[i4 - 2]);
+                            a2 = a2 + b2;
+                            if (100 * Math.max(b2, b1) < a2 || cnst1 < a2) {
+                                break;
+                            }
+                        }
+                        a2 = cnst3 * a2;
+    
+                        // rayleigh quotient residual bound.
+                        if (a2 < cnst1) {
+                            s = gam * (1 - Math.sqrt(a2)) / (1 + a2);
+                        }
+                        tau = s;
+    
+                    }
+                } else if (dMin == dN2) {
+    
+                    // case 5.
+                    tType = -5;
+                    double s = 0.25 * dMin;
+    
+                    // compute contribution to norm squared from i > nn-2.
+                    final int np = nn - 2 * pingPong;
+                    double b1 = work[np - 2];
+                    double b2 = work[np - 6];
+                    final double gam = dN2;
+                    if (work[np - 8] > b2 || work[np - 4] > b1) {
+                        return;
+                    }
+                    double a2 = (work[np - 8] / b2) * (1 + work[np - 4] / b1);
+    
+                    // approximate contribution to norm squared from i < nn-2.
+                    if (end - start > 3) {
+                        b2 = work[nn - 13] / work[nn - 15];
+                        a2 = a2 + b2;
+                        for (int i4 = nn - 17; i4 >= 4 * start + 2 + pingPong; i4 -= 4) {
+                            if (b2 == 0.0) {
+                                break;
+                            }
+                            b1 = b2;
+                            if (work[i4]  >  work[i4 - 2]) {
+                                return;
+                            }
+                            b2 = b2 * (work[i4] / work[i4 - 2]);
+                            a2 = a2 + b2;
+                            if (100 * Math.max(b2, b1) < a2 || cnst1 < a2)  {
+                                break;
+                            }
+                        }
+                        a2 = cnst3 * a2;
+                    }
+    
+                    if (a2 < cnst1) {
+                        tau = gam * (1 - Math.sqrt(a2)) / (1 + a2);
+                    } else {
+                        tau = s;
+                    }
+    
+                } else {
+    
+                    // case 6, no information to guide us.
+                    if (tType == -6) {
+                        g += 0.333 * (1 - g);
+                    } else if (tType == -18) {
+                        g = 0.25 * 0.333;
+                    } else {
+                        g = 0.25;
+                    }
+                    tau   = g * dMin;
+                    tType = -6;
+    
+                }
+                break;
+    
+            case 1 : // one eigenvalue just deflated. use dMin1, dN1 for dMin and dN.
+                if (dMin1 == dN1 && dMin2 == dN2) {
+    
+                    // cases 7 and 8.
+                    tType = -7;
+                    double s = 0.333 * dMin1;
+                    if (work[nn - 5] > work[nn - 7]) {
+                        return;
+                    }
+                    double b1 = work[nn - 5] / work[nn - 7];
+                    double b2 = b1;
+                    if (b2 != 0.0) {
+                        for (int i4 = 4 * end - 10 + pingPong; i4 >= 4 * start + 2 + pingPong; i4 -= 4) {
+                            final double oldB1 = b1;
+                            if (work[i4] > work[i4 - 2]) {
+                                return;
+                            }
+                            b1 = b1 * (work[i4] / work[i4 - 2]);
+                            b2 = b2 + b1;
+                            if (100 * Math.max(b1, oldB1) < b2) {
+                                break;
+                            }
+                        }
+                    }
+                    b2 = Math.sqrt(cnst3 * b2);
+                    final double a2 = dMin1 / (1 + b2 * b2);
+                    final double gap2 = 0.5 * dMin2 - a2;
+                    if (gap2 > 0.0 && gap2 > b2 * a2) {
+                        tau = Math.max(s, a2 * (1 - cnst2 * a2 * (b2 / gap2) * b2));
+                    } else {
+                        tau = Math.max(s, a2 * (1 - cnst2 * b2));
+                        tType = -8;
+                    }
+                } else {
+    
+                    // case 9.
+                    tau = 0.25 * dMin1;
+                    if (dMin1 == dN1) {
+                        tau = 0.5 * dMin1;
+                    }
+                    tType = -9;
+                }
+                break;
+    
+            case 2 : // two realEigenvalues deflated. use dMin2, dN2 for dMin and dN.
+    
+                // cases 10 and 11.
+                if (dMin2 == dN2 && 2 * work[nn - 5] < work[nn - 7]) {
+                    tType = -10;
+                    final double s = 0.333 * dMin2;
+                    if (work[nn - 5] > work[nn - 7]) {
+                        return;
+                    }
+                    double b1 = work[nn - 5] / work[nn - 7];
+                    double b2 = b1;
+                    if (b2 != 0.0){
+                        for (int i4 = 4 * end - 9 + pingPong; i4 >= 4 * start + 2 + pingPong; i4 -= 4) {
+                            if (work[i4] > work[i4 - 2]) {
+                                return;
+                            }
+                            b1 *= work[i4] / work[i4 - 2];
+                            b2 += b1;
+                            if (100 * b1 < b2) {
+                                break;
+                            }
+                        }
+                    }
+                    b2 = Math.sqrt(cnst3 * b2);
+                    final double a2 = dMin2 / (1 + b2 * b2);
+                    final double gap2 = work[nn - 7] + work[nn - 9] -
+                    Math.sqrt(work[nn - 11]) * Math.sqrt(work[nn - 9]) - a2;
+                    if (gap2 > 0.0 && gap2 > b2 * a2) {
+                        tau = Math.max(s, a2 * (1 - cnst2 * a2 * (b2 / gap2) * b2));
+                    } else {
+                        tau = Math.max(s, a2 * (1 - cnst2 * b2));
+                    }
+                } else {
+                    tau   = 0.25 * dMin2;
+                    tType = -11;
+                }
+                break;
+    
+            default : // case 12, more than two realEigenvalues deflated. no information.
+                tau   = 0.0;
+                tType = -12;
+            }
+    
+        }
+
+}
+
+
+
+Patch for class commons.math.linear.EigenDecompositionImpl.java: 
+diff --git a/src/main/java/org/apache/commons/math/linear/EigenDecompositionImpl.java b/src/main/java/org/apache/commons/math/linear/EigenDecompositionImpl.java
+index 9d1b797..3fc328d 100644
+--- a/src/main/java/org/apache/commons/math/linear/EigenDecompositionImpl.java
++++ b/src/main/java/org/apache/commons/math/linear/EigenDecompositionImpl.java
+@@ -1132,7 +1132,7 @@ public class EigenDecompositionImpl implements EigenDecomposition {
+     private boolean flipIfWarranted(final int n, final int step) {
+         if (1.5 * work[pingPong] < work[4 * (n - 1) + pingPong]) {
+             // flip array
+-            int j = 4 * (n - 1);
++            int j = 4 * n - 1;
+             for (int i = 0; i < j; i += 4) {
+                 for (int k = 0; k < 4; k += step) {
+                     final double tmp = work[i + k];
+
+
+
+
+
+
+
+Now, let's start:

@@ -1,0 +1,54 @@
+### Bug Report
+
+#### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:** 
+    The failing test case `testLang295` is designed to confirm that the `StrBuilder` class correctly reports the absence of a character (`'h'`) after the string `"three"` is deleted from the `StrBuilder` instance containing `"onetwothree"`. The expectation is that after deleting the substring, the `contains(char)` method should return `false` for the character that was in the deleted substring.
+
+- **Expected vs. Actual Behavior:**
+    - **Expected Behavior:** The `contains('h')` method should return `false` after the `deleteFirst("three")` operation is performed on the `StrBuilder`, indicating that `'h'` is no longer in the string.
+    - **Actual Behavior:** The test failed with an `AssertionFailedError`, indicating that the `contains(char)` method is incorrectly attempting to check beyond the valid length of the character array, leading to out-of-bounds checks. The key failure detail states that "The contains(char) method is looking beyond the end of the string."
+
+- **Key Observations:**
+    - The stack trace highlights that the failure occurred in `StrBuilderTest.testLang295`, specifically at the line checking the `contains` method.
+    - The `contains(char)` method in `StrBuilder` was incorrectly iterating over the entire buffer length rather than the current size of the string, leading to potential invalid access beyond the end of the buffer.
+
+#### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**
+    The failing test case logically points to the `StrBuilder` class, which contains methods for manipulating character sequences. The root problem lies specifically in the `contains(char)` method within the `StrBuilder` class, which is improperly comparing the length of the character array with the actual size of the content being managed.
+
+#### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+    - The buggy method identified is `contains(char ch)` in the `StrBuilder` class.
+    - **Functionality Review:** 
+        ```java
+        public boolean contains(char ch) {
+            char[] thisBuf = buffer;
+            for (int i = 0; i < thisBuf.length; i++) { // Buggy line
+                if (thisBuf[i] == ch) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        ```
+
+- **Root Cause of the Bug:**
+    The current implementation uses `thisBuf.length` to iterate over the buffer. This size refers to the entire allocated array length, not just the number of characters currently in use (`size`). This can lead to incorrect behavior when checking characters that may not exist in the non-full buffer.
+
+- **Review of Bug Patch:**
+    The following changes were made in the patch to resolve the bug:
+    ```diff
+    -        for (int i = 0; i < thisBuf.length; i++) {
+    +        for (int i = 0; i < this.size; i++) { // Corrected line
+    ```
+    - After the patch, the `contains(char)` method correctly uses the `size` variable to limit the loop to the characters currently in use, thus eliminating the potential for accessing array indices that are out of bounds.
+
+#### 4. Summary of the Bug
+The bug reported in the `StrBuilder` class pertains to incorrect handling in the `contains(char)` method where the length of the internal character buffer is being incorrectly checked against the current size of contents. This resulted in `contains(char)` potentially accessing beyond the valid array indices, causing test failures. The patch rectifies this by ensuring that the loop iterating through the buffer only examines valid characters, thus preventing any out-of-bounds errors and making the function behave as expected. 
+
+---
+
+By implementing fixes such as those described, the Apache Commons Lang library can maintain its reliability and correctness, ensuring that string manipulation functions perform accurately as intended.

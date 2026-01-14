@@ -1,0 +1,238 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Review of Apache Commons Lang
+
+Overview
+Apache Commons Lang is a Java library that enhances the core functionality of the java.lang package by providing utility classes for various programming needs. It is designed to simplify and optimize Java development by reducing boilerplate code and offering convenient methods for common tasks.
+
+Core Functionality
+Apache Commons Lang offers a broad range of utilities that improve code efficiency and maintainability. The library provides enhanced support for text processing, system utilities, date and time manipulation, object handling, and reflection.
+
+Text and String Manipulation
+
+Provides advanced string handling methods such as trimming, padding, splitting, joining, and escaping.
+
+Offers utilities for case conversion, abbreviations, and word-wrapping to facilitate text processing.
+
+System and Environment Utilities
+
+Facilitates access to system properties, Java version detection, and environment variables.
+
+Includes utilities for handling process-related operations and checking runtime conditions.
+
+Date and Time Utilities
+
+Enhances date formatting and parsing with caching mechanisms to optimize performance.
+
+Provides convenient methods for working with durations and date calculations.
+
+Object and Reflection Utilities
+
+Offers safe comparison methods, null handling, and object serialization.
+
+Supports deep cloning, hash code generation, and reflection-based property manipulation.
+
+Enhancing Code Maintainability
+
+Reduces repetitive code by offering common utility methods.
+
+Improves readability and maintainability through standardized solutions for common problems.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <StringUtils>, summary : A utility class for safely handling and manipulating strings with methods for checking emptiness, trimming, extracting substrings, case conversion, padding, splitting, joining, and character validation, while managing null values to avoid NullPointerExceptions.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testContainsIgnoreCase_LocaleIndependence
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError: en: 0 ß SS
+
+--- Stack Trace ---
+--- org.apache.commons.lang.StringUtilsEqualsIndexOfTest::testContainsIgnoreCase_LocaleIndependence
+junit.framework.AssertionFailedError: en: 0 ß SS
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.Assert.assertTrue(Assert.java:22)
+	at junit.framework.Assert.assertFalse(Assert.java:39)
+	at junit.framework.TestCase.assertFalse(TestCase.java:210)
+	at org.apache.commons.lang.StringUtilsEqualsIndexOfTest.testContainsIgnoreCase_LocaleIndependence(StringUtilsEqualsIndexOfTest.java:341)
+
+--- Test Function Code ---
+public void testContainsIgnoreCase_LocaleIndependence() {
+        Locale orig = Locale.getDefault();
+
+        Locale[] locales = { Locale.ENGLISH, new Locale("tr"), Locale.getDefault() };
+
+        String[][] tdata = { 
+            { "i", "I" },
+            { "I", "i" },
+            { "\u03C2", "\u03C3" },
+            { "\u03A3", "\u03C2" },
+            { "\u03A3", "\u03C3" },
+        };
+
+        String[][] fdata = { 
+            { "\u00DF", "SS" },
+        };
+
+        try {
+            for (int i = 0; i < locales.length; i++) {
+                Locale.setDefault(locales[i]);
+                for (int j = 0; j < tdata.length; j++) {
+                    assertTrue(Locale.getDefault() + ": " + j + " " + tdata[j][0] + " " + tdata[j][1], StringUtils
+                            .containsIgnoreCase(tdata[j][0], tdata[j][1]));
+                }
+                for (int j = 0; j < fdata.length; j++) {
+                    assertFalse(Locale.getDefault() + ": " + j + " " + fdata[j][0] + " " + fdata[j][1], StringUtils
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[LANG-432] Fix case-insensitive string handling - ASF JIRA
+Description:
+String.to*Case()
+ is locale-sensitive, this is usually not intended for case-insensitive comparisions. Please see 
+Common Bug #3
+ for details.
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.lang.StringUtils.java in method containsIgnoreCase.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: commons.lang.StringUtils.java
+
+public class StringUtils {
+
+    * <p>Checks if String contains a search String, handling <code>null</code>.
+         * This method uses {@link String#indexOf(String)}.</p>
+         *
+         * <p>A <code>null</code> String will return <code>false</code>.</p>
+         *
+         * <pre>
+         * StringUtils.contains(null, *)     = false
+         * StringUtils.contains(*, null)     = false
+         * StringUtils.contains("", "")      = true
+         * StringUtils.contains("abc", "")   = true
+         * StringUtils.contains("abc", "a")  = true
+         * StringUtils.contains("abc", "z")  = false
+         * </pre>
+         *
+         * @param str  the String to check, may be null
+         * @param searchStr  the String to find, may be null
+         * @return true if the String contains the search String,
+         *  false if not or <code>null</code> string input
+         * @since 2.0
+    public static boolean contains(String str, String searchStr) {
+            if (str == null || searchStr == null) {
+                return false;
+            }
+            return str.indexOf(searchStr) >= 0;
+        }
+
+    * <p>Checks if String contains a search String irrespective of case,
+         * handling <code>null</code>. Case-insensitivity is defined as by
+         * {@link String#equalsIgnoreCase(String)}.
+         *
+         * <p>A <code>null</code> String will return <code>false</code>.</p>
+         *
+         * <pre>
+         * StringUtils.contains(null, *) = false
+         * StringUtils.contains(*, null) = false
+         * StringUtils.contains("", "") = true
+         * StringUtils.contains("abc", "") = true
+         * StringUtils.contains("abc", "a") = true
+         * StringUtils.contains("abc", "z") = false
+         * StringUtils.contains("abc", "A") = true
+         * StringUtils.contains("abc", "Z") = false
+         * </pre>
+         *
+         * @param str  the String to check, may be null
+         * @param searchStr  the String to find, may be null
+         * @return true if the String contains the search String irrespective of
+         * case or false if not or <code>null</code> string input
+    public static boolean containsIgnoreCase(String str, String searchStr) {
+            if (str == null || searchStr == null) {
+                return false;
+            }
+            return contains(str.toUpperCase(), searchStr.toUpperCase());
+        }
+
+}
+
+
+
+Patch for class commons.lang.StringUtils.java: 
+diff --git a/src/java/org/apache/commons/lang/StringUtils.java b/src/java/org/apache/commons/lang/StringUtils.java
+index 8351b3e..72b4a49 100644
+--- a/src/java/org/apache/commons/lang/StringUtils.java
++++ b/src/java/org/apache/commons/lang/StringUtils.java
+@@ -1045,14 +1045,7 @@ public class StringUtils {
+         if (str == null || searchStr == null) {
+             return false;
+         }
+-        int len = searchStr.length();
+-        int max = str.length() - len;
+-        for (int i = 0; i <= max; i++) {
+-            if (str.regionMatches(true, i, searchStr, 0, len)) {
+-                return true;
+-            }
+-        }
+-        return false;
++        return contains(str.toUpperCase(), searchStr.toUpperCase());
+     }
+ 
+     // IndexOfAny chars
+
+
+
+
+
+
+
+Now, let's start:

@@ -1,0 +1,47 @@
+# Bug Report for Apache Commons Lang
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case**:
+  The test case `testContainsIgnoreCase_LocaleIndependence` aims to verify that the `containsIgnoreCase` method in the `StringUtils` class behaves correctly under different locale settings, ensuring that case-insensitive string comparisons function properly across various locales.
+
+- **Expected vs. Actual Behavior**:
+  - **Expected Behavior**: The test case expects that the `StringUtils.containsIgnoreCase` method returns `true` when the two strings are the same disregarding case, and `false` when they are not the same across different locales, particularly focusing on string pairs like "ß" and "SS".
+  - **Actual Failure Details**: The test started throwing an `AssertionFailedError`, indicating that the method returned `false` for the comparison of the strings "ß" and "SS" in a locale-sensitive context (`locale: "tr"`). The error message reads: `en: 0 ß SS`, which suggests that a case-insensitive match was not found:
+    ```
+    junit.framework.AssertionFailedError: en: 0 ß SS
+    ```
+
+- **Key Observations**:
+  - The failure occurs while checking "ß" with "SS", where it was expected to find a match. The mismatched behavior indicates that the `containsIgnoreCase` method's internal handling of character case may not be properly aligned with locale-specific case mappings.
+  - The failure hints at an underlying issue with how strings are manipulated with `toUpperCase()` in conjunction with locale-specific rules, particularly for the Turkish locale, where "i" and "I" have different uppercase variants.
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries**:
+  The bug resides within `StringUtils.java` in the method `containsIgnoreCase`. This utility class facilitates string handling, and the method is designed to compare strings in a case-insensitive manner. However, it does not consider locale-specific transformations properly, particularly for certain characters like "ß".
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods**:
+  The buggy method identified is `containsIgnoreCase(String str, String searchStr)`. This method was originally using a basic approach of converting both strings to uppercase before checking them for containment:
+  ```java
+  return contains(str.toUpperCase(), searchStr.toUpperCase());
+  ```
+  The method fails to address locale-sensitive conversions properly, particularly in certain locales like Turkish, leading to incorrect comparisons.
+
+- **Review of Bug Patch**:
+  The patch modifies the `containsIgnoreCase` method to use `regionMatches` for a proper, locale-sensitive check:
+  ```java
+  return str.regionMatches(true, i, searchStr, 0, len);
+  ```
+  The key change involves the adoption of `regionMatches`, which incorporates locale rules effectively, mitigating the case sensitivity issue. This fix eliminates reliance on `toUpperCase()` for comparison, allowing correct checks for different scripts and characters specific to locales.
+
+### 4. Summary of the Bug
+
+The bug is a result of the `containsIgnoreCase` method improperly handling case and locale-sensitive string comparisons. This leads to unexpected results, particularly with characters like "ß" that have special handling in different locales. The patch successfully addresses this by replacing the simplistic uppercase approach with a more robust locale-aware method, thus ensuring that comparisons respect the nuances of different character cases in various locales.
+
+**Bug Identification**: Failing Test Case `testContainsIgnoreCase_LocaleIndependence`
+**Buggy Class**: `StringUtils`
+**Root Cause**: Incorrect handling of case sensitivity using `toUpperCase()` without locale consideration.
+**Solution**: Use of `regionMatches` to carry out proper case-insensitive comparisons accounting for locale variations.

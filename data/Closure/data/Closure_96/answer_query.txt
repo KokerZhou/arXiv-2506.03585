@@ -1,0 +1,779 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : The given project that you should analyze is Closure, or more specifically compiler for the Closure. 
+This Summary describe what Closure is and the objective of the project ( Closure Compiler )
+
+A Closure in JavaScript is a function that retains access to its outer scope even after the outer function has finished execution. This is made possible by JavaScript's lexical scoping, which allows inner functions to capture and "remember" the variables of their parent functions.
+
+For example:
+
+function outer() {
+  let message = "Hello, World!";
+  function inner() {
+    console.log(message); // Inner function retains access to message
+  }
+  return inner;
+}
+const myClosure = outer();
+myClosure(); // Outputs: "Hello, World!"
+
+Here, myClosure retains access to message even though outer() has already finished execution.
+
+Closures have several practical applications, such as:
+
+1.Emulating private variables
+2.Creating function factories
+3.Handling event listeners and callbacks
+4.Maintaining independent states in loops
+
+Given project you have to debug, the Closure Compiler, is an advanced JavaScript compiler and optimizer. Unlike traditional compilers that translate source code into machine code, Closure Compiler processes JavaScript by:
+
+1.Removing dead code: Eliminates unused code to reduce file size.
+2.Minifying and renaming variables: Optimizes variable names to make JavaScript more efficient.
+3.Checking syntax and types: Performs type checking and warns about potential errors.
+4.Optimizing performance: Applies aggressive optimizations, particularly in its ADVANCED mode.
+
+
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <InferJSDocInfo>, summary : Infers JSDoc information for variable types, function declarations, and properties during compilation, handling various attachment cases and ensuring correct assignment to types.
+ Class 2 : <UnionTypeBuilder>, summary : Constructs union types with alternate types, handling special cases and duplicates, while providing memoization for built types.
+ Class 3 : <TypeInferencePass>, summary : Performs type inference analysis in JavaScript, enhancing type information and ensuring correct variable typing across scopes.
+ Class 4 : <MemoizedScopeCreator>, summary : Optimizes `Scope` creation by caching and reusing them, enhancing performance while managing references and symbols, but may lead to inconsistencies if the underlying tree changes.
+ Class 5 : <ValueType>, summary : Represents basic value types in a type system with methods for type resolution, display name checks, and supports a visitor pattern for type relationships.
+ Class 6 : <ErrorFunctionType>, summary : Represents a built-in error constructor in JavaScript with a function signature including optional parameters and a return type set to the instance type.
+ Class 7 : <Config>, summary : Provides configuration settings for AST factory during compilation, including language mode, JSDoc parsing, IDE mode, annotations, and ECMAScript feature support.
+ Class 8 : <FunctionParamBuilder>, summary : Constructs Rhino `Node` representations for JavaScript function parameters, managing required, optional, and variable-length arguments with order checks and support for copying specifications.
+ Class 9 : <JsDocTokenStream>, summary : Tokenizes JsDoc comments into individual tokens, handling spaces, line breaks, and symbols for meaningful extraction.
+ Class 10 : <ParserRunner>, summary : Configures and manages JavaScript code parsing with Rhino, handling different language modes, parsing to an AST, and supporting custom annotations and configurations.
+ Class 11 : <TypeCheck>, summary : Performs static type checking on JavaScript code, validates expressions against declared types, and issues warnings/errors for type mismatches.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testFunctionArguments16
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError: expected a warning
+
+--- Stack Trace ---
+--- com.google.javascript.jscomp.TypeCheckTest::testFunctionArguments16
+junit.framework.AssertionFailedError: expected a warning
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.Assert.assertTrue(Assert.java:22)
+	at junit.framework.TestCase.assertTrue(TestCase.java:192)
+	at com.google.javascript.jscomp.TypeCheckTest.testTypes(TypeCheckTest.java:7294)
+	at com.google.javascript.jscomp.TypeCheckTest.testTypes(TypeCheckTest.java:7274)
+	at com.google.javascript.jscomp.TypeCheckTest.testTypes(TypeCheckTest.java:7227)
+	at com.google.javascript.jscomp.TypeCheckTest.testFunctionArguments16(TypeCheckTest.java:1362)
+
+--- Test Function Code ---
+public void testFunctionArguments16() throws Exception {
+    testTypes(
+
+--- Related Functions ---
+private void testTypes(String js, String description) throws Exception {
+    testTypes(js, description, false);
+  }
+
+void testTypes(String js, String description, boolean isError)
+      throws Exception {
+    testTypes(DEFAULT_EXTERNS, js, description, isError);
+  }
+
+void testTypes(String externs, String js, String description, boolean isError)
+      throws Exception {
+    Node n = parseAndTypeCheck(externs, js);
+
+    JSError[] errors = compiler.getErrors();
+    if (description != null && isError) {
+      assertTrue("expected an error", errors.length > 0);
+      assertEquals(description, errors[0].description);
+      errors = Arrays.asList(errors).subList(1, errors.length).toArray(
+          new JSError[errors.length - 1]);
+    }
+    if (errors.length > 0) {
+      fail("unexpected error(s):\n" + Joiner.on("\n").join(errors));
+    }
+
+    JSError[] warnings = compiler.getWarnings();
+    if (description != null && !isError) {
+      assertTrue("expected a warning", warnings.length > 0);
+      assertEquals(description, warnings[0].description);
+      warnings = Arrays.asList(warnings).subList(1, warnings.length).toArray(
+          new JSError[warnings.length - 1]);
+    }
+    if (warnings.length > 0) {
+      fail("unexpected warnings(s):\n" + Joiner.on("\n").join(warnings));
+    }
+  }
+
+===========================
+
+
+
+
+###4. Bug Report : ### Issue Summary ###
+Missing type-checks for var_args notation
+
+### Discussion ###
+
+##User 1:
+<b>What steps will reproduce the problem?</b>
+1. Compile this:
+//-------------------------------------
+// ==ClosureCompiler==
+// @compilation_level SIMPLE_OPTIMIZATIONS
+// @warning_level VERBOSE
+// @output_file_name default.js
+// @formatting pretty_print
+// ==/ClosureCompiler==
+/**
+* @param {...string} var_args
+*/
+function foo(var_args) {
+    return arguments.length;
+}
+foo('hello'); // no warning - ok
+foo(123); // warning - ok
+foo('hello', 123); // no warning! error.
+//-------------------------------------
+<b>What is the expected output? What do you see instead?</b>
+Should get a type-mismatch warning for the second parameter in the third foo() call.
+<b>What version of the product are you using? On what operating system?</b>
+Both online compiler and the 20100616 release.
+<b>Please provide any additional information below.</b>
+Seems like the type-checker treats 'var_args' as a single param and thus fails to type check the subsequent parameters.
+// Fredrik
+
+##User 2:
+
+
+##User 3:
+This issue was closed by revision r402.
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class javascript.jscomp.TypeCheck.java in method visitParameterList.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: javascript.jscomp.TypeCheck.java
+
+public class TypeCheck {
+
+    public TypeCheck(AbstractCompiler compiler,
+          ReverseAbstractInterpreter reverseInterpreter,
+          JSTypeRegistry typeRegistry,
+          CheckLevel reportMissingOverride,
+          CheckLevel reportUnknownTypes) {
+        this(compiler, reverseInterpreter, typeRegistry, null, null,
+            reportMissingOverride, reportUnknownTypes);
+      }
+
+    * This is the meat of the type checking.  It is basically one big switch,
+       * with each case representing one type of parse tree node.  The individual
+       * cases are usually pretty straightforward.
+       *
+       * @param t The node traversal object that supplies context, such as the
+       * scope chain to use in name lookups as well as error reporting.
+       * @param n The node being visited.
+       * @param parent The parent of the node n.
+    public void visit(NodeTraversal t, Node n, Node parent) {
+        JSType childType;
+        JSType leftType, rightType;
+        Node left, right;
+        // To be explicitly set to false if the node is not typeable.
+        boolean typeable = true;
+    
+        switch (n.getType()) {
+          case Token.NAME:
+            typeable = visitName(t, n, parent);
+            break;
+    
+          case Token.LP:
+            // If this is under a FUNCTION node, it is a parameter list and can be
+            // ignored here.
+            if (parent.getType() != Token.FUNCTION) {
+              ensureTyped(t, n, getJSType(n.getFirstChild()));
+            } else {
+              typeable = false;
+            }
+            break;
+    
+          case Token.COMMA:
+            ensureTyped(t, n, getJSType(n.getLastChild()));
+            break;
+    
+          case Token.TRUE:
+          case Token.FALSE:
+            ensureTyped(t, n, BOOLEAN_TYPE);
+            break;
+    
+          case Token.THIS:
+            ensureTyped(t, n, t.getScope().getTypeOfThis());
+            break;
+    
+          case Token.REF_SPECIAL:
+            ensureTyped(t, n);
+            break;
+    
+          case Token.GET_REF:
+            ensureTyped(t, n, getJSType(n.getFirstChild()));
+            break;
+    
+          case Token.NULL:
+            ensureTyped(t, n, NULL_TYPE);
+            break;
+    
+          case Token.NUMBER:
+            if (n.getParent().getType() != Token.OBJECTLIT) {
+              ensureTyped(t, n, NUMBER_TYPE);
+            } else {
+              typeable = false;
+            }
+            break;
+    
+          case Token.ARRAYLIT:
+            ensureTyped(t, n, ARRAY_TYPE);
+            break;
+    
+          case Token.STRING:
+            if (n.getParent().getType() != Token.OBJECTLIT) {
+              ensureTyped(t, n, STRING_TYPE);
+            } else {
+              typeable = false;
+            }
+            break;
+    
+          case Token.REGEXP:
+            ensureTyped(t, n, REGEXP_TYPE);
+            break;
+    
+          case Token.GETPROP:
+            visitGetProp(t, n, parent);
+            typeable = !(parent.getType() == Token.ASSIGN &&
+                         parent.getFirstChild() == n);
+            break;
+    
+          case Token.GETELEM:
+            visitGetElem(t, n);
+            // The type of GETELEM is always unknown, so no point counting that.
+            // If that unknown leaks elsewhere (say by an assignment to another
+            // variable), then it will be counted.
+            typeable = false;
+            break;
+    
+          case Token.VAR:
+            visitVar(t, n);
+            typeable = false;
+            break;
+    
+          case Token.NEW:
+            visitNew(t, n);
+            typeable = true;
+            break;
+    
+          case Token.CALL:
+            visitCall(t, n);
+            typeable = !NodeUtil.isExpressionNode(parent);
+            break;
+    
+          case Token.RETURN:
+            visitReturn(t, n);
+            typeable = false;
+            break;
+    
+          case Token.DEC:
+          case Token.INC:
+            left = n.getFirstChild();
+            validator.expectNumber(
+                t, left, getJSType(left), "increment/decrement");
+            ensureTyped(t, n, NUMBER_TYPE);
+            break;
+    
+          case Token.NOT:
+            ensureTyped(t, n, BOOLEAN_TYPE);
+            break;
+    
+          case Token.VOID:
+            ensureTyped(t, n, VOID_TYPE);
+            break;
+    
+          case Token.TYPEOF:
+            ensureTyped(t, n, STRING_TYPE);
+            break;
+    
+          case Token.BITNOT:
+            childType = getJSType(n.getFirstChild());
+            if (!childType.matchesInt32Context()) {
+              report(t, n, BIT_OPERATION, NodeUtil.opToStr(n.getType()),
+                  childType.toString());
+            }
+            ensureTyped(t, n, NUMBER_TYPE);
+            break;
+    
+          case Token.POS:
+          case Token.NEG:
+            left = n.getFirstChild();
+            validator.expectNumber(t, left, getJSType(left), "sign operator");
+            ensureTyped(t, n, NUMBER_TYPE);
+            break;
+    
+          case Token.EQ:
+          case Token.NE: {
+            leftType = getJSType(n.getFirstChild());
+            rightType = getJSType(n.getLastChild());
+    
+            JSType leftTypeRestricted = leftType.restrictByNotNullOrUndefined();
+            JSType rightTypeRestricted = rightType.restrictByNotNullOrUndefined();
+            TernaryValue result =
+                leftTypeRestricted.testForEquality(rightTypeRestricted);
+            if (result != TernaryValue.UNKNOWN) {
+              if (n.getType() == Token.NE) {
+                result = result.not();
+              }
+              report(t, n, DETERMINISTIC_TEST, leftType.toString(),
+                  rightType.toString(), result.toString());
+            }
+            ensureTyped(t, n, BOOLEAN_TYPE);
+            break;
+          }
+    
+          case Token.SHEQ:
+          case Token.SHNE: {
+            leftType = getJSType(n.getFirstChild());
+            rightType = getJSType(n.getLastChild());
+    
+            JSType leftTypeRestricted = leftType.restrictByNotNullOrUndefined();
+            JSType rightTypeRestricted = rightType.restrictByNotNullOrUndefined();
+            if (!leftTypeRestricted.canTestForShallowEqualityWith(
+                    rightTypeRestricted)) {
+              report(t, n, DETERMINISTIC_TEST_NO_RESULT, leftType.toString(),
+                  rightType.toString());
+            }
+            ensureTyped(t, n, BOOLEAN_TYPE);
+            break;
+          }
+    
+          case Token.LT:
+          case Token.LE:
+          case Token.GT:
+          case Token.GE:
+            leftType = getJSType(n.getFirstChild());
+            rightType = getJSType(n.getLastChild());
+            if (rightType.isNumber()) {
+              validator.expectNumber(
+                  t, n, leftType, "left side of numeric comparison");
+            } else if (leftType.isNumber()) {
+              validator.expectNumber(
+                  t, n, rightType, "right side of numeric comparison");
+            } else if (leftType.matchesNumberContext() &&
+                       rightType.matchesNumberContext()) {
+              // OK.
+            } else {
+              // Whether the comparison is numeric will be determined at runtime
+              // each time the expression is evaluated. Regardless, both operands
+              // should match a string context.
+              String message = "left side of comparison";
+              validator.expectString(t, n, leftType, message);
+              validator.expectNotVoid(
+                  t, n, leftType, message, getNativeType(STRING_TYPE));
+              message = "right side of comparison";
+              validator.expectString(t, n, rightType, message);
+              validator.expectNotVoid(
+                  t, n, rightType, message, getNativeType(STRING_TYPE));
+            }
+            ensureTyped(t, n, BOOLEAN_TYPE);
+            break;
+    
+          case Token.IN:
+            left = n.getFirstChild();
+            right = n.getLastChild();
+            leftType = getJSType(left);
+            rightType = getJSType(right);
+            validator.expectObject(t, n, rightType, "'in' requires an object");
+            validator.expectString(t, left, leftType, "left side of 'in'");
+            ensureTyped(t, n, BOOLEAN_TYPE);
+            break;
+    
+          case Token.INSTANCEOF:
+            left = n.getFirstChild();
+            right = n.getLastChild();
+            leftType = getJSType(left);
+            rightType = getJSType(right).restrictByNotNullOrUndefined();
+    
+            validator.expectAnyObject(
+                t, left, leftType, "deterministic instanceof yields false");
+            validator.expectActualObject(
+                t, right, rightType, "instanceof requires an object");
+            ensureTyped(t, n, BOOLEAN_TYPE);
+            break;
+    
+          case Token.ASSIGN:
+            visitAssign(t, n);
+            typeable = false;
+            break;
+    
+          case Token.ASSIGN_LSH:
+          case Token.ASSIGN_RSH:
+          case Token.ASSIGN_URSH:
+          case Token.ASSIGN_DIV:
+          case Token.ASSIGN_MOD:
+          case Token.ASSIGN_BITOR:
+          case Token.ASSIGN_BITXOR:
+          case Token.ASSIGN_BITAND:
+          case Token.ASSIGN_SUB:
+          case Token.ASSIGN_ADD:
+          case Token.ASSIGN_MUL:
+          case Token.LSH:
+          case Token.RSH:
+          case Token.URSH:
+          case Token.DIV:
+          case Token.MOD:
+          case Token.BITOR:
+          case Token.BITXOR:
+          case Token.BITAND:
+          case Token.SUB:
+          case Token.ADD:
+          case Token.MUL:
+            visitBinaryOperator(n.getType(), t, n);
+            break;
+    
+          case Token.DELPROP:
+            if (!isReference(n.getFirstChild())) {
+              report(t, n, BAD_DELETE);
+            }
+            ensureTyped(t, n, BOOLEAN_TYPE);
+            break;
+    
+          case Token.CASE:
+            JSType switchType = getJSType(parent.getFirstChild());
+            JSType caseType = getJSType(n.getFirstChild());
+            validator.expectSwitchMatchesCase(t, n, switchType, caseType);
+            typeable = false;
+            break;
+    
+          case Token.WITH: {
+            Node child = n.getFirstChild();
+            childType = getJSType(child);
+            validator.expectObject(
+                t, child, childType, "with requires an object");
+            typeable = false;
+            break;
+          }
+    
+          case Token.FUNCTION:
+            visitFunction(t, n);
+            break;
+    
+          // These nodes have no interesting type behavior.
+          case Token.LABEL:
+          case Token.LABEL_NAME:
+          case Token.SWITCH:
+          case Token.BREAK:
+          case Token.CATCH:
+          case Token.TRY:
+          case Token.SCRIPT:
+          case Token.EXPR_RESULT:
+          case Token.BLOCK:
+          case Token.EMPTY:
+          case Token.DEFAULT:
+          case Token.CONTINUE:
+          case Token.DEBUGGER:
+          case Token.THROW:
+            typeable = false;
+            break;
+    
+          // These nodes require data flow analysis.
+          case Token.DO:
+          case Token.FOR:
+          case Token.IF:
+          case Token.WHILE:
+            typeable = false;
+            break;
+    
+          // These nodes are typed during the type inference.
+          case Token.AND:
+          case Token.HOOK:
+          case Token.OBJECTLIT:
+          case Token.OR:
+            if (n.getJSType() != null) { // If we didn't run type inference.
+              ensureTyped(t, n);
+            } else {
+              // If this is an enum, then give that type to the objectlit as well.
+              if ((n.getType() == Token.OBJECTLIT)
+                  && (parent.getJSType() instanceof EnumType)) {
+                ensureTyped(t, n, parent.getJSType());
+              } else {
+                ensureTyped(t, n);
+              }
+            }
+            break;
+    
+          default:
+            report(t, n, UNEXPECTED_TOKEN, Token.name(n.getType()));
+            ensureTyped(t, n);
+            break;
+        }
+    
+        // Don't count externs since the user's code may not even use that part.
+        typeable = typeable && !inExterns;
+    
+        if (typeable) {
+          doPercentTypedAccounting(t, n);
+        }
+    
+        checkNoTypeCheckSection(n, false);
+      }
+
+    * Make sure that the access of this property is ok.
+    private void checkPropertyAccess(JSType childType, String propName,
+          NodeTraversal t, Node n) {
+        ObjectType objectType = childType.dereference();
+        if (objectType != null) {
+          JSType propType = getJSType(n);
+          if ((!objectType.hasProperty(propName) ||
+               objectType.equals(typeRegistry.getNativeType(UNKNOWN_TYPE))) &&
+              propType.equals(typeRegistry.getNativeType(UNKNOWN_TYPE))) {
+            if (objectType instanceof EnumType) {
+              report(t, n, INEXISTENT_ENUM_ELEMENT, propName);
+            } else if (!objectType.isEmptyType() &&
+                reportMissingProperties && !isPropertyTest(n)) {
+              if (!typeRegistry.canPropertyBeDefined(objectType, propName)) {
+                report(t, n, INEXISTENT_PROPERTY, propName,
+                    validator.getReadableJSTypeName(n.getFirstChild(), true));
+              }
+            }
+          }
+        } else {
+          // TODO(nicksantos): might want to flag the access on a non object when
+          // it's impossible to get a property from this type.
+        }
+      }
+
+    * Visits a {@link Token#FUNCTION} node.
+       *
+       * @param t The node traversal object that supplies context, such as the
+       * scope chain to use in name lookups as well as error reporting.
+       * @param n The node being visited.
+    private void visitFunction(NodeTraversal t, Node n) {
+        JSDocInfo info = n.getJSDocInfo();
+    
+        FunctionType functionType = (FunctionType) n.getJSType();
+        String functionPrivateName = n.getFirstChild().getString();
+        if (functionType.isInterface() || functionType.isConstructor()) {
+          FunctionType baseConstructor = functionType.
+              getPrototype().getImplicitPrototype().getConstructor();
+          if (baseConstructor != null &&
+              baseConstructor != getNativeType(OBJECT_FUNCTION_TYPE) &&
+              (baseConstructor.isConstructor() && functionType.isInterface() ||
+               baseConstructor.isInterface() && functionType.isConstructor())) {
+            compiler.report(
+                t.makeError(n, CONFLICTING_EXTENDED_TYPE, functionPrivateName));
+          }
+    
+          for (JSType baseInterface : functionType.getImplementedInterfaces()) {
+            boolean badImplementedType = false;
+            ObjectType baseInterfaceObj = ObjectType.cast(baseInterface);
+            if (baseInterfaceObj != null) {
+              FunctionType interfaceConstructor =
+                  baseInterfaceObj.getConstructor();
+              if (interfaceConstructor != null &&
+                  !interfaceConstructor.isInterface()) {
+                badImplementedType = true;
+              }
+            } else {
+              badImplementedType = true;
+            }
+            if (badImplementedType) {
+              report(t, n, BAD_IMPLEMENTED_TYPE, functionPrivateName);
+            }
+          }
+          if (functionType.isConstructor()) {
+            validator.expectAllInterfacePropertiesImplemented(functionType);
+          }
+        }
+      }
+
+    * Visits a CALL node.
+       *
+       * @param t The node traversal object that supplies context, such as the
+       * scope chain to use in name lookups as well as error reporting.
+       * @param n The node being visited.
+    private void visitCall(NodeTraversal t, Node n) {
+        Node child = n.getFirstChild();
+        JSType childType = getJSType(child).restrictByNotNullOrUndefined();
+    
+        if (!childType.canBeCalled()) {
+          report(t, n, NOT_CALLABLE, childType.toString());
+          ensureTyped(t, n);
+          return;
+        }
+    
+        // A couple of types can be called as if they were functions.
+        // If it is a function type, then validate parameters.
+        if (childType instanceof FunctionType) {
+          FunctionType functionType = (FunctionType) childType;
+    
+          // Non-native constructors should never be called directly.
+          if (functionType.isConstructor() &&
+              !functionType.isNativeObjectType()) {
+            report(t, n, CONSTRUCTOR_NOT_CALLABLE, childType.toString());
+          }
+    
+          visitParameterList(t, n, functionType);
+          ensureTyped(t, n, functionType.getReturnType());
+        } else {
+          ensureTyped(t, n);
+        }
+    
+        // TODO: Add something to check for calls of RegExp objects, which is not
+        // supported by IE.  Either say something about the return type or warn
+        // about the non-portability of the call or both.
+      }
+
+    * Visits the parameters of a CALL or a NEW node.
+    private void visitParameterList(NodeTraversal t, Node call,
+          FunctionType functionType) {
+        Iterator<Node> arguments = call.children().iterator();
+        arguments.next(); // skip the function name
+    
+        Iterator<Node> parameters = functionType.getParameters().iterator();
+        int ordinal = 0;
+        Node parameter = null;
+        Node argument = null;
+        while (arguments.hasNext() &&
+               parameters.hasNext()) {
+          // If there are no parameters left in the list, then the while loop
+          // above implies that this must be a var_args function.
+            parameter = parameters.next();
+          argument = arguments.next();
+          ordinal++;
+    
+          validator.expectArgumentMatchesParameter(t, argument,
+              getJSType(argument), getJSType(parameter), call, ordinal);
+        }
+    
+        int numArgs = call.getChildCount() - 1;
+        int minArgs = functionType.getMinArguments();
+        int maxArgs = functionType.getMaxArguments();
+        if (minArgs > numArgs || maxArgs < numArgs) {
+          report(t, call, WRONG_ARGUMENT_COUNT,
+                  validator.getReadableJSTypeName(call.getFirstChild(), false),
+                  String.valueOf(numArgs), String.valueOf(minArgs),
+                  maxArgs != Integer.MAX_VALUE ?
+                  " and no more than " + maxArgs + " argument(s)" : "");
+        }
+      }
+
+    * Enforces type casts, and ensures the node is typed.
+       *
+       * A cast in the way that we use it in JSDoc annotations never
+       * alters the generated code and therefore never can induce any runtime
+       * operation. What this means is that a 'cast' is really just a compile
+       * time constraint on the underlying value. In the future, we may add
+       * support for run-time casts for compiled tests.
+       *
+       * To ensure some shred of sanity, we enforce the notion that the
+       * type you are casting to may only meaningfully be a narrower type
+       * than the underlying declared type. We also invalidate optimizations
+       * on bad type casts.
+       *
+       * @param t The traversal object needed to report errors.
+       * @param n The node getting a type assigned to it.
+       * @param type The type to be assigned.
+    private void ensureTyped(NodeTraversal t, Node n, JSType type) {
+        // Make sure FUNCTION nodes always get function type.
+        Preconditions.checkState(n.getType() != Token.FUNCTION ||
+                type instanceof FunctionType ||
+                type.isUnknownType());
+        JSDocInfo info = n.getJSDocInfo();
+        if (info != null) {
+          if (info.hasType()) {
+            JSType infoType = info.getType().evaluate(t.getScope(), typeRegistry);
+            validator.expectCanCast(t, n, infoType, type);
+            type = infoType;
+          }
+    
+          if (info.isImplicitCast() && !inExterns) {
+            String propName = n.getType() == Token.GETPROP ?
+                n.getLastChild().getString() : "(missing)";
+            compiler.report(
+                t.makeError(n, ILLEGAL_IMPLICIT_CAST, propName));
+          }
+        }
+    
+        if (n.getJSType() == null) {
+          n.setJSType(type);
+        }
+      }
+
+}
+
+
+
+Patch for class javascript.jscomp.TypeCheck.java: 
+diff --git a/src/com/google/javascript/jscomp/TypeCheck.java b/src/com/google/javascript/jscomp/TypeCheck.java
+index b05fbc4..8077e0d 100644
+--- a/src/com/google/javascript/jscomp/TypeCheck.java
++++ b/src/com/google/javascript/jscomp/TypeCheck.java
+@@ -1406,13 +1406,10 @@ public class TypeCheck implements NodeTraversal.Callback, CompilerPass {
+     Node parameter = null;
+     Node argument = null;
+     while (arguments.hasNext() &&
+-           (parameters.hasNext() ||
+-            parameter != null && parameter.isVarArgs())) {
++           parameters.hasNext()) {
+       // If there are no parameters left in the list, then the while loop
+       // above implies that this must be a var_args function.
+-      if (parameters.hasNext()) {
+         parameter = parameters.next();
+-      }
+       argument = arguments.next();
+       ordinal++;
+ 
+
+
+
+
+
+
+
+Now, let's start:

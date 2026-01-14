@@ -1,0 +1,41 @@
+### Bug Report: Assertion Failure in CategoryPlot#getRangeAxisIndex
+
+### 1. Test Case Analysis:
+- **Summary of the Failing Test Case:**  
+The test case `testGetRangeAxisIndex` is designed to verify the correct functionality of the `getRangeAxisIndex(ValueAxis axis)` method in the `CategoryPlot` class. It ensures that the method returns the correct index for a given range axis and handles various edge cases, including non-existent axes and null values.
+
+- **Expected vs. Actual Behavior:**  
+  - **Expected Behavior:** 
+    - When passing an existing range axis (`rangeAxis1`), the method should return its corresponding index (`0`).
+    - For a non-registered range axis (`rangeAxis2`), the method should return `-1`.
+    - After setting `rangeAxis2` at index `1`, it should return `1` for `rangeAxis2`.
+    - Passing a new, unregistered `NumberAxis` instance should return `-1`.
+    - The method should throw an `IllegalArgumentException` when provided with `null`.
+  
+  - **Actual Behavior:** 
+    The actual stack trace shows an `AssertionFailedError` during the evaluation of the condition where the method should return `-1` for an unregistered axis. The error occurs on the line evaluating `assertEquals(-1, plot.getRangeAxisIndex(new NumberAxis("Y2")));` in `CategoryPlotTests.java:761`. This indicates a failure in the implementation, likely returning an unexpected value instead of `-1`.
+
+- **Key Observations:**  
+  - The test fails specifically at asserting the return value of `getRangeAxisIndex` for a new `NumberAxis("Y2")` not previously set in the `plot`.
+  - The stack trace points directly to the faulty areas in `CategoryPlot#getRangeAxisIndex`, indicating possible mishandling of the index search, particularly for newly created axes that are not registered in the axes collection.
+
+### 2. Buggy Class Identification
+- **Class and Path Summaries:**  
+  The bug is primarily located in the `CategoryPlot` class, specifically in the `chart.plot.CategoryPlot.java` file. This class manages the axes of a categorized plot, making it crucial for the proper functioning of the methods for retrieving axis indices.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+- **Review of Buggy Methods:**  
+  The problematic methods are:
+  - **getDomainAxisIndex(CategoryAxis axis):** 
+    This method checks for the index of the passed domain axis. According to the patch, it previously did not handle null inputs correctly. However, ignoring the null checks does not directly contribute to the failure observed in this test case.
+  
+  - **getRangeAxisIndex(ValueAxis axis):** 
+    This is the critical buggy method. The logic seems correct, but the original implementation allowed null values and did not check the state of `rangeAxes` thoroughly. The lack of handling for non-existent objects led to returning an incorrect index instead of `-1`.
+
+- **Review of Bug Patch:**  
+  The patch implements proper handling for a `null` argument in both `getDomainAxisIndex` and `getRangeAxisIndex`, throwing an `IllegalArgumentException` if encountered. Importantly, the patch changes do not affect the core logic that led to the test failure but do enforce safe coding practices for argument inputs. The core issue remains in ensuring checks are made against the collection's contents to confirm if the axis truly exists in the `rangeAxes` list.
+
+### 4. Summary of the bug
+The bug arises from the `getRangeAxisIndex` method, which fails to correctly identify whether a passed axis exists within the registered range axes, particularly when dealing with newly created instances. The patch enhances null argument handling but does not address the primary logical error regarding the absence checks for the axis. Further investigation into the logic pre-patch indicates that the failure lies in how the collection is queried, leading to the assertion failure while testing.
+
+For a complete resolution, additional checks may be warranted in `getRangeAxisIndex` to ensure only valid, registered axes yield their indices while unregistered ones immediately return `-1`.

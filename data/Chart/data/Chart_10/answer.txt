@@ -1,0 +1,57 @@
+# Bug Report
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**
+  The test case `testGenerateURLFragment` aims to validate the behavior of the `generateToolTipFragment` method from the `StandardToolTipTagFragmentGenerator` class. It checks if the method correctly generates the HTML tooltip attributes with the expected text formatting and HTML escaping.
+
+- **Expected vs. Actual Behavior:**
+  - **Expected Behavior:** The expected output for the call `generateToolTipFragment("Series \"A\", 100.0")` is:
+    ```
+    title="Series &quot;A&quot;, 100.0" alt=""
+    ```
+  - **Actual Behavior:** The method currently returns:
+    ```
+    title="Series ["A"], 100.0" alt=""
+    ```
+  - **Failure Details:** A `junit.framework.ComparisonFailure` is thrown because the expected string contains `&quot;` (the HTML escape for quotes) whereas the returned string contains the quotes directly: `["A"]`. The failure occurs at:
+    ```
+    org.jfree.chart.imagemap.junit.StandardToolTipTagFragmentGeneratorTests::testGenerateURLFragment
+    ```
+
+- **Key Observations:**
+  - The key anomaly in the test failure is the discrepancy in the use of HTML escaping for quotes. The expected tooltip string is HTML-escaped, while the output of the method does not escape the quotes. This indicates that the function responsible for escaping HTML characters (`ImageMapUtilities.htmlEscape`) is either not called or is missing from the code when generating the tooltip fragment.
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**
+  The failing test case logically interacts with the following class:
+  - **Class:** `StandardToolTipTagFragmentGenerator`
+  - **Path:** `chart.imagemap.StandardToolTipTagFragmentGenerator`
+  
+  This class is tasked with generating tooltip HTML attributes, and the failing test indicates that it does not perform the expected HTML escaping for quote characters.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+  The buggy method is `generateToolTipFragment`. It is declared as follows:
+  ```java
+  public String generateToolTipFragment(String toolTipText) {
+        return " title=\"" + toolTipText
+            + "\" alt=\"\"";
+  }
+  ```
+  This method concatenates the tooltip text directly into the returned string without applying any HTML escaping.
+
+- **Review of Bug Patch:**
+  The patch for this class modifies the `generateToolTipFragment` method as follows:
+  ```java
+  - return " title=\"" + toolTipText
+  + return " title=\"" + ImageMapUtilities.htmlEscape(toolTipText)
+  ```
+  - **Root Cause of the Bug:** The root cause of the bug was the absence of HTML escaping for special characters, particularly quotes, causing malformed HTML when the tooltip string was generated.
+  - **Bug Patch Fix Explanation:** The patch fixes the problem by incorporating the method `ImageMapUtilities.htmlEscape`, which properly escapes HTML special characters, ensuring that characters like quotes are replaced with their HTML entities (e.g., `"` is converted to `&quot;`). This prevents any issues when the tooltip fragment is rendered in a browser or other HTML viewers.
+
+### 4. Summary of the Bug
+
+The bug in the `StandardToolTipTagFragmentGenerator` class was due to a failure to escape special HTML characters in tooltip text when generating the HTML attributes. This led to incorrect HTML output and caused the test case `testGenerateURLFragment` to fail, as the expected output included HTML-escaped characters whereas the actual output did not. The resolution involved updating the `generateToolTipFragment` method to utilize the `ImageMapUtilities.htmlEscape` method to ensure that all potentially problematic characters are correctly escaped before being included in the output string. This fix allows the tooltip generation to produce valid HTML output consistently.

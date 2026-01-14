@@ -1,0 +1,46 @@
+## Bug Report
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case
+
+The failing test case `testLends10` is designed to verify how the Closure Compiler handles type checking in situations where the `@lends` annotation is used. Specifically, it assesses if the compiler can correctly recognize and apply the `@lends` annotation to functions or objects in JavaScript code during its type inference process.
+
+#### Expected vs. Actual Behavior
+
+- **Expected Behavior:** The `testLends10` test case expects the compilation error to indicate an "inconsistent return type," implying the type system should detect a mismatch between expected and actual return types of functions or methods annotated with `@lends`.
+- **Actual Behavior:** Instead of the expected error, the compiler throws a different error: "Variable Foo.prototype not declared before @lends annotation." This suggests that the compiler detects an improper usage or timing of the `@lends` annotation but fails to address the actual type inconsistency it was designed to catch.
+
+#### Key Observations
+
+- The error message "Variable Foo.prototype not declared before @lends annotation" indicates that the `@lends` annotation is being processed before the declaration of the related variable or function.
+- This error suggests a problem with the order of processing nodes within the compiler's AST, particularly when handling `@lends` annotations.
+- The stack trace reveals that the test fails during the type-checking phase, pointing towards issues in how types are assigned or checked when `@lends` is present.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries
+
+Based on the project path summaries, the bug likely lies within the `TypedScopeCreator` class. This class is responsible for constructing symbol tables with type information, which aligns with the type-checking and annotation processing errors seen in the test case. Specifically, the methods related to processing object literals and handling JSDoc annotations such as `@lends` in the `TypedScopeCreator` seem to be the root cause.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+
+- **Method: `visit(NodeTraversal t, Node n, Node parent)`**
+  - Originally, this method included logic to manage nodes associated with `@lends` annotations. It collected these nodes and attempted to process them later, leading to the observed error regarding undeclared variables.
+
+- **Method: `attachLiteralTypes(NodeTraversal t, Node n)`**
+  - This method incorrectly deferred the processing of object literals with a `@lends` annotation, collecting them for later processing instead of handling them immediately. This led to errors when the corresponding variable or type was not declared in time.
+
+#### Review of Bug Patch
+
+The patch removes the logic that defers handling of object literals with `@lends` annotations:
+
+- **Removed Code:** The patch eliminates the logic that adds object literals with `@lends` annotations to a list (`lentObjectLiterals`) for deferred processing. By removing this deferred processing mechanism, it allows the compiler to handle `@lends` annotations immediately, preventing errors related to undeclared symbols.
+- **Root Cause of the Bug:** The root cause was the delayed processing of `@lends` annotated literals, preventing the compiler from correctly associating annotations with their intended targets.
+- **Bug Fix Impact:** By directly defining object literals, including those with `@lends` annotations, the fix ensures that type information is correctly inferred and associated during the initial traversal, avoiding errors related to undeclared variables.
+
+### 4. Summary of the Bug
+
+The bug in the Closure Compiler involved the incorrect handling of the `@lends` annotation due to deferred processing. This led to scenarios where the compiler could not establish correct type relationships for objects and functions annotated with `@lends`, resulting in errors when trying to type-check the code. The fix involved removing the deferred processing of these annotations, ensuring that all necessary type information is correctly established during the initial pass, thus resolving errors related to undeclared variables when using `@lends`.

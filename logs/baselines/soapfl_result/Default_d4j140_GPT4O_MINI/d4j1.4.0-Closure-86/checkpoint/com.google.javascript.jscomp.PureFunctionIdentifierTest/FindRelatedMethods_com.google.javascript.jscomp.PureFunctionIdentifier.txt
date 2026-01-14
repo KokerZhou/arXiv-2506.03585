@@ -1,0 +1,16 @@
+```
+[1] **com.google.javascript.jscomp.PureFunctionIdentifier::process(Node,Node)**: This method initializes the externs and root nodes, traverses the externs and root ASTs using `NodeTraversal.traverse` with `FunctionAnalyzer`, calls `propagateSideEffects` to analyze side effects, and then calls `markPureFunctionCalls` to mark function calls as pure. It is crucial for determining the purity of function calls and may be failing to correctly identify side effects in the tested scenarios.
+
+[4] **com.google.javascript.jscomp.PureFunctionIdentifier::propagateSideEffects()**: This method builds a graph of function calls and propagates side effect information. It calls `getCallableDefinitions` to retrieve definitions for called functions and uses `FixedPointGraphTraversal` to compute the fixed point of side effects. If the propagation logic is flawed, it could lead to incorrect side effect detection.
+
+[5] **com.google.javascript.jscomp.PureFunctionIdentifier::markPureFunctionCalls()**: This method sets the side effect properties at pure function call sites. It calls `getCallableDefinitions` to determine the definitions of function calls. If this method incorrectly marks calls as pure or impure, it would directly affect the test outcomes.
+
+[11] **com.google.javascript.jscomp.PureFunctionIdentifier$FunctionAnalyzer::visitAssignmentOrUnaryOperator(FunctionInformation,Scope,Node,Node,Node)**: This method records side effects caused by assignment or unary operations. It checks the left-hand side and may call `setTaintsGlobalState` or `blacklistLocal`. If it fails to accurately assess local modifications, it could lead to incorrect side effect reporting.
+
+[12] **com.google.javascript.jscomp.PureFunctionIdentifier$FunctionAnalyzer::visitCall(FunctionInformation,Node)**: This method records information about a call site. It checks for side effects and may call `appendCall` on `sideEffectInfo`. If it misclassifies calls as having side effects when they do not, it would contribute to the test failures.
+
+[13] **com.google.javascript.jscomp.PureFunctionIdentifier$FunctionAnalyzer::visitFunction(NodeTraversal,Node,Node,Node)**: This method records function information and checks for annotations. It may call `setTaintsReturn`, `setTaintsGlobalState`, or report errors based on annotations. If it incorrectly interprets function annotations, it could lead to misclassification of function purity.
+
+[36] **com.google.javascript.jscomp.PureFunctionIdentifier::getCallThisObject(Node)**: This method analyzes a call site to extract the node that acts as "this" inside the call. If it fails to correctly identify the context of `this`, it may lead to incorrect side effect assessments.
+
+```

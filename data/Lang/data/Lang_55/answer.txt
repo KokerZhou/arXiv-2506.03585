@@ -1,0 +1,69 @@
+# Bug Report
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case:
+The failing test case (`testLang315`) is designed to verify that when the `StopWatch` is suspended and then stopped, the total elapsed time recorded reflects only the duration of the active timing session prior to suspension. The test specifically checks whether the time captured during the suspended state is equal to the time recorded upon stopping the stopwatch, which should be identical as the timer does not run during suspend.
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior:** When the stopwatch is suspended, it should not track any time, and thus the time recorded before suspension should equal the time recorded on stopping the stopwatch. As such, `suspendTime` should equal `totalTime`.
+- **Actual Behavior:** The `suspendTime` does not equal `totalTime`, indicating the clock continues running incorrectly during the suspended state and thus violates the expected behavior defined in the `StopWatch` functionality.
+
+**Failure Details:**
+- **Failure Reason:** An `AssertionFailedError` is observed due to the `assertTrue` check failing with the condition `suspendTime == totalTime`.
+- **Key Stack Trace:**
+    ```
+    junit.framework.AssertionFailedError
+        at junit.framework.Assert.fail(Assert.java:55)
+        at junit.framework.Assert.assertTrue(Assert.java:22)
+        at junit.framework.Assert.assertTrue(Assert.java:31)
+        at junit.framework.TestCase.assertTrue(TestCase.java:201)
+        at org.apache.commons.lang.time.StopWatchTest.testLang315(StopWatchTest.java:120)
+    ```
+
+#### Key Observations:
+1. The test attempts to track elapsed time using the `suspend` and `stop` methods. 
+2. The source code shows `stop()` was designed to capture the current time regardless of whether the stopwatch is in a suspended or running state, leading to erroneous recordings during suspension.
+
+---
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries:
+- The functionality being tested primarily resides within the `StopWatch` class located at `commons.lang.time.StopWatch.java`. This class manages the stopwatch's startup, timing sessions (running, suspended, and stopped), and appropriately handling state transitions to measure elapsed time.
+
+---
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods:
+- **Method:** `public void stop()`
+   - **Functionality:** The `stop()` method is responsible for marking the end of a timing session and capturing the total elapsed time. However, it mistakenly includes time captured during a `suspend()` call, as it sets `stopTime` to the current time without distinguishing between running and suspended states.
+
+#### Review of Bug Patch:
+**Bug Patch Information:**
+- Code modified from:
+  ```java
+  if(this.runningState != STATE_RUNNING && this.runningState != STATE_SUSPENDED) {
+      throw new IllegalStateException("Stopwatch is not running. ");
+  }
+  if(this.runningState == STATE_RUNNING) {
+      stopTime = System.currentTimeMillis();
+  }
+  ```
+  To:
+  ```java
+  if(this.runningState != STATE_RUNNING && this.runningState != STATE_SUSPENDED) {
+      throw new IllegalStateException("Stopwatch is not running. ");
+  }
+  stopTime = System.currentTimeMillis();
+  ```
+  
+- **Root Cause:** The bug occurred because the stopwatch did not differentiate how `stopTime` was assigned based on its state (running or suspended). This led to time being incorrectly counted even when the stopwatch was suspended.
+
+- **Bug Fix Explanation:** The patch eliminates the conditional statement that checked if the stopwatch was running before assigning `stopTime`. This ensures that when the `stop()` method is called while in `STATE_SUSPENDED`, it effectively prevents any time from being accounted during the suspended phase, thus accurately reflecting the intended behavior of the `StopWatch`.
+
+---
+
+### 4. Summary of the Bug
+The bug in the `StopWatch` class, specifically within the `stop()` method, caused it to incorrectly log elapsed time when stopping the stopwatch in a suspended state. The bug was identified through the `testLang315` test case that failed due to an increase in time even when the stopwatch was expected to be paused. The subsequent patch rectified the condition under which `stopTime` was set, directly addressing the oversight in method logic, thus restoring the intended functionality of accurate timing in relation to `suspend()` and `stop()` operations.

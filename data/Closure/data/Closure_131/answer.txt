@@ -1,0 +1,37 @@
+## Bug Report for Closure Compiler
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case**: 
+  The `testQuotedProps` test case is intended to verify the handling of JavaScript object property names that include Unicode characters in quoted form. This test evaluates whether the compiler keeps the Unicode property names inside quotes in the JavaScript Abstract Syntax Tree (AST).
+
+- **Expected vs. Actual Behavior**: 
+  - **Expected Behavior**: The input `({'a\u0004b':0})` should remain unchanged because Unicode characters in property names require quotes.
+  - **Actual Behavior**: The compiler outputs `({ab:0})`, where the Unicode property name is not retained in quotes, leading to a discrepancy between expected and actual outputs. This resulted in the test failing due to an inequality in node trees, specifically at the `STRING_KEY` level of the AST.
+
+- **Key Observations**: 
+  - The test failure is due to a discrepancy in how property names are retained in the AST.
+  - The expected property name `a\u0004b` was lost as quotes indicating a Unicode sequence were removed.
+  - Critical clue: The specific test case `testSame("({'a\u0004b':0})")` indicates the failure point.
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries**: 
+  - The class `ConvertToDottedProperties` logically aligns with the functionality that transforms string property names to dot notation in the AST. This suggests a potential area where modifications to property names could be tracked.
+  - The `TokenStream` class, which handles tokenization for lexical analysis and identifiers, is directly involved and identified as problematic with its method `isJSIdentifier`. This method's behavior directly impacts the failure seen in `testQuotedProps`.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods**: 
+  - The buggy code is located within the `TokenStream` class, specifically within the `isJSIdentifier` method.
+  - The method is responsible for checking validity of JavaScript identifier names using Java's `Character.isJavaIdentifierStart` and `Character.isJavaIdentifierPart`.
+  - The method incorrectly allows non-displayable Unicode control characters like `\u0004` to be treated as valid identifier parts, resulting in non-quoted conversion.
+
+- **Review of Bug Patch**: 
+  - Root Cause: The core issue originates from failing to filter out ASCII control characters, which should not constitute valid parts of JavaScript identifiers in property names.
+  - Bug patch adjustment: The patch introduces a check using `Character.isIdentifierIgnorable`, ensuring that ASCII control characters, which should be ignored, are accurately flagged and disallowed as valid parts of JavaScript identifiers.
+  - By negating `Character.isIdentifierIgnorable`, the patch ensures the proper identification and handling of character sequences requiring quotation, effectively maintaining Unicode sequences within property names as quoted strings in the AST.
+
+### 4. Summary of the Bug
+
+The bug in the Closure Compiler arises from how object properties with Unicode characters are handled in the AST, particularly in situations requiring quotes around Unicode sequences to maintain valid JS syntax. Inaccuracies in Java identifier checks allowed non-displayable characters to pass as valid identifier names in property conversions, resulting in unquoted output during processing. Applying the patch corrects this oversight, ensuring the proper encapsulation of such property names, hence resolving the related test case failure.

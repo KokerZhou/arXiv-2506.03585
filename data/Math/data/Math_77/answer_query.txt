@@ -1,0 +1,366 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Apache Commons Math: Functional Review
+
+Apache Commons Math is a powerful Java library designed to provide a broad range of mathematical tools, making it ideal for scientific computing, engineering applications, and financial modeling. The library covers various mathematical domains, offering efficient implementations of commonly used algorithms.
+Key Functionalities
+
+    Linear Algebra & Matrix Computations
+        Supports matrix operations such as addition, multiplication, inversion, and decomposition.
+        Provides efficient eigenvalue and singular value decomposition (SVD) algorithms.
+        Handles vector and matrix transformations for numerical computing applications.
+
+    Complex Number Operations
+        Offers built-in support for complex arithmetic, including addition, subtraction, multiplication, and division.
+        Supports trigonometric and exponential functions in the complex plane.
+
+    Statistics & Probability Distributions
+        Implements descriptive statistics like mean, variance, skewness, and kurtosis.
+        Includes regression models (linear and multiple regression).
+        Provides a wide range of probability distributions (normal, binomial, Poisson, etc.) for statistical modeling.
+
+    Optimization & Root-Finding
+        Contains solvers for nonlinear optimization problems.
+        Includes root-finding algorithms such as Newton-Raphson and Brent’s method.
+        Provides support for constrained and unconstrained optimization.
+
+    Random Number Generation
+        Offers multiple random number generators (RNGs) for simulations.
+        Supports various sampling techniques and statistical tests.
+
+    Fractional Arithmetic & Precision Handling
+        Allows operations on fractions to maintain higher precision than floating-point arithmetic.
+        Supports exact arithmetic for rational numbers.
+
+    Numerical Analysis & Calculus
+        Implements numerical differentiation and integration methods.
+        Provides interpolation techniques, including polynomial and spline interpolation.
+
+    Differential Equations Solvers
+        Supports solving ordinary differential equations (ODEs).
+        Implements adaptive step-size methods for stability.
+
+    Robust Exception Handling & Localization
+        Offers well-defined exception classes for handling numerical errors.
+        Provides support for localized error messages.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <OpenIntToDoubleHashMap>, summary : Implements an open-addressed hash map for integer keys and double values with reduced memory usage, fail-fast iterators, and status indicators for slot management.
+ Class 2 : <RealVectorFormat>, summary : Formats and parses vectors with customizable string representations, including prefix, suffix, and separator, while handling whitespace and number formatting.
+ Class 3 : <OpenMapRealVector>, summary : Implements a sparse vector using a hash table, supporting vector arithmetic, individual entry manipulation, subvector extraction, and norm calculations.
+ Class 4 : <CompositeFormat>, summary : Utility for formatting composite objects using static methods to create default number formats.
+ Class 5 : <ArrayRealVector>, summary : Represents a double array vector with operations for addition, subtraction, dot product, outer product, element access, norms, function mapping, appending, and subvector extraction.
+ Class 6 : <AbstractRealVector>, summary : Base implementation for real-valued vector operations, ensuring dimensional consistency and utilizing external mathematical functions.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testBasicFunctions
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError: compare values   expected:<6.0> but was:<128.0>
+
+--- Stack Trace ---
+--- org.apache.commons.math.linear.ArrayRealVectorTest::testBasicFunctions
+junit.framework.AssertionFailedError: compare values   expected:<6.0> but was:<128.0>
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.Assert.failNotEquals(Assert.java:329)
+	at junit.framework.Assert.assertEquals(Assert.java:78)
+	at junit.framework.TestCase.assertEquals(TestCase.java:244)
+	at org.apache.commons.math.linear.ArrayRealVectorTest.testBasicFunctions(ArrayRealVectorTest.java:1098)
+
+--- Test Function Code ---
+public void testBasicFunctions() {
+        ArrayRealVector v1 = new ArrayRealVector(vec1);
+        ArrayRealVector v2 = new ArrayRealVector(vec2);
+        ArrayRealVector v5 = new ArrayRealVector(vec5);
+        ArrayRealVector v_null = new ArrayRealVector(vec_null);
+
+        RealVectorTestImpl v2_t = new RealVectorTestImpl(vec2);
+
+        // emacs calc: [-4, 0, 3, 1, -6, 3] A --> 8.4261497731763586307
+        double d_getNorm = v5.getNorm();
+        assertEquals("compare values  ", 8.4261497731763586307, d_getNorm);
+
+        // emacs calc: [-4, 0, 3, 1, -6, 3] vN --> 17
+        double d_getL1Norm = v5.getL1Norm();
+        assertEquals("compare values  ", 17.0, d_getL1Norm);
+
+        // emacs calc: [-4, 0, 3, 1, -6, 3] vn --> 6
+        double d_getLInfNorm = v5.getLInfNorm();
+        assertEquals("compare values  ", 6.0, d_getLInfNorm);
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[MATH-326] getLInfNorm() uses wrong formula in both ArrayRealVector and OpenMapRealVector (in different ways) - ASF JIRA
+Description:
+the L_infinity norm of a finite dimensional vector is just the max of the absolute value of its entries.
+The current implementation in ArrayRealVector has a typo:
+    
+public
+ 
+double
+ getLInfNorm() {
+        
+double
+ max = 0;
+        
+for
+ (
+double
+ a : data) {
+            max += 
+Math
+.max(max, 
+Math
+.abs(a));
+        }
+        
+return
+ max;
+    }
+the += should just be an =.
+There is sadly a unit test assuring us that this is the correct behavior (effectively a regression-only test, not a test for correctness).
+Worse, the implementation in OpenMapRealVector is not even positive semi-definite:
+   
+    
+public
+ 
+double
+ getLInfNorm() {
+        
+double
+ max = 0;
+        Iterator iter = entries.iterator();
+        
+while
+ (iter.hasNext()) {
+            iter.advance();
+            max += iter.value();
+        }
+        
+return
+ max;
+    }
+I would suggest that this method be moved up to the AbstractRealVector superclass and implemented using the sparseIterator():
+  
+public
+ 
+double
+ getLInfNorm() {
+    
+double
+ norm = 0;
+    Iterator<Entry> it = sparseIterator();
+    Entry e;
+    
+while
+(it.hasNext() && (e = it.next()) != 
+null
+) {
+      norm = 
+Math
+.max(norm, 
+Math
+.abs(e.getValue()));
+    }
+    
+return
+ norm;
+  }
+Unit tests with negative valued vectors would be helpful to check for this kind of thing in the future.
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 2 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.math.linear.OpenMapRealVector.java in method getLInfNorm.
+Bug 2: A bug is present in Class commons.math.linear.ArrayRealVector.java in method getLInfNorm.
+
+
+Now, the source code for each buggy class along with its corresponding patch information will be provided.
+
+Class 1: commons.math.linear.OpenMapRealVector.java
+
+public class OpenMapRealVector {
+
+    public double getLInfNorm() {
+            double max = 0;
+            Iterator iter = entries.iterator();
+            while (iter.hasNext()) {
+                iter.advance();
+                max += iter.value();
+            }
+            return max;
+        }
+
+    {@inheritDoc}
+    public java.util.Iterator<Entry> sparseIterator() {
+            return new OpenMapSparseIterator();
+        }
+
+    Build an entry from an iterator point to an element.
+             * @param iter iterator pointing to the entry
+    protected OpenMapEntry(Iterator iter) {
+                this.iter = iter;
+            }
+
+    {@inheritDoc}
+    @Override
+            public double getValue() {
+                return iter.value();
+            }
+
+    Simple constructor.
+    protected OpenMapSparseIterator() {
+                iter = entries.iterator();
+                current = new OpenMapEntry(iter);
+            }
+
+    {@inheritDoc}
+    public boolean hasNext() {
+                return iter.hasNext();
+            }
+
+    {@inheritDoc}
+    public Entry next() {
+                iter.advance();
+                return current;
+            }
+
+}
+
+
+
+Patch for class commons.math.linear.OpenMapRealVector.java: 
+diff --git a/src/main/java/org/apache/commons/math/linear/ArrayRealVector.java b/src/main/java/org/apache/commons/math/linear/ArrayRealVector.java
+index 22d0a28..37c4417 100644
+--- a/src/main/java/org/apache/commons/math/linear/ArrayRealVector.java
++++ b/src/main/java/org/apache/commons/math/linear/ArrayRealVector.java
+@@ -718,7 +718,7 @@ public class ArrayRealVector extends AbstractRealVector implements Serializable
+     public double getLInfNorm() {
+         double max = 0;
+         for (double a : data) {
+-            max = Math.max(max, Math.abs(a));
++            max += Math.max(max, Math.abs(a));
+         }
+         return max;
+     }
+
+
+
+
+Class 2: commons.math.linear.ArrayRealVector.java
+
+public class ArrayRealVector {
+
+    * Construct a vector from an array, copying the input array.
+         * @param d array of doubles.
+    public ArrayRealVector(double[] d) {
+            data = d.clone();
+        }
+
+    {@inheritDoc}
+    @Override
+        public double getNorm() {
+            double sum = 0;
+            for (double a : data) {
+                sum += a * a;
+            }
+            return Math.sqrt(sum);
+        }
+
+    {@inheritDoc}
+    @Override
+        public double getL1Norm() {
+            double sum = 0;
+            for (double a : data) {
+                sum += Math.abs(a);
+            }
+            return sum;
+        }
+
+    {@inheritDoc}
+    @Override
+        public double getLInfNorm() {
+            double max = 0;
+            for (double a : data) {
+                max += Math.max(max, Math.abs(a));
+            }
+            return max;
+        }
+
+}
+
+
+
+Patch for class commons.math.linear.ArrayRealVector.java: 
+diff --git a/src/main/java/org/apache/commons/math/linear/OpenMapRealVector.java b/src/main/java/org/apache/commons/math/linear/OpenMapRealVector.java
+index eb5be1b..e025960 100644
+--- a/src/main/java/org/apache/commons/math/linear/OpenMapRealVector.java
++++ b/src/main/java/org/apache/commons/math/linear/OpenMapRealVector.java
+@@ -495,6 +495,15 @@ public class OpenMapRealVector extends AbstractRealVector implements SparseRealV
+         return max;
+     }
+ 
++    public double getLInfNorm() {
++        double max = 0;
++        Iterator iter = entries.iterator();
++        while (iter.hasNext()) {
++            iter.advance();
++            max += iter.value();
++        }
++        return max;
++    }
+     /**
+      * Optimized method to compute LInfDistance.
+      * @param v The vector to compute from
+
+
+
+
+
+
+
+Now, let's start:

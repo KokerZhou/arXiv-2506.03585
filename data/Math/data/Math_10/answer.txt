@@ -1,0 +1,49 @@
+# Bug Report: [MATH-935] DerivativeStructure.atan2(y,x) does not handle special cases properly - ASF JIRA
+
+### 1. Test Case Analysis 
+
+#### Summary of the Failing Test Case
+The test case `testAtan2SpecialCases` is designed to verify the behavior of the `atan2` method in the `DerivativeStructure` class when both of its input arguments are set to `+0.0`. The expected result, according to the standard math function, is `0.0` for this specific scenario. 
+
+#### Expected vs. Actual Behavior
+In the test case, the expected behavior is that the output `pp.getValue()` should equal `0.0`, reflecting the mathematical expectation that `atan2(0, 0)` returns `0`. However, the actual output is `NaN` (Not a Number), indicating that the implementation does not correctly handle the special case where both inputs are zero.
+- **Failure Reason**: `junit.framework.AssertionFailedError: expected:<0.0> but was:<NaN>`
+- **Failure Location**: The failure occurs within the `DerivativeStructureTest::testAtan2SpecialCases` method at line 816.
+
+#### Key Observations
+- The output from the `atan2` function was `NaN` when it should have returned `0.0`.
+- The method involved in the test, `atan2`, lacks handling for specific cases of zero as inputs. 
+- The error message directly indicates that no valid computation for the combination of these inputs is carried out.
+
+---
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries
+The failing functionality can be traced back to the class **DSCompiler** located within the `org.apache.commons.math3.analysis.differentiation` package. The `atan2` method in this class is responsible for computing the two-argument arc tangent. The failure specifically points towards a lack of special case handling (for `0.0` values) within this class's method.
+
+---
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+The buggy method identified is `atan2` in the `DSCompiler` class:
+
+- **Method Purpose**: This method computes the arc tangent of `y` over `x`, but it failed to manage edge cases where both `x` and `y` are equal to zero.
+  
+- **Key Implementation Details**:
+    - The method computes values based on the mathematical definition of the arc tangent, splitting evaluations between where `x` is positive and negative.
+    - However, when both `x` and `y` are `0`, the method currently defaults to an unhandled state, resulting in the function returning `NaN`.
+
+#### Review of Bug Patch
+The following code block was added to the `atan2` method in the bug patch:
+```java
+result[resultOffset] = FastMath.atan2(y[yOffset], x[xOffset]);
+```
+- **Root Cause of the Bug**: The original implementation lacked a logical branch for equating both input values to `0`, leading to an undefined output.
+- **Patch Argument**: By integrating `FastMath.atan2`, the patch directly invokes the standard mathematics library's handling of these special cases. This ensures that the outputs for combinations of `(+0, +0)`, `(+0, -0)`, `(-0, +0)`, and `(-0, -0)` yield the correct results (0, +PI, -PI, etc.), thus fixing the NaN issue.
+
+---
+
+### 4. Summary of the Bug
+In conclusion, the bug within the `DerivativeStructure.atan2` method involved poor handling of specific input scenarios (both `0.0` values), leading to an unintended `NaN` output. The subsequent patch corrects this oversight by leveraging the expected behavior defined in established mathematical functions from `FastMath`. The successful integration of this fix is evidenced by passing the test case `testAtan2SpecialCases`, aligning the function's behavior with mathematical expectations.

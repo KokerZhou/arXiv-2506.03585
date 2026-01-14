@@ -1,0 +1,37 @@
+## Bug Report
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**
+  The test case `testIssue115` is designed to verify the correct optimization of variable assignments, specifically when using the `arguments` object within functions. It checks if the Closure Compiler properly transforms a function that manipulates `arguments` without introducing errors or unexpected changes.
+
+- **Expected vs. Actual Behavior:**
+  - **Expected Behavior:** The function should assign the `arguments` object directly without altering it as a node. The expected compiled output is `function f(){arguments=Array.prototype.slice.call(arguments,0);return arguments[0]}`.
+  - **Actual Behavior:** The actual output was `function f(){var arguments=Array.prototype.slice.call(arguments,0);return arguments[0]}`, which improperly introduced a variable definition `var arguments` causing scope issues.
+  - **Key Error Aspects:** The test failed due to incorrect handling of the `arguments` variable as a local variable, which resulted in a node tree mismatch.
+
+- **Key Observations:**
+  - The failure reports a node tree inequality. It highlights an introduction of a `VAR` node, which is not expected.
+  - The test failure is linked to unnecessary declarations of `var arguments`, potentially a bug in the naming normalization process within the compiler.
+  - The critical clue is the introduction of a `VAR` node for `arguments`, indicating a misinterpretation of scope or variable uniqueness.
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**
+  - **Class Identified:** `Normalize` class located in `javascript.jscomp.Normalize.java`.
+  - This class is responsible for various normalization processes in JavaScript code, including ensuring unique variable names and removing redundant declarations.
+  - Test case points logically to the `Normalize` class as it handles variable declarations and the uniqueness of variable names, which aligns with the problem of introducing an incorrect declaration of `arguments`.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+  - **Method Identified:** `process`
+  - **Functionality Review:** The `process` method traverses the AST (Abstract Syntax Tree) and is responsible for making variable declarations unique, which inadvertently introduced a `VAR` declaration for `arguments`.
+
+- **Review of Bug Patch:**
+  - **Root Cause:** The root cause of the bug is the timing and sequencing of when certain normalizations are applied. The `removeDuplicateDeclarations` method was being called before unique names were enforced, leading to premature processing.
+  - **Bug Fix Explanation:** The bug fix corrected the sequence by moving the call to `removeDuplicateDeclarations` after the unique name processing. This ensures that any duplicate declarations are removed only after names have been made unique, avoiding the unnecessary declaration of `var arguments`.
+
+### 4. Summary of the Bug
+
+When manipulating the `arguments` variable within a function, the closure compiler improperly introduced `var arguments` as a new and unnecessary variable declaration due to a mis-sequenced normalization process. The `Normalize` class's responsibility for handling unique naming and redundant variables caused it to handle this incorrectly. The patch resolves this by adjusting the order of operations, ensuring that the removal of duplicate declarations happens after making local names unique. The fix was to adjust these sequential operations within the `Normalize` class's `process` method, successfully addressing the bug without side effects.

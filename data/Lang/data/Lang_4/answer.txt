@@ -1,0 +1,55 @@
+### Bug Report
+
+---
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**
+  The test case `testLang882` is designed to verify that the `LookupTranslator` correctly translates a given `CharSequence` input. The test checks that the number of codepoints consumed during the translation is equal to 3.
+
+- **Expected vs. Actual Behavior:**
+  - **Expected Behavior:** The method `translate` is expected to consume 3 codepoints when translating the string "one".
+  - **Actual Behavior:** The test fails with an assertion error stating: "Incorrect codepoint consumption expected:<3> but was:<0>". This indicates that the translation was not performed as expected, and no codepoints were consumed.
+
+  **Key Observations:**
+  - The failure occurs when `lookupMap.get(subSeq)` returns null, indicating that the substring could not be found in the lookup table.
+  - The stack trace suggests that the issue arises within the `LookupTranslator` class, specifically in the `translate` method.
+  
+  ```java
+  // Test Function Code 
+  @Test
+  public void testLang882() throws IOException {
+      final LookupTranslator lt = new LookupTranslator(new CharSequence[][] { { new StringBuffer("one"), new StringBuffer("two") } });
+      final StringWriter out = new StringWriter();
+      final int result = lt.translate(new StringBuffer("one"), 0, out);
+      assertEquals("Incorrect codepoint consumption", 3, result);
+  }
+  ```
+  
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**
+  The test case points to the `LookupTranslator` class found in the `org.apache.commons.lang3.text.translate` package. It is responsible for translating character sequences based on a lookup table. The failing test highlights an issue with the logic implemented in this class, particularly in relation to how `CharSequence` instances are compared and stored.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+  - **Method 1:** `LookupTranslator.InetLookupTranslator(CharSequence[][] lookup)`
+    - This method initializes the `lookupMap` with `CharSequence` keys and values. The important aspect of this method is that it does not convert keys to `String` as warranted, which is necessary for proper equality check and has significant implications for using arbitrary `CharSequence` types as map keys.
+    
+  - **Method 2:** `int translate(CharSequence input, int index, Writer out)`
+    - This method is supposed to consume and translate the input character sequence. The failure of potentially finding keys in the `lookupMap` originates from how the keys are defined when translated. If the keys are arbitrary `CharSequence` instances that do not properly implement `equals()` and `hashCode()`, lookups will simply fail.
+
+- **Review of Bug Patch:**
+  The patch corrects the `lookupMap` definition to store `String` instead of `CharSequence`, ensuring that the keys can meaningfully participate in equality comparisons. The changes are as follows:
+  
+  ```java
+  private final HashMap<String, CharSequence> lookupMap; // Previous definition
+   
+  lookupMap = new HashMap<CharSequence, CharSequence>(); // Updated to allow CharSequence
+  ```
+
+  This modification rectifies the hashing and comparison mechanisms that allow proper lookups in the `translate` method. The `toString()` conversion on keys for fetching from `lookupMap` was removed, allowing it to retrieve values directly based on the stored keys.
+
+### 4. Summary of the Bug
+The bug identified with LANG-882 pertains to the `LookupTranslator` using arbitrary `CharSequence` instances as keys in a HashMap without considering the implications of the `equals()` and `hashCode()` contracts defined in the `CharSequence` interface. This leads to unexpected behavior in matching and hence fails test cases requiring correct translation. The bug fix involved restructuring the `lookupMap` to utilize `String` for keys, ensuring that correct equality checks are possible, and improving the overall functionality of the class when used with varying implementations of `CharSequence`. This enhancement allows the library to fulfill its intended purpose effectively and gives developers a reliable tool for text manipulation in Java.

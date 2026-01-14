@@ -1,0 +1,44 @@
+# Bug Report
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case
+The test case `testEventsScheduling` is designed to verify that the `DormandPrince853Integrator` correctly handles multiple event handlers during the integration of ordinary differential equations (ODEs). The integrator should appropriately trigger events and reset the state when an event occurs.
+
+#### Expected vs. Actual Behavior
+- **Expected Behavior**: The integrator should process the events in chronological order, updating all event states appropriately and ensuring that the state of the ODE is correct at each step. When an event handler requests a reset of the integration state, all other event handlers should get their states updated correctly.
+- **Actual Behavior**: The test failed due to an `AssertionFailedError`. This suggests that an event handler was not properly updating its state when another event triggered a `RESET_STATE`. Consequently, the state parameters `y` contained values that were unexpectedly large (up to 1.0e20), indicating that the system was using stale state information.
+  
+#### Key Observations
+- The failure occurs in the `evaluateStep` method of the `EventState` class as part of the integration process, leading to incorrect behavior where events were not scheduled as expected.
+- The stack trace points to a problem within `AbstractIntegrator.acceptStep`, which is responsible for managing the event states but fails to handle them properly when an event reset is triggered.
+- There are subsequent failures indicating that one event recalls old state data because the states for other event handlers were not refreshed after an event was processed.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries
+The failing test case triggers functionality within several classes, but primarily it points to the following classes:
+- **DormandPrince853Integrator**: Responsible for performing the integration utilizing the Dormand-Prince method.
+- **EventState**: Manages state and events related to ODE integration.
+- **AbstractIntegrator**: Provides the foundational logic for ODE integration and handling of events.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+- **Method**: `acceptStep` in `AbstractIntegrator.java`
+  - The method is responsible for accepting integration steps, triggering events, managing event states, and handling event resets.
+  - In detail, the method processes the events during the integration but has flaws in how it updates the states when a reset occurs. If one event handler resets the integration state, other event handlers may not receive correct updates, leading to stale dependencies.
+
+#### Review of Bug Patch
+The patch addresses the root cause:
+- It modifies the logic within the `acceptStep` method to ensure that only the relevant active event handler is updated when a reset is required. This change allows for correct state management even when multiple events are involved.
+- Notably, the patch ensures that `stepAccepted` is called only for the current event and eliminates prior logic that could lead to inconsistent states being used for evaluations in subsequent steps.
+
+The updated methodology in the patch guarantees that:
+1. Reset logic is more explicit, ensuring that the correct state is always used across all event handlers.
+2. Redundant updates for inactive event states are removed, resulting in reduced complexity and clearer control flow.
+
+### 4. Summary of the Bug
+The bug resides in the event-handling mechanism of the ODE integrator within the Apache Commons Math library, specifically under circumstances where multiple events trigger state resets. The erroneous behavior arises because the `acceptStep` method does not reliably update all event states following a reset request from any one of the event handlers. Consequently, when the next integration step evaluates events, it may access stale or incorrect state information, resulting in erroneous behavior and occasional extreme values in the model's calculations.
+
+To rectify this, a patch has been implemented that revises state management during the event-handling process in the `AbstractIntegrator` class, leading to consistent and correct behavior across multiple event handlers in ODE integrations. This fix will ensure that all event states are accurately reflected in all scenarios, enhancing the stability and reliability of the integration process.

@@ -1,0 +1,52 @@
+## Bug Report: [MATH-273] Basic variable is not found correctly in simplex tableau - ASF JIRA
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**
+  The test case `testSingleVariableAndConstraint` is designed to verify the functionality of the Simplex algorithm in optimizing a linear objective function with a given constraint. Specifically, it aims to ensure that the solution correctly identifies the maximum achievable value under the provided linear constraint. 
+
+- **Expected vs. Actual Behavior:**
+  - **Expected Behavior:** The optimization should yield a solution where the maximum value for `x` (the decision variable) satisfies the linear constraint (i.e., `x ≤ 10`). Thus, the expected output for the first variable in the solution should be `10.0`.
+  - **Actual Behavior:** Instead of returning `10.0`, the returned value is `0.0`, which indicates a failure in the optimization process, likely due to incorrect handling of basic variables in the Simplex tableau logic.
+
+- **Key Observations:**
+  - The failure message reported is `junit.framework.AssertionFailedError: expected:<10.0> but was:<0.0>`, indicating a mismatch between expected and actual results.
+  - The problem originates in the method `testSingleVariableAndConstraint` within the `SimplexSolverTest` class. The assumptions made by the Simplex tableau for determining whether a variable is basic appear to be flawed, as indicated by the error.
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**
+  The root cause of the issue is located in the `SimplexTableau` class within the method `getBasicRow`. This class is responsible for managing the tableau used by the Simplex algorithm, which includes determining the basic variables that are used in optimization. The incorrect logic in this method fails to correctly identify a variable as basic, leading to incorrect solutions.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+  The problematic method is `getBasicRow` in the `SimplexTableau` class:
+  ```java
+  private Integer getBasicRow(final int col) {
+      Integer row = null;
+      for (int i = getNumObjectiveFunctions(); i < getHeight(); i++) {
+          if (!MathUtils.equals(getEntry(i, col), 0.0, epsilon)) {
+              if (row == null) {
+                  row = i;
+              } else {
+                  return null;
+              }
+          }
+      }
+      return row;
+  }
+  ```
+  This method is intended to determine if a certain variable (represented by the column index `col`) is a basic variable in the context of linear optimization. It checks if there are any non-zero entries in the specified column of the tableau.
+
+- **Review of Bug Patch:**
+  The bug was identified as stemming from an incorrect assumption that a non-zero entry could designate a basic variable. The patch corrected the logic to:
+  ```diff
+  -            if (MathUtils.equals(getEntry(i, col), 1.0, epsilon) && (row == null)) {
+  +            if (!MathUtils.equals(getEntry(i, col), 0.0, epsilon)) {
+  ```
+  This change ensures that the method considers a basic variable as one that has a specific non-zero representation (1.0), not just any non-zero value. By refining this condition, the method reliably identifies the correct basic variables, which allows the optimization process to function correctly.
+
+### 4. Summary of the Bug
+
+The bug reported in this case arises from flawed logic in the `getBasicRow` method of the `SimplexTableau` class, which incorrectly identified basic variables during the simplex optimization process. The assumption that any non-zero entry could indicate a basic variable led to incorrect optimization results, specifically yielding a value of `0.0` instead of the expected `10.0`. The subsequent patch adjusted this logic to require a value of `1.0` for an entry to be considered a basic variable. This correction is expected to restore proper functionality of the optimization routine and pass the failing test case.

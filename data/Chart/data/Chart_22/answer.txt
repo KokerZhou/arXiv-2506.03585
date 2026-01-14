@@ -1,0 +1,48 @@
+### Bug Report
+
+#### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**  
+The test case `testRemoveColumnByKey` is designed to validate the functionality of removing a column from a 2D data structure (`KeyedObjects2D`) using a specific column key. In this test, the column key "C2" is set to be removed.
+
+- **Expected vs. Actual Behavior:**  
+Expected behavior is that the specified column ("C2") is removed from the data structure without any exceptions. However, the actual behavior results in an `UnknownKeyException`, stating: "The key (C2) is not recognised." This indicates that the column key doesn't exist in the collection when the `removeColumn` method is invoked.
+
+  Key aspects from the failure details and stack trace are as follows:
+  - **Failure Reason:** `org.jfree.data.UnknownKeyException: The key (C2) is not recognised.`
+  - **Stack Trace:** 
+    ```
+    org.jfree.data.junit.KeyedObjects2DTests::testRemoveColumnByKey
+    at org.jfree.data.KeyedObjects.removeValue(KeyedObjects.java:268)
+    at org.jfree.data.KeyedObjects2D.removeColumn(KeyedObjects2D.java:378)
+    at org.jfree.data.junit.KeyedObjects2DTests.testRemoveColumnByKey(KeyedObjects2DTests.java:391)
+    ```
+
+- **Key Observations:**  
+  The main observation is that when attempting to remove column "C2", it triggers `removeValue` method call within `KeyedObjects`, which fails because "C2" either isn't added correctly to the `KeyedObjects2D` structure or isn't being tracked properly. 
+
+#### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**  
+  The failing test case `testRemoveColumnByKey` logically points to the class `KeyedObjects2D`, particularly methods `removeColumn`, `removeObject`, and potentially the interaction with `KeyedObjects`. 
+
+#### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+  - **`removeColumn(Comparable columnKey)`**: This method attempts to find the column index for the given column key. If the key cannot be found, it throws an `UnknownKeyException`. In this case, the key "C2" cannot be found, causing the test to fail.
+  
+  - **`removeObject(Comparable rowKey, Comparable columnKey)`**: This method invokes `setObject(null, rowKey, columnKey)`, but does not effectively handle the situation where column keys are not established correctly, especially if `setObject` does not ensure the column is added when set.
+
+  - **`setObject(Object object, Comparable rowKey, Comparable columnKey)`**: This method appears to add the column key when a new object is set, but only if it’s part of an existing row. It may not consistently propagate or recognize a newly added column on preset scenarios if there was a misconfiguration.
+
+- **Review of Bug Patch:**
+  The patch addresses the following issues:
+  - Insufficient checks in `removeColumn` to verify the existence of the column key further downstream where other dependent methods interact with it.
+  - Simplified logic for removing objects from rows by using `rowData.getObject(columnKey)` instead of an index-based assurance which caused silent failures or false negatives on key checks.
+  - The fetching of indices from `getIndex` may have led to incorrect interactions if the structure wasn’t properly maintained, causing failures in dynamic states.
+
+The correction ensures that if a column key is already missing from the structure, appropriate exceptions are raised or handled gracefully, preventing silent errors down the line.
+
+#### 4. Summary of the bug
+
+The bug is identified in the `KeyedObjects2D` class within the `removeColumn` method, where the expected behavior of removing a column by its key results in an `UnknownKeyException` due to failure in recognising the key. The issue stems from the incorrect handling of row and column keys, particularly related to their addition and removal processes. The patch rectifies the identification and removal logic, ensuring that elements are checked against their actual existence in arrays/lists before manipulating the internal state.

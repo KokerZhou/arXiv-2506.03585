@@ -1,0 +1,49 @@
+# Bug Report
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case
+The test case `testMissedEndEvent` aims to verify that the classical Runge-Kutta integrator correctly handles the end time of integration by returning the exact final time specified (`tEvent`). The test should ensure that the numerical integration does not surpass the specified end of the integration range. 
+
+#### Expected vs. Actual Behavior
+- **Expected Behavior:** The integrator should return a final time (`finalT`) exactly equal to `tEvent` (1.8782503799999986E9) within a specified tolerance.
+- **Actual Behavior:** The assertion fails with an error message indicating the returned value (1.878250439999994E9) deviates from the expected final time of 1.8782503799999986E9. The deviation is significant enough to exceed the acceptable error tolerance.
+
+#### Key Observations
+- **Error Message:** `junit.framework.AssertionFailedError: expected:<1.8782503799999986E9> but was:<1.878250439999994E9>`.
+- **Stack Trace:** Points to the failure occurring in the `ClassicalRungeKuttaIntegratorTest` at the line performing the assertion.
+- The test indicates that the numerical computation exceeded the intended range, suggesting an issue with event detection or the handling of the end time.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries
+The failing test case logically points to the following classes involved in the integration process:
+
+- **Class 1: `ClassicalRungeKuttaIntegrator`** - This class implements the core functionality of the classical Runge-Kutta method for ODEs, likely the source of the bug since it directly controls the integration steps.
+- **Class 2: `CombinedEventsManager`** - This class orchestrates event handling, suggesting that there might be a problem with the detection or management of the end of time events.
+- The aforementioned classes are crucial for ensuring that events (especially the end of integration) are recognized and handled properly.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+1. **Class:** `RungeKuttaIntegrator`
+   - **Method:** `integrate`
+     - This method is responsible for executing the integration and managing the internal state through various stages. It is here that the exact tracking of steps is crucial to avoid overshooting the specification end time.
+   
+2. **Class:** `EmbeddedRungeKuttaIntegrator`
+   - **Method:** `integrate`
+     - Similar functionality but tailored for embedded Runge-Kutta methods which provide additional flexibility in step control.
+
+#### Review of Bug Patch
+- The bug is attributed to the handling of event timings. In the `integrate` methods of both classes, the logic that decides whether to accept the last computed step fails to accurately detect when the end of the integration should occur. This leads to integration continuing beyond the specified limits. The bug patch modifies how the integration loops handle the detection of events by correctly managing the step size adjustments when events are encountered.
+
+### 4. Summary of the Bug
+The root cause of the bug can be summarized as follows:
+- The integration process incorrectly manages the timing for end events, leading to numerical inaccuracies where the final integration time exceeds the specified end time.
+- The failure is primarily due to inadequacies in checking and handling step sizes relative to detected event times within the integration methods of both `RungeKuttaIntegrator` and `EmbeddedRungeKuttaIntegrator`.
+
+The patch for the integration methods correctly ensures that during integration, if an end event occurs, the integrator modifies the step size to be strictly less than the distance to the next event (end of integration), thereby avoiding overshooting the end limits in future computations. 
+
+---
+
+By addressing these issues, the functionality is expected to correctly halt at the desired end time, resolving the discrepancy highlighted in the failing test case.

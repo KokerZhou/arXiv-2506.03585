@@ -1,0 +1,58 @@
+# Bug Report
+
+### 1. Test Case Analysis:
+
+#### Summary of the Failing Test Case:
+The failing test case, `testSupplementaryUnescaping()`, is designed to verify that the `NumericEntityUnescaper` can correctly translate numeric character references in strings that represent supplementary Unicode characters. The specific input being tested is the character reference `&#68642;`, which should correspond to a Unicode supplementary character.
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior:** The expected output for the input `&#68642;` is the Unicode supplementary character represented by the two surrogate pairs, which, when combined, form `𐰢` (Unicode code point U+D803 U+DC22).
+- **Actual Behavior:** The actual output returned by the `NumericEntityUnescaper` was `ఢ` (Unicode code point U+0C22), which does not match the expected output.
+
+   **Key Failure Details:**
+   - Failing Test: `junit.framework.ComparisonFailure`
+   - Assertion Details: The failure occurred in the `assertEquals` function, where it was expected that the output should be `𐰢`, but it returned `ఢ`.
+
+#### Key Observations:
+- The specific error message indicates that the unescaping process failed to properly handle the numeric entity for the supplementary character.
+- The stack trace indicates the failure occurred in the `testSupplementaryUnescaping` method of the `NumericEntityUnescaperTest` class, specifically at line 33, which is where the assertion takes place.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries:
+The failing functionality points to the `NumericEntityUnescaper` class located in the path `commons.lang3.text.translate`. This class is responsible for translating numeric character references in both XML and HTML formats. The failure in the test case suggests that the unescaper logic in this class does not adequately address the translation of supplementary Unicode characters, crucially failing to encode characters with code points above `0xFFFF`.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods:
+The method identified as faulty is `translate` in the `NumericEntityUnescaper` class. The provided method parses numeric entities but does not properly handle characters with code points greater than `0xFFFF`, which are represented in Java as two separate `char` values (a surrogate pair). The relevant portion of the buggy implementation is as follows:
+
+```java
+if(entityValue > 0xFFFF) {
+    char[] chrs = Character.toChars(entityValue);
+    out.write(chrs[0]);
+    out.write(chrs[1]);
+} else {
+    out.write(entityValue);
+}
+```
+
+In its current form, if the `entityValue` exceeds `0xFFFF`, it does not appropriately write the surrogate pairs to the output.
+
+#### Review of Bug Patch:
+The patch for the `NumericEntityUnescaper` modifies the `translate` method to ensure proper handling of surrogate pairs. The critical change involves removing the conditional that incorrectly writes single characters for code points over `0xFFFF`:
+
+```diff
+-            if(entityValue > 0xFFFF) {
+-                char[] chrs = Character.toChars(entityValue);
+-                out.write(chrs[0]);
+-                out.write(chrs[1]);
+-            } else {
+```
+
+This removal enforces that all entity values are processed uniformly, ensuring that surrogate pairs for characters above `0xFFFF` are managed correctly.
+
+### 4. Summary of the Bug
+The bug in the `NumericEntityUnescaper` prevented the library from accurately unescaping numeric character references that represented supplementary Unicode characters. The root cause was the failure to account for surrogate pairs when the Unicode code point was above `0xFFFF`. The patch resolves this by correctly utilizing the `Character.toChars()` function to write both char values of the surrogate pair to the output stream, enabling proper unescaping of such references, thus fixing the failing test case. 
+
+Overall, the improvement bolsters the robustness of the `NumericEntityUnescaper` and its capability to handle a broader range of Unicode characters effectively.

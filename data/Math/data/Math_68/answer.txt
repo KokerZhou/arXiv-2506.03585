@@ -1,0 +1,57 @@
+## Bug Report
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case:
+The failing test case, `testMinpackJennrichSampson`, is designed to verify the correctness of the Levenberg-Marquardt optimization algorithm implemented in the Apache Commons Math library. Specifically, the test checks whether the optimization produces a result (the theoretical minimum value) that matches the expected value based on the Jennrich-Sampson objective function.
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior**: The test expects the output of the optimization process to closely match the theoretical minimum value `0.2578330049`.
+- **Actual Behavior**: The optimization process yields a result of `0.257819926636807`, which is significantly different from the expected value, leading to an `AssertionFailedError` being thrown.
+
+**Failure Details:**
+```plaintext
+junit.framework.AssertionFailedError: expected:<0.2578330049> but was:<0.257819926636807>
+at junit.framework.Assert.fail(Assert.java:57)
+at junit.framework.Assert.failNotEquals(Assert.java:329)
+at junit.framework.Assert.assertEquals(Assert.java:120)
+at junit.framework.Assert.assertEquals(TestCase.java:129)
+at org.apache.commons.math.optimization.general.MinpackTest$MinpackFunction.checkTheoreticalMinParams(MinpackTest.java:575)
+at org.apache.commons.math.optimization.general.MinpackTest.minpackTest(MinpackTest.java:503)
+at org.apache.commons.math.optimization.general.MinpackTest.testMinpackJennrichSampson(MinpackTest.java:325)
+```
+This stack trace indicates that the discrepancy was detected during the assertion in the test method itself.
+
+#### Key Observations:
+- The difference between the expected and actual values hints at a potential issue in the convergence criteria or the implementation of the optimization algorithm itself.
+- The bug report is titled `[MATH-362] LevenbergMarquardtOptimizer ignores the VectorialConvergenceChecker parameter passed to it`, suggesting that the optimizer does not respect the user's provided convergence conditions, leading to premature terminations or less optimal output.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries:
+The issue identified in the optimization process can be traced primarily to the following classes:
+- **LevenbergMarquardtOptimizer**: Responsible for implementing the core optimization algorithm adhering to the Levenberg-Marquardt method.
+- **AbstractLeastSquaresOptimizer**: Serves as the superclass providing foundational optimizations for least-squares problems, including various convergence checks.
+- **VectorialPointValuePair**: Utilized to encapsulate the points and corresponding function values during the optimization process.
+- **SimpleVectorialValueChecker**: Although not explicitly listed in the buggy behavior, it is implied in providing convergence checking which is crucial for the functioning of the optimizer.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+1. **doOptimize() in LevenbergMarquardtOptimizer**:
+   - This method orchestrates the optimization process, iterating to minimize the given objective function while checking for convergence criteria.
+   - The bug here involves not utilizing the `VectorialConvergenceChecker` which should define the precision required to determine if the optimization has reached a suitable solution. 
+
+2. **LevenbergMarquardtOptimizer Constructor**:
+   - The constructor initializes several parameters related to the optimization algorithm but defaults the convergence checker to `null`, ignoring user-set convergence criteria.
+   - This leads to a scenario where even with valid user parameters, optimal convergence might not be achieved.
+
+#### Review of Bug Patch:
+The patched implementation has adjusted the following points:
+- In the optimizer's constructor, the default for the convergence checker is set to `null` instead of a user-defined checker, overriding any intent to apply custom convergence logic.
+- The convergence check now makes appropriate calls to the `VectorialConvergenceChecker` instance when checking for convergence in the `doOptimize` method, thus ensuring that the user-specified thresholds are assessed properly.
+
+### 4. Summary of the Bug
+The bug in the Apache Commons Math library's `LevenbergMarquardtOptimizer` resulted from improper handling of the `VectorialConvergenceChecker` parameter, leading to assertions failing in the test cases due to non-optimal convergence behavior of the minimization process. The patch rectifies this by properly incorporating and utilizing user-defined convergence criteria, leading to expected and correct behavior in optimization accuracy as validated by the `testMinpackJennrichSampson`. 
+
+By ensuring that the optimization process respects the convergence parameters set by users, the resulting function values will align with expectations, thus passing the test case and improving the reliability of the library for mathematical computations.

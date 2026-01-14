@@ -1,0 +1,63 @@
+# Bug Report
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The test case `testIssue716` aims to validate the functionality of the `BracketingNthOrderBrentSolver` implementation within the Apache Commons Math library, specifically ensuring that the solver does not exceed the maximum evaluation count when attempting to find a root for a given function. This involves checking whether the solver can converge to a root value without running into evaluation limits.
+
+### Expected vs. Actual Behavior
+**Expected Behavior:** The solver should successfully find the root of the provided function `sharpTurn` within the designated maximum evaluations (100), returning a valid result without exceeding the count.
+
+**Actual Behavior:** The test fails due to an instance of `TooManyEvaluationsException`, which states that the maximal count (100) has been exceeded. The stack trace indicates that the problem arises when the `incrementEvaluationCount` method in `BaseAbstractUnivariateRealSolver` is invoked multiple times without successfully converging to a root.
+
+#### Failure Details:
+- **Stack Trace:**
+  ```
+  org.apache.commons.math.exception.TooManyEvaluationsException: illegal state: maximal count (100) exceeded: evaluations
+      at org.apache.commons.math.analysis.solvers.BaseAbstractUnivariateRealSolver.incrementEvaluationCount(BaseAbstractUnivariateRealSolver.java:296)
+      at org.apache.commons.math.analysis.solvers.BaseAbstractUnivariateRealSolver.computeObjectiveValue(BaseAbstractUnivariateRealSolver.java:153)
+      at org.apache.commons.math.analysis.solvers.BracketingNthOrderBrentSolver.doSolve(BracketingNthOrderBrentSolver.java:283)
+      at org.apache.commons.math.analysis.solvers.BaseAbstractUnivariateRealSolver.solve(BaseAbstractUnivariateRealSolver.java:190)
+      at org.apache.commons.math.analysis.solvers.BracketingNthOrderBrentSolver.solve(BracketingNthOrderBrentSolver.java:394)
+      at org.apache.commons.math.analysis.solvers.BracketingNthOrderBrentSolverTest.testIssue716(BracketingNthOrderBrentSolverTest.java:93)
+  ```
+
+### Key Observations
+- The evaluation count exceeds the limit of 100 without finding the root due to the `doSolve()` method in `BracketingNthOrderBrentSolver` not sufficiently progressing toward a solution.
+- The function being evaluated is continuously returning values leading to a stuck bracketing that does not permit the solver to adjust adequately and ultimately exceeds the maximum evaluation limit.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The following classes are implicated in the bug based on the test case and stack trace provided:
+- **Class:** `BracketingNthOrderBrentSolver` - Implements the root-finding algorithm, central to the evaluation process that failed in the test. It contains methods that manage the bracketing of potential roots and track evaluations.
+- **Class:** `BaseAbstractUnivariateRealSolver` - The parent class to which the evaluation mechanisms belong. It invokes the evaluation count tracking which ultimately led to the exception.
+- **Class:** `TooManyEvaluationsException` - A custom exception that signals exceeding the maximum number of evaluations.
+
+The functionality tested is thus primarily centered around `BracketingNthOrderBrentSolver`, which indicates that any issue has to be diagnosed within this class's methods.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+The problematic method is `doSolve()` in the `BracketingNthOrderBrentSolver` class. Key functionality includes:
+
+- Setting up initial evaluation points.
+- Evaluating a function iteratively to find a root within provided bounds.
+- Managing the bracketing of values and updating the candidate values accordingly.
+
+**Potential causes of failure found in `doSolve()**: 
+- When the bracketing of the root is unbalanced, the solver continuously tries to adjust the bounds while effectively locking into a repetitive cycle where it fails to escape the state, resulting in constant evaluations without convergence.
+  
+### Review of Bug Patch
+The changes made in the bug patch address the problematic mechanism within the aging management of the bracketing. 
+
+1. **Original Code:**
+   - The patch modified how the targets are derived from the `agingA` and `agingB` parameters in the aging mechanism. The original code relied on complex calculations that led to potential deadlocks in solution attempts.
+
+2. **New Implementation:**
+   - The patch simplifies the target determination by directly adjusting the target based on `REDUCTION_FACTOR` and the corresponding y-values, thus more directly targeting corrections in the bracketing.
+
+The adjustment is expected to prevent the solver from remaining stuck at stale evaluations due to improper handling of the interval's properties, thereby improving convergence and ensuring that it adheres to the maximum evaluation limits.
+
+## 4. Summary of the Bug
+The bug arises from `BracketingNthOrderBrentSolver`’s failure to manage evaluations correctly when attempting to converge to a root, primarily under conditions in which the bracketing is unbalanced. The provided tests revealed that, due to the aging mechanism not properly recalibrating the targets based on y-values, the evaluation process led to an exception well before reaching the maximum iteration threshold. A patch was introduced to simplify the evaluation adjustments made during aging, aimed at fixing the underlying looping behavior and improving the overall efficacy of the solver.

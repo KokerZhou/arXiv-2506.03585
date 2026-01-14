@@ -1,0 +1,68 @@
+# Bug Report
+
+## 1. Test Case Analysis 
+
+### Summary of the Failing Test Case:
+The test case named `testLargeSample` is intended to verify the ability of the `PolynomialFitter` to handle a large sample size when fitting a polynomial curve. The test generates polynomial functions up to degree 9 and fits these functions to 40,000 observed points, each perturbed by Gaussian noise.
+
+### Expected vs. Actual Behavior:
+- **Expected Behavior**: The `PolynomialFitter` should efficiently fit a polynomial to the large dataset without running out of memory, regardless of the number of data points.
+  
+- **Actual Behavior**: The test fails with a `java.lang.OutOfMemoryError: Java heap space`. This indicates that the JVM could not allocate enough memory to create a full weight matrix necessary for the fitting process. 
+
+#### Stack Trace:
+```
+java.lang.OutOfMemoryError: Java heap space
+	at org.apache.commons.math3.linear.BlockRealMatrix.createBlocksLayout(BlockRealMatrix.java:271)
+	at org.apache.commons.math3.linear.BlockRealMatrix.<init>(BlockRealMatrix.java:107)
+	at org.apache.commons.math3.linear.MatrixUtils.createRealMatrix(MatrixUtils.java:81)
+	at org.apache.commons.math3.optim.nonlinear.vector.Weight.<init>(Weight.java:43)
+	at org.apache.commons.math3.fitting.CurveFitter.fit(CurveFitter.java:172)
+	at org.apache.commons.math3.fitting.CurveFitter.fit(CurveFitter.java:136)
+	at org.apache.commons.math3.fitting.PolynomialFitter.fit(PolynomialFitter.java:68)
+	at org.apache.commons.math3.fitting.PolynomialFitterTest.testLargeSample(PolynomialFitterTest.java:238)
+```
+
+### Key Observations:
+- The key evidence suggests that the `Weight` class is creating an `nxn` full matrix for `n` observed points, where in this case, `n` is 40,000. This results in the JVM attempting to allocate approximately 1.7 billion elements, leading to an `OutOfMemoryError`.
+- Since the `testLargeSample` function repeatedly adds a large number of points without sufficient checks on matrix size, it exacerbates the memory usage.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries:
+The failing test case logically points to:
+- **Weight (Class 7)**: It creates a matrix for weights in the least-squares fitting process. The excessive memory allocation occurs here due to the construction of a large full `weightMatrix` instead of a more memory-efficient alternative for diagonal matrices.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+- **Weight Constructor**: 
+  ```java
+  public Weight(double[] weight) {
+      final int dim = weight.length;
+      weightMatrix = org.apache.commons.math3.linear.MatrixUtils.createRealMatrix(dim, dim);
+      for (int i = 0; i < dim; i++) {
+          weightMatrix.setEntry(i, i, weight[i]);
+      }
+  }
+  ```
+  This constructor creates a full dense matrix for weights, which is unnecessary when a diagonal matrix suffices. 
+
+### Review of Bug Patch
+#### Bug Patch:
+```diff
+- weightMatrix = org.apache.commons.math3.linear.MatrixUtils.createRealMatrix(dim, dim);
++ weightMatrix = new DiagonalMatrix(weight);
+```
+- **Root Cause**: The bug arose because the existing implementation used a dense matrix that scaled with the square of the number of points, leading to excessive memory usage.
+- **Fix Explanation**: The patch replaces the construction of a full matrix with that of a diagonal matrix. The diagonal matrix approach only allocates memory for diagonal entries, thus significantly reducing memory consumption while maintaining the intended functionality of the `Weight` class.
+
+## 4. Summary of the Bug
+The bug identified in the `Weight` class constructor leads to an `OutOfMemoryError` when processing a large number of data points due to the excessive memory requirements for a full weight matrix. The proposed patch effectively mitigates this issue by changing the matrix to a diagonal format, which is sufficient for the intended optimization use, thus preventing memory overflow in scenarios involving large datasets. 
+
+### Recommendations for Future Prevention:
+- Implement unit tests with various sample sizes to catch memory issues early in the test cycle.
+- Introduce checks for maximum allowed sample sizes or constraints on matrix storage types based on input sizes.
+
+### Conclusion:
+This bug illustrates the importance of memory consideration in algorithm design, especially in mathematical libraries dealing with potentially vast datasets. The patch provides a direct fix that optimizes the existing functionality without sacrificing performance.

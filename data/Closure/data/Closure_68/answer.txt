@@ -1,0 +1,45 @@
+# Detailed Bug Report
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The test case `testIssue477` is intended to verify the correct handling and reporting of errors for invalid `@type` annotations within JSDoc comments. Specifically, it checks whether the parser can correctly identify and report syntax issues with function type annotations that lack proper parentheses.
+
+### Expected vs. Actual Behavior
+- **Expected Behavior**: The `@type` annotation without the required parentheses (e.g., `@type function`) should result in a clear, actionable warning such as "expected '(' for function type".
+- **Actual Behavior**: Instead of a clear warning, the test case allows an ambiguous warning: "Unexpected end of file," which does not directly relate to the specific syntax error. Additionally, verbose errors reveal a more specific warning regarding the missing parenthesis, but it requires additional configuration to appear.
+
+### Key Observations
+- The error message "Unexpected end of file" is misleading and doesn't provide actionable information to the user.
+- The root cause of the error (missing parentheses) is only revealed during verbose logging, which could confuse users unfamiliar with enabling such detailed output.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The test case failure points to issues within the `JsDocInfoParser` class located in `javascript.jscomp.parsing.JsDocInfoParser.java`. This class is responsible for parsing JSDoc comments and extracting structured data for type checking and other purposes in the Closure Compiler.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+- **Method: `parse`**
+  - Responsible for managing the overall parsing of JSDoc comments, this method iterates over tokens, identifies and extracts annotations while tracking state changes. The method lacks adequate error handling for specific issues related to function type annotations without parentheses.
+
+- **Method: `parseFunctionType`**
+  - Handles the parsing of function type annotations. This method does not correctly enforce or report the presence of required parentheses, leading to unclear error messages when improperly formatted inputs are parsed.
+
+- **Method: `parseBasicTypeExpression`**
+  - Manages parsing of basic type expressions and delegates specific parsing tasks to appropriate methods (like `parseFunctionType` for function types). This method improperly handles errors related to the flow of tokens, contributing to misleading error messages.
+
+### Review of Bug Patch
+- **Patch Explanation:**
+  - The patch modifies the code to improve error reporting, primarily by eliminating unnecessary restoration of look-ahead tokens and better managing state transitions during parsing loops.
+  - Improves token consumption logic to prevent misleading errors appearing unrelated to the actual syntax error in the JSDoc annotation.
+
+- **Root Cause of the Bug:**
+  - The bug is rooted in improper handling of token parsing, particularly where specific syntax errors are not caught, leading to fallback errors such as "Unexpected end of file."
+  
+- **Patch Fix:**
+  - By correcting the loop exit conditions and ensuring the correct continuation of parsing loops, the patches aim to provide more relevant and immediate error messages specific to the encountered issue (missing parentheses in function type).
+
+## 4. Summary of the Bug
+The bug stemmed from inadequate error handling in the `JsDocInfoParser` class that failed to provide clear warnings about missing parentheses in `@type` annotations, resulting in misleading "Unexpected end of file" messages. The patch resolves this by improving token management during parsing operations, delivering more direct and understandable errors to developers. These changes ensure that new users of Closure Compiler are better guided through resolving JSDoc-related syntax issues.

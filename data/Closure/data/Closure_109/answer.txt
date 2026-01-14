@@ -1,0 +1,47 @@
+## Bug Report
+
+---
+
+### 1. Test Case Analysis
+
+**Summary of the Failing Test Case:**
+The test case `testStructuralConstructor2` is intended to verify the successful parsing of JSDoc type annotations, particularly for JavaScript functions with constructor types that utilize special types like `?` (unknown type) and `*` (all types).
+
+**Expected vs. Actual Behavior:**
+- **Expected Behavior:** The test should pass without any warnings, correctly parsing the JSDoc annotations and returning the appropriate types.
+- **Actual Behavior:** The test fails with a `junit.framework.AssertionFailedError`, indicating an "extra warning: Bad type annotation. type not recognized due to syntax error". The stack trace revealed that the failure occurs due to an issue in parsing annotations, particularly types like `function(new:?)` or `function(new:*)`.
+
+**Key Observations:**
+- The error message "Bad type annotation. type not recognized due to syntax error" suggests a syntactical issue in handling special types like `?` and `*`.
+- The stack trace highlights the `JsDocInfoParser` class, showing methods responsible for parsing and reporting syntax errors being involved in the failure.
+
+---
+
+### 2. Buggy Class Identification
+
+**Class and Path Summaries:**
+- The test case failure logically points to the `JsDocInfoParser` class, located within the path related to parsing JSDoc strings into structured metadata. This class is responsible for interpreting type annotations, and the relevant failure traces are from its methods.
+
+**Class Involved:** `JsDocInfoParser`
+**Path:** `javascript.jscomp.parsing.JsDocInfoParser.java`
+
+---
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+**Review of Buggy Methods:**
+- **Method Involved:** `parseContextTypeExpression`
+- **Functionality:** This method should correctly parse context-specific type expressions from JSDoc annotations, including special cases like `?` and `*`.
+- **Issue Identified:** Originally, the method only accounted for `?` explicitly, bypassing how `*` and other complex type expressions should be handled, leading to misinterpretation and syntax errors in annotations.
+
+**Review of Bug Patch:**
+- **Root Cause of the Bug:** The original implementation of `parseContextTypeExpression` incorrectly or insufficiently handled parsing of special types (like `?` and `*`), resulting in syntax errors when encountering these in constructor types.
+- **Patch Description:** The patch modifies `parseContextTypeExpression` to delegate to `parseTypeName`, which includes logic to handle a more comprehensive range of type tokens like `*`. This corrects the erroneous parsing and resolves the syntax errors.
+- **How the Patch Fixes the Bug:** By changing from a restricted type interpretation to utilizing `parseTypeName`, which covers a wider range of legal JSDoc type syntax, the patch ensures that all legal JSDoc types are properly parsed without triggering syntax warnings.
+
+---
+
+### 4. Summary of the Bug
+
+**Summary:**
+The bug involved incorrect parsing of constructor types using special JSDoc syntax for unknown (`?`) and all (`*`) types. The method `parseContextTypeExpression` inadequately processed these syntax variations, resulting in erroneous "Bad type annotation" warnings during JSDoc parsing. The applied patch rectified this by generalizing type parsing logic, thereby resolving the test failures and ensuring correct interpretation of such annotations.

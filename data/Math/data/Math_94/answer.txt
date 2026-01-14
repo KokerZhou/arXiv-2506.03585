@@ -1,0 +1,53 @@
+# Bug Report: [MATH-238] MathUtils.gcd(u, v) fails when u and v both contain a high power of 2 - ASF JIRA
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The failing test case, named `testGcd`, is designed to verify the correctness of the `gcd` (greatest common divisor) method in the `MathUtils` class of the Apache Commons Math library. Specifically, it aims to ensure that the method calculates the correct greatest common divisor for various input combinations, including those with special edge cases such as zeros and values containing high powers of two.
+
+### Expected vs. Actual Behavior
+**Expected Behavior:**
+The method `gcd` should return the correct greatest common divisor for the provided inputs. For the specific case where the inputs are `3 * (1<<20)` and `9 * (1<<15)`, the expected result is `3 * (1<<15)` which equals `98304`.
+
+**Actual Behavior:**
+However, the actual result returned by the `gcd` method for the same inputs is `3440640`, which is incorrect. The failure detail is captured by the assertion error:
+```
+junit.framework.AssertionFailedError: expected:<98304> but was:<3440640>
+```
+
+**Failure Reason:** 
+This discrepancy arises because the initial check in the `gcd` method incorrectly uses the condition `if (u * v == 0)` instead of checking if either `u` or `v` is zero. When both `u` and `v` are large powers of two, their product can overflow to zero, which bypasses the function logic needed to handle zero inputs correctly.
+
+### Key Observations
+- The assertion fails due to an incorrect condition in the `gcd` method.
+- The stack trace points to a specific line in the `MathUtilsTest` class where the assertion is made, indicating where the expected and actual outcomes diverge.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The buggy functionality is located in the `MathUtils` class within the package `org.apache.commons.math.util`. This class contains static utility methods for mathematical operations. The identified method that is causing the bug is `gcd(int u, int v)` which is responsible for calculating the greatest common divisor of two integers.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+**Buggy Method:** `gcd(int u, int v)` in `MathUtils.java`.
+
+**Functionality of the Method:**
+The `gcd` method implements the binary GCD algorithm, which is efficient and avoids division. The algorithm includes several checks and operations to handle negative integers and even/odd properties of the inputs.
+
+### Review of Bug Patch
+The original method's faulty condition `if (u * v == 0)` fails in cases where both `u` and `v` are very large and their multiplication leads to overflow. This leads to the method incorrectly treating the product as zero, bypassing proper handling for the zero case.
+
+**Patch Description:**
+The patch modifies the condition to be `if (u == 0 || v == 0)`, which independently checks if either `u` or `v` is zero, thus ensuring that it correctly processes cases where either input may be zero.
+
+#### Root Cause of the Bug
+The bug was rooted in the multiplication-based conditional checking which, due to integer overflow properties with high powers of two, incorrectly identified zero cases, leading to inaccurate gcd calculations.
+
+#### How the Bug Patch Fixes the Issue
+By updating the condition to check each variable directly for zero, the algorithm now correctly identifies zero inputs regardless of their product values. This change ensures accurate gcd evaluations even for extreme case inputs.
+
+## 4. Summary of the Bug
+The bug in the `MathUtils.gcd` method, identified in the Apache Commons Math library, was caused by an incorrect condition that led to incorrect results when high powers of two were involved. Testing scenarios where both inputs had extreme magnitudes caused overflow, producing erroneous results. The bug has been addressed through a patch that simplifies the condition to check each input for zero independently, restoring expected outcomes and enhancing the robustness of the code. 
+
+**End of Report**

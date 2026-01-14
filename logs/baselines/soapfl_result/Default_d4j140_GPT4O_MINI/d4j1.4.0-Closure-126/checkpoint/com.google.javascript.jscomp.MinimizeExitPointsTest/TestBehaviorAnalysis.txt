@@ -1,0 +1,32 @@
+'''
+1) **Explanation for testDontRemoveBreakInTryFinally:**
+   - This test is designed to ensure that a `break` statement within a `try` block that is followed by a `finally` block is not removed during the optimization process. The specific code being tested is:
+     ```javascript
+     function f() {b:try{throw 9} finally {break b} return 1;}
+     ```
+   - In this function, a labeled block `b` is defined. Inside the `try` block, an exception is thrown (`throw 9`), and in the `finally` block, there is a `break` statement that attempts to break out of the labeled block `b`. The expectation is that the `break` statement should be preserved because it is crucial for the control flow of the function, especially when an exception is thrown.
+   - The utility method `foldSame` is called with the JavaScript code as an argument. This method is responsible for verifying that the output of the optimization process matches the input code exactly, indicating that no changes (removals) were made. If the `break` statement were removed, the test would fail, indicating a bug in the optimization logic.
+
+2) **Explanation for testFunctionReturnOptimization:**
+   - This test checks various scenarios to ensure that unnecessary return statements and control flow constructs are optimized correctly. The goal is to minimize exit points in functions without altering their behavior.
+   - The test includes multiple calls to the `fold` method, which compares the input JavaScript code with the expected optimized output. Here are some key examples:
+     - The first call:
+       ```javascript
+       function f(){if(a()){b();if(c())return;}}
+       ```
+       is expected to be transformed into:
+       ```javascript
+       function f(){if(a()){b();if(c());}}
+       ```
+       This indicates that if `c()` is called and returns, the function should not have an explicit return statement after it, as it is unnecessary.
+     - Another example:
+       ```javascript
+       function f(){try{return;}catch(e){throw 9;}finally{return}}
+       ```
+       is expected to be optimized to:
+       ```javascript
+       function f(){try{}catch(e){throw 9;}finally{return}}
+       ```
+       Here, the `return` statement in the `try` block is removed because the `finally` block guarantees that a return will occur regardless of the `try` block's execution.
+   - The `fold` method is called with the original JavaScript code and the expected optimized output. This method verifies that the output of the optimization process matches the expected output, ensuring that the optimization logic is functioning correctly and that no unintended changes are made to the control flow of the functions.
+'''

@@ -1,0 +1,40 @@
+## Bug Report
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case
+The test case `testGetMsgWiringNoWarnings` is meant to verify that JavaScript source code variables declared with "MSG_" prefixes do not trigger warning messages from the Closure Compiler when compiling with advanced optimizations.
+
+#### Expected vs. Actual Behavior
+- **Expected Behavior:** When the variable `MSG_FOO` is defined in the testing code, there should be no warnings or errors triggered by the Closure Compiler under advanced optimizations.
+- **Actual Failure Details:** The test case is failing because it generates two unexpected warning messages:
+  - `JSC_MSG_NOT_INITIALIZED_USING_NEW_SYNTAX`: indicating a message not initialized using the correct syntax.
+  - `JSC_MSG_TREE_MALFORMED`: indicating that the message parse tree is malformed.
+  
+The unit test is set to expect zero warnings, but the compiler reports two warnings, thus failing the test.
+
+#### Key Observations
+- The failure occurs only when the message prefix "MSG_" is used, not with other prefixes like "msg_" or "MSG2_".
+- This indicates a specific response from the compiler regarding variables prefixed with "MSG_".
+- The issue arises from the advanced compilation level, which was being used in the test case.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries
+The failure in the test case logically points to the `CommandLineRunner` class, particularly in its function to create compiler options for advanced optimizations. This class is responsible for setting up the environment based on command-line configurations, possibly affecting how warning levels are applied to the specific `MSG_` prefixed variables.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+- **Method:** `createOptions()` in `CommandLineRunner`
+- **Functionality:** This method configures the `CompilerOptions` used by `CommandLineRunner`, which include setting up message bundles and warning levels for processing `goog.getMsg` during compilation.
+
+#### Review of Bug Patch
+- **Root Cause:** The root cause of the bug was identified as the `ADVANCED_OPTIMIZATIONS` level incorrectly enabling the translation system and triggering warnings for user-defined "MSG_" prefixed variables.
+- **Bug Patch:** The patch involved removing the line `options.setWarningLevel(JsMessageVisitor.MSG_CONVENTIONS, CheckLevel.OFF);` from the `createOptions()` method.
+  - **Fix Explanation:** The removal of this line effectively disables any message conventions warnings when the internationalization (i18n) option isn't explicitly requested, preventing the compiler from treating "MSG_" prefixed variables as translation targets.
+
+### 4. Summary of the Bug
+The bug arose from a conflict caused by the `ADVANCED_OPTIMIZATIONS` level incorrectly handling variables with a "MSG_" prefix as targets for internationalization warnings, even if internationalization wasn’t explicitly requested. The prefix "MSG_" is utilized internally by the Closure Compiler's translation system, hence causing unwanted interference with user code. The applied fix appropriately adjusts the configuration to ignore such warnings when message localization isn’t being implemented, aligning the compiler's behavior with expected output when handling these variables.
+
+This resolution ensures that user-defined variables that are not intended for translation do not inadvertently generate warnings, maintaining the integrity of the compiler's warning system while adhering to user expectations.

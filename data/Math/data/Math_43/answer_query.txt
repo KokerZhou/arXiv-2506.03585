@@ -1,0 +1,305 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Apache Commons Math: Functional Review
+
+Apache Commons Math is a powerful Java library designed to provide a broad range of mathematical tools, making it ideal for scientific computing, engineering applications, and financial modeling. The library covers various mathematical domains, offering efficient implementations of commonly used algorithms.
+Key Functionalities
+
+    Linear Algebra & Matrix Computations
+        Supports matrix operations such as addition, multiplication, inversion, and decomposition.
+        Provides efficient eigenvalue and singular value decomposition (SVD) algorithms.
+        Handles vector and matrix transformations for numerical computing applications.
+
+    Complex Number Operations
+        Offers built-in support for complex arithmetic, including addition, subtraction, multiplication, and division.
+        Supports trigonometric and exponential functions in the complex plane.
+
+    Statistics & Probability Distributions
+        Implements descriptive statistics like mean, variance, skewness, and kurtosis.
+        Includes regression models (linear and multiple regression).
+        Provides a wide range of probability distributions (normal, binomial, Poisson, etc.) for statistical modeling.
+
+    Optimization & Root-Finding
+        Contains solvers for nonlinear optimization problems.
+        Includes root-finding algorithms such as Newton-Raphson and Brent’s method.
+        Provides support for constrained and unconstrained optimization.
+
+    Random Number Generation
+        Offers multiple random number generators (RNGs) for simulations.
+        Supports various sampling techniques and statistical tests.
+
+    Fractional Arithmetic & Precision Handling
+        Allows operations on fractions to maintain higher precision than floating-point arithmetic.
+        Supports exact arithmetic for rational numbers.
+
+    Numerical Analysis & Calculus
+        Implements numerical differentiation and integration methods.
+        Provides interpolation techniques, including polynomial and spline interpolation.
+
+    Differential Equations Solvers
+        Supports solving ordinary differential equations (ODEs).
+        Implements adaptive step-size methods for stability.
+
+    Robust Exception Handling & Localization
+        Offers well-defined exception classes for handling numerical errors.
+        Provides support for localized error messages.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <FastMathLiteralArrays>, summary : A utility for efficiently loading and accessing precomputed mathematical data to enhance the performance of the `FastMath` class.
+ Class 2 : <SecondMoment>, summary : Calculates and manages the second moment of a dataset, updating as new values are added, with safeguards for insufficient data and requiring external synchronization for multi-threaded access.
+ Class 3 : <SumOfLogs>, summary : Calculates the sum of logarithmic values, handles special cases, tracks count, maintains result state, and requires external synchronization for thread safety.
+ Class 4 : <FirstMoment>, summary : Computes incremental mean of a dataset, updating with each new value and maintaining count, returning `Double.NaN` for empty datasets; not thread-safe.
+ Class 5 : <Sum>, summary : Calculates the sum of a dataset, handling empty datasets and NaN values, and is not synchronized for concurrent use.
+ Class 6 : <Min>, summary : Calculates the minimum value from input values, handling `NaN` and `Double.NEGATIVE_INFINITY`, with external synchronization needed for concurrent access.
+ Class 7 : <Max>, summary : Calculates the maximum value from numerical inputs, handling `NaN` and positive infinity; not thread-safe.
+ Class 8 : <SumOfSquares>, summary : Calculates the sum of squares of numeric values, returning 0 if none are present and `NaN` if any value is `NaN`; requires external synchronization for concurrent access and supports serialization.
+ Class 9 : <Mean>, summary : Computes the arithmetic mean of a dataset, correcting for mean deviation, with serialization support, but not thread-safe. Returns `Double.NaN` for empty datasets.
+ Class 10 : <GeometricMean>, summary : Calculates the geometric mean of values, handling special cases like infinity and NaN, and requires external synchronization for thread safety.
+ Class 11 : <SummaryStatistics>, summary : Computes summary statistics for a data stream (mean, variance, max, min, sum) without storing the dataset, with configurable implementations.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testOverrideMeanWithMathClass
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError: expected:<2.5> but was:<NaN>
+
+--- Stack Trace ---
+--- org.apache.commons.math.stat.descriptive.SummaryStatisticsTest::testOverrideMeanWithMathClass
+junit.framework.AssertionFailedError: expected:<2.5> but was:<NaN>
+	at org.junit.Assert.fail(Assert.java:88)
+	at org.junit.Assert.failNotEquals(Assert.java:743)
+	at org.junit.Assert.assertEquals(Assert.java:494)
+	at org.junit.Assert.assertEquals(Assert.java:592)
+	at org.apache.commons.math.stat.descriptive.SummaryStatisticsTest.testOverrideMeanWithMathClass(SummaryStatisticsTest.java:335)
+
+--- Test Function Code ---
+@Test
+    public void testOverrideMeanWithMathClass() throws Exception {n        double[] scores = {1, 2, 3, 4};
+       SummaryStatistics stats = new SummaryStatistics();
+      stats.setMeanImpl(new Mean()); 
+        for(double i : scores) {
+         stats.addValue(i);
+         }
+        Assert.assertEquals((new Mean()).evaluate(scores),stats.getMean(), 0    ); 
+     }
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[MATH-691] Statistics.setVarianceImpl makes getStandardDeviation produce NaN - ASF JIRA
+Description:
+Invoking SummaryStatistics.setVarianceImpl(new Variance(true/false) makes getStandardDeviation produce NaN. The code to reproduce it:
+int
+[] scores = {1, 2, 3, 4};
+SummaryStatistics stats = 
+new
+ SummaryStatistics();
+stats.setVarianceImpl(
+new
+ Variance(
+false
+)); 
+//use 
+"population variance"
+for
+(
+int
+ i : scores) {
+  stats.addValue(i);
+}
+double
+ sd = stats.getStandardDeviation();
+System
+.out.println(sd);
+A workaround suggested by Mikkel is:
+  
+double
+ sd = FastMath.sqrt(stats.getSecondMoment() / stats.getN());
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.math.stat.descriptive.SummaryStatistics.java in method addValue.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: commons.math.stat.descriptive.SummaryStatistics.java
+
+public class SummaryStatistics {
+
+    * Construct a SummaryStatistics instance
+    public SummaryStatistics() {
+        }
+
+    * Add a value to the data
+         * @param value the value to add
+    public void addValue(double value) {
+            sumImpl.increment(value);
+            sumsqImpl.increment(value);
+            minImpl.increment(value);
+            maxImpl.increment(value);
+            sumLogImpl.increment(value);
+            secondMoment.increment(value);
+            // If mean, variance or geomean have been overridden,
+            // need to increment these
+            if (!(meanImpl instanceof Mean)) {
+                meanImpl.increment(value);
+            }
+            if (!(varianceImpl instanceof Variance)) {
+                varianceImpl.increment(value);
+            }
+            if (!(geoMeanImpl instanceof GeometricMean)) {
+                geoMeanImpl.increment(value);
+            }
+            n++;
+        }
+
+    * Returns the geometric mean of the values that have been added.
+         * <p>
+         * Double.NaN is returned if no values have been added.
+         * </p>
+         * @return the geometric mean
+    public double getGeometricMean() {
+            return geoMeanImpl.getResult();
+        }
+
+    * <p>
+         * Sets the implementation for the geometric mean.
+         * </p>
+         * <p>
+         * This method must be activated before any data has been added - i.e.,
+         * before {@link #addValue(double) addValue} has been used to add data;
+         * otherwise an IllegalStateException will be thrown.
+         * </p>
+         * @param geoMeanImpl the StorelessUnivariateStatistic instance to use for
+         *        computing the geometric mean
+         * @throws IllegalStateException if data has already been added (i.e if n >
+         *         0)
+         * @since 1.2
+    public void setGeoMeanImpl(StorelessUnivariateStatistic geoMeanImpl) {
+            checkEmpty();
+            this.geoMeanImpl = geoMeanImpl;
+        }
+
+    * <p>
+         * Sets the implementation for the mean.
+         * </p>
+         * <p>
+         * This method must be activated before any data has been added - i.e.,
+         * before {@link #addValue(double) addValue} has been used to add data;
+         * otherwise an IllegalStateException will be thrown.
+         * </p>
+         * @param meanImpl the StorelessUnivariateStatistic instance to use for
+         *        computing the mean
+         * @throws IllegalStateException if data has already been added (i.e if n >
+         *         0)
+         * @since 1.2
+    public void setMeanImpl(StorelessUnivariateStatistic meanImpl) {
+            checkEmpty();
+            this.meanImpl = meanImpl;
+        }
+
+    * <p>
+         * Sets the implementation for the variance.
+         * </p>
+         * <p>
+         * This method must be activated before any data has been added - i.e.,
+         * before {@link #addValue(double) addValue} has been used to add data;
+         * otherwise an IllegalStateException will be thrown.
+         * </p>
+         * @param varianceImpl the StorelessUnivariateStatistic instance to use for
+         *        computing the variance
+         * @throws IllegalStateException if data has already been added (i.e if n >
+         *         0)
+         * @since 1.2
+    public void setVarianceImpl(StorelessUnivariateStatistic varianceImpl) {
+            checkEmpty();
+            this.varianceImpl = varianceImpl;
+        }
+
+    * Throws IllegalStateException if n > 0.
+    private void checkEmpty() {
+            if (n > 0) {
+                throw new MathIllegalStateException(
+                    LocalizedFormats.VALUES_ADDED_BEFORE_CONFIGURING_STATISTIC, n);
+            }
+        }
+
+}
+
+
+
+Patch for class commons.math.stat.descriptive.SummaryStatistics.java: 
+diff --git a/src/main/java/org/apache/commons/math/stat/descriptive/SummaryStatistics.java b/src/main/java/org/apache/commons/math/stat/descriptive/SummaryStatistics.java
+index da987cd..1203d51 100644
+--- a/src/main/java/org/apache/commons/math/stat/descriptive/SummaryStatistics.java
++++ b/src/main/java/org/apache/commons/math/stat/descriptive/SummaryStatistics.java
+@@ -155,13 +155,13 @@ public class SummaryStatistics implements StatisticalSummary, Serializable {
+         secondMoment.increment(value);
+         // If mean, variance or geomean have been overridden,
+         // need to increment these
+-        if (meanImpl != mean) {
++        if (!(meanImpl instanceof Mean)) {
+             meanImpl.increment(value);
+         }
+-        if (varianceImpl != variance) {
++        if (!(varianceImpl instanceof Variance)) {
+             varianceImpl.increment(value);
+         }
+-        if (geoMeanImpl != geoMean) {
++        if (!(geoMeanImpl instanceof GeometricMean)) {
+             geoMeanImpl.increment(value);
+         }
+         n++;
+
+
+
+
+
+
+
+Now, let's start:

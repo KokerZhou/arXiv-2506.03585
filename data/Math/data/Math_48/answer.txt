@@ -1,0 +1,71 @@
+### Bug Report
+
+---
+
+**Title:**
+[MATH-631] "RegulaFalsiSolver" failure - ASF JIRA
+
+**Description:**
+The unit test `testIssue631` fails due to an unexpected exception being thrown. The expected exception is `ConvergenceException`, but instead, a `TooManyEvaluationsException` occurs, indicating that the evaluation count exceeded the specified limit during the execution of the `solve` method in the `RegulaFalsiSolver` class.
+
+---
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**
+  The test case `testIssue631` is designed to verify that the root-finding method implemented in `RegulaFalsiSolver` can correctly identify convergence for a specified function and within the limits set by `maxEval`. It expects a `ConvergenceException` to be thrown when the solver fails to converge within the maximum evaluation limit.
+
+- **Expected vs. Actual Behavior:**
+  The expected behavior is for the method to throw a `ConvergenceException` when it cannot find a root after a set number of evaluations. However, the actual behavior shows that after exceeding the maximum evaluations (3624, in this case), a `TooManyEvaluationsException` is thrown instead.
+  - **Failure Details:**
+    - **Stack Trace:** 
+      ```
+      java.lang.Exception: Unexpected exception, expected <org.apache.commons.math.exception.ConvergenceException> but was <org.apache.commons.math.exception.TooManyEvaluationsException>
+      at org.apache.commons.math.analysis.solvers.RegulaFalsiSolverTest::testIssue631
+      ```
+    - This shows a mismatch in expected versus actual exceptions during the unit test execution.
+
+- **Key Observations:**
+  - The exception indicates that the solver has reached the maximum evaluation limit without convergence (`maximal count (3,624) exceeded: evaluations`).
+  - The relevant code indicates the lack of a proper check to handle cases where the solver is unable to converge before reaching the maximum evaluation count, leading to the wrong exception being thrown.
+
+---
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**
+  - The issue points towards the `BaseSecantSolver` class, specifically the `doSolve` method, which is responsible for implementing the logic of the Regula Falsi algorithm. The exception handling for convergence is improperly managed, allowing for `TooManyEvaluationsException` to propagate instead of the expected `ConvergenceException`.
+
+---
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+  The key buggy method is `doSolve()` in the `BaseSecantSolver`. The key part of this method lies in detecting when the solver has effectively stalled without approaching a root:
+  ```java
+  switch (method) {
+      case REGULA_FALSI:
+          // Detect early that algorithm is stuck, instead of waiting
+          // for the maximum number of iterations to be exceeded.
+          break;
+  }
+  ```
+  The present logic lacks an actual mechanism to throw a `ConvergenceException` before reaching the maximum evaluation limit when no progress is made.
+
+- **Review of Bug Patch:**
+  The proposed bug patch modifies the `doSolve` method:
+  ```java
+  if (x == x1) {
+      throw new ConvergenceException();
+  }
+  ```
+  This line ensures that if the solver identifies that it has not made any progress in approximating the root (i.e., the current approximation remains unchanged), a `ConvergenceException` is thrown immediately instead of waiting for the evaluation limit to be reached. This change aligns the exception being raised with the logical states of the solver, allowing for proper testing and error handling.
+
+---
+
+### 4. Summary of the Bug
+The `RegulaFalsiSolver` test case failed due to a failure to distinguish between no convergence and exceeding maximum evaluations. An enhancement in the `doSolve` implementation checks for stalling conditions and properly raises `ConvergenceException`, thus fixing the core of the logical flaw in exception handling. The patch ensures that the method will provide correct feedback in cases where the solver fails to make progress, fixing the misalignment between expected and actual exceptions during the test execution. 
+
+--- 
+
+This bug report captures the necessary details to help developers understand, replicate, and resolve the issue efficiently.

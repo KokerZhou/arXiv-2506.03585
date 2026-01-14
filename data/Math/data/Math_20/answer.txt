@@ -1,0 +1,49 @@
+# Bug Report: [MATH-864] CMAESOptimizer does not enforce bounds - ASF JIRA
+
+## 1. Test Case Analysis 
+
+### Summary of the Failing Test Case
+The test case `testMath864` is designed to verify that the `CMAESOptimizer` correctly enforces the bounds specified for the optimization process. It checks that the returned optimized result lies within the defined bounds, particularly ensuring that the upper bound is not exceeded.
+
+### Expected vs. Actual Behavior
+- **Expected Behavior:** The expected behavior is that the optimization process should produce a result that lies within the bounds defined by the `lower` and `upper` arrays, specifically `upper = {0.5}`. This means that the output should not exceed `0.5` during optimization.
+  
+- **Actual Behavior:** The failure indicates that the optimizer is returning a value that exceeds the upper bound. The assertion in the test case raises an `AssertionFailedError` with the message: `Out of bounds (0.5246031767455861 > 0.5)`.
+
+- **Failure Details:** The failure occurs in the `CMAESOptimizerTest` class at line 400, where the test asserts that the optimized result should be within bounds. The stack trace indicates that the failure is likely due to the `CMAESOptimizer` not correctly enforcing the bounds as expected.
+
+### Key Observations
+- The optimizer is producing values outside of the specified bounds.
+- The default behavior of `isFeasible()` is not exercised due to `checkFeasableCount` being zero, which means bounds checking is skipped.
+- The actual output produced by the optimizer (`0.7371093188412488`) not only exceeds `0.5` but also indicates a flaw in the logic that decides whether to accept an offspring.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+- **CMAESOptimizer:** The test failure points directly to the `CMAESOptimizer` class, which is responsible for performing the optimization.
+- The `doOptimize()` method of this class contains the main loop where offspring are generated and evaluated. Here is where the bounds enforcement logic should reside.
+  
+Given the nature of the bug's root cause and its manifestation in the failing test case, `CMAESOptimizer` is the class that needs to be scrutinized further.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+
+- **Method Analyzed:** `repairAndDecode()`
+  - **Functionality:** This method is supposed to return the original objective variables potentially after applying repairs to ensure they fall within the specified boundaries. However, the method implementation has been found to disregard the boundary enforcement when `isRepairMode` is false, leading to out-of-bounds values.
+
+### Review of Bug Patch
+- **Patch Details:** The patch modifies the `repairAndDecode()` method to always call `decode()` without checking the `isRepairMode`. The original logic only performed repairs and then decoding if in repair mode, which could lead to valid results being rejected, and out-of-bounds values being accepted.
+
+- **Root Cause Identification:** The key issue is that the checks for boundaries were not consistently applied, thus allowing offspring that exceed prescribed boundaries to continue in the optimization process. When `checkFeasableCount` is set to zero, bounds are not checked at all during offspring generation.
+
+### Patch Impact
+The patch ensures that regardless of the `isRepairMode`, the optimizer will at least decode the values and implies an expectation that other mechanisms handle enforcing the bounds through an appropriate conduit within the optimizer logic.
+
+## 4. Summary of the Bug
+The failure of the `testMath864` test case in the `CMAESOptimizer` specifically points to the optimizer's failure to properly enforce the bounds set for the optimization process. The optimizer allows the production of offspring that exceed specified upper bounds due to improper checks in the `doOptimize()` method, particularly when the default setting of `checkFeasableCount` is zero.
+
+**Changes Implemented in Bug Patch:**
+- The `repairAndDecode()` does not restrict to `isRepairMode`, ensuring that decoded values are consistently checked against boundaries.
+
+This enhances the robustness of the optimization process and curbs potential runaway outputs that violate defined constraints. The fix enhances overall optimization integrity by ensuring the optimized outputs remain compliant with specified boundaries.

@@ -1,0 +1,62 @@
+## Detailed Bug Report
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case:
+- **Test Name:** `testSingletonGetter1`
+- **Objective:** The test intends to verify that the `goog.addSingletonGetter` function correctly optimizes code by removing the unused class when advanced optimizations are applied in the Closure Compiler.
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior:** The `goog.addSingletonGetter` function and its related unused class should be removed entirely from the output JavaScript during compilation with ADVANCED_OPTIMIZATIONS.
+- **Actual Failure Details:** Instead of removing the class entirely, the output still contains residual singleton getter method code:
+
+  **Expected Output:**
+  ```javascript
+  // Entire code should be removed
+  ```
+
+  **Actual Output:**
+  ```javascript
+  function b(a){a.b=function(){return a.a||(a.a=new a)}}b(function(){});b(function(){})
+  ```
+
+#### Key Observations:
+- **Critical Clues:**
+  - The error is specifically related to node tree inequalities, where there are discrepancies between expected and actual scripts generated.
+  - There's an issue with inlining behavior, particularly around `goog.addSingletonGetter`, as indicated by differences in the source root nodes in the stack trace.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries:
+- **Relevant Class:** `<InlineVariables>`
+- **Path:** `javascript.jscomp.InlineVariables.java`
+- **Logical Connection:**
+  - The failure sequence from User 2 indicates that the inlining logic within `InlineVariables` class interacts incorrectly with `goog.addSingletonGetter`, thereby preventing the class from being marked for removal.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods:
+- **Method of Interest:** `canInline`
+- **Functionality:** Determines if a variable's declaration and references can be safely inlined.
+- **Issue:** The original `canInline` checks incorrectly permitted inlining in contexts where it should not, particularly in cases involving singleton getters.
+
+#### Review of Bug Patch:
+- **Root Cause:** The method `canInline` was not exempting singleton getters, leading to misinterpretation about inlining potential when optimizations were applied.
+- **Bug Fix Explanation:** The patch added a condition within the `canInline` method to specifically prevent inlining for calls related to singleton getter methods which stabilize class removal logic and prevent errors during optimization.
+
+  **Code Change:**
+  ```java
+  if (convention.getSingletonGetterClassName(callNode) != null) {
+      return false;
+  }
+  ```
+
+  - The above condition effectively prevents the compiler from attempting to inline or misinterpret singleton getter patterns, maintaining the integrity of class removal during high-level optimizations.
+
+### 4. Summary of the Bug
+
+- **Bug Type:** Inlining Misbehavior
+- **Primary Cause:** The `InlineVariables` class in the Closure Compiler erroneously allowed the function `goog.addSingletonGetter` to be inlined under certain circumstances, which unhinges the class removal process from correctly marking classes for removal.
+- **Solution:** The patch added protective conditions to prevent inlining operations on singleton getters, enabling accurate class removal without resulting optimizer conflicts.
+
+By addressing this, the Closure Compiler now safely manages singleton patterns without mistakenly promoting inlining that prevents class removal. This bug fix preserves the intended operational efficiencies during advanced optimizations.

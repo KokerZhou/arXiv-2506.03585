@@ -1,0 +1,289 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Apache Commons Math: Functional Review
+
+Apache Commons Math is a powerful Java library designed to provide a broad range of mathematical tools, making it ideal for scientific computing, engineering applications, and financial modeling. The library covers various mathematical domains, offering efficient implementations of commonly used algorithms.
+Key Functionalities
+
+    Linear Algebra & Matrix Computations
+        Supports matrix operations such as addition, multiplication, inversion, and decomposition.
+        Provides efficient eigenvalue and singular value decomposition (SVD) algorithms.
+        Handles vector and matrix transformations for numerical computing applications.
+
+    Complex Number Operations
+        Offers built-in support for complex arithmetic, including addition, subtraction, multiplication, and division.
+        Supports trigonometric and exponential functions in the complex plane.
+
+    Statistics & Probability Distributions
+        Implements descriptive statistics like mean, variance, skewness, and kurtosis.
+        Includes regression models (linear and multiple regression).
+        Provides a wide range of probability distributions (normal, binomial, Poisson, etc.) for statistical modeling.
+
+    Optimization & Root-Finding
+        Contains solvers for nonlinear optimization problems.
+        Includes root-finding algorithms such as Newton-Raphson and Brent’s method.
+        Provides support for constrained and unconstrained optimization.
+
+    Random Number Generation
+        Offers multiple random number generators (RNGs) for simulations.
+        Supports various sampling techniques and statistical tests.
+
+    Fractional Arithmetic & Precision Handling
+        Allows operations on fractions to maintain higher precision than floating-point arithmetic.
+        Supports exact arithmetic for rational numbers.
+
+    Numerical Analysis & Calculus
+        Implements numerical differentiation and integration methods.
+        Provides interpolation techniques, including polynomial and spline interpolation.
+
+    Differential Equations Solvers
+        Supports solving ordinary differential equations (ODEs).
+        Implements adaptive step-size methods for stability.
+
+    Robust Exception Handling & Localization
+        Offers well-defined exception classes for handling numerical errors.
+        Provides support for localized error messages.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <FDistributionImpl>, summary : Implements the F-distribution, providing methods for PDF, CDF, inverse CDF, and statistical measures like mean and variance, with support for varying degrees of freedom.
+ Class 2 : <Beta>, summary : Utility class for high-precision computational methods of Beta functions, with static methods and a private constructor to prevent instantiation.
+ Class 3 : <AbstractDistribution>, summary : Base class for probability distributions, implementing `Distribution` interface and supporting numerical mean and serialization, designed for extension by specific distributions.
+ Class 4 : <AbstractContinuousDistribution>, summary : Base class for continuous probability distributions with default method implementations, extensibility for specific behaviors, and random sample generation.
+ Class 5 : <UnivariateRealSolverUtils>, summary : Provides utility functions for `UnivariateRealSolver` objects, enhancing solver management and efficiency.
+ Class 6 : <ContinuedFraction>, summary : Abstract base for evaluating continued fractions, enabling subclasses to define coefficients and ensuring precision with a maximum error constant.
+ Class 7 : <Gamma>, summary : Utility class for calculating the Gamma function and related values, including logGamma, regularizedGammaP, regularizedGammaQ, digamma, and trigamma, using efficient algorithms for accuracy.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testSmallDegreesOfFreedom
+
+--- Failure Reason ---
+java.lang.IllegalArgumentException: Invalid endpoint parameters:  lowerBound=0.0 initial=-1.0 upperBound=1.7976931348623157E308
+
+--- Stack Trace ---
+--- org.apache.commons.math.distribution.FDistributionTest::testSmallDegreesOfFreedom
+java.lang.IllegalArgumentException: Invalid endpoint parameters:  lowerBound=0.0 initial=-1.0 upperBound=1.7976931348623157E308
+	at org.apache.commons.math.analysis.UnivariateRealSolverUtils.bracket(UnivariateRealSolverUtils.java:179)
+	at org.apache.commons.math.analysis.UnivariateRealSolverUtils.bracket(UnivariateRealSolverUtils.java:128)
+	at org.apache.commons.math.distribution.AbstractContinuousDistribution.inverseCumulativeProbability(AbstractContinuousDistribution.java:84)
+	at org.apache.commons.math.distribution.FDistributionImpl.inverseCumulativeProbability(FDistributionImpl.java:106)
+	at org.apache.commons.math.distribution.FDistributionTest.testSmallDegreesOfFreedom(FDistributionTest.java:114)
+
+--- Test Function Code ---
+public void testSmallDegreesOfFreedom() throws Exception {
+        org.apache.commons.math.distribution.FDistributionImpl fd =
+            new org.apache.commons.math.distribution.FDistributionImpl(
+                1.0, 1.0);
+        double p = fd.cumulativeProbability(0.975);
+        double x = fd.inverseCumulativeProbability(p);
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[MATH-227] denominatorDegreeOfFreedom in FDistribution leads to IllegalArgumentsException in UnivariateRealSolverUtils.bracket - ASF JIRA
+Description:
+We are using the FDistributionImpl from the commons.math project to do
+some statistical calculations, namely receiving the upper and lower
+boundaries of a confidence interval. Everything is working fine and the
+results are matching our reference calculations.
+However, the FDistribution behaves strange if a
+denominatorDegreeOfFreedom of 2 is used, with an alpha-value of 0.95.
+This results in an IllegalArgumentsException, stating:
+Invalid endpoint parameters:  lowerBound=0.0 initial=Infinity
+upperBound=1.7976931348623157E308
+coming from
+org.apache.commons.math.analysis.UnivariateRealSolverUtils.bracket
+The problem is the 'initial' parameter to that function, wich is
+POSITIVE_INFINITY and therefore not within the boundaries. I already
+pinned down the problem to the FDistributions getInitialDomain()-method,
+wich goes like:
+        return getDenominatorDegreesOfFreedom() /
+                    (getDenominatorDegreesOfFreedom() - 2.0);
+Obviously, in case of denominatorDegreesOfFreedom == 2, this must lead
+to a division-by-zero, resulting in POSTIVE_INFINITY. The result of this
+operation is then directly passed into the
+UnivariateRealSolverUtils.bracket() - method as second argument.
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.math.distribution.FDistributionImpl.java in method getInitialDomain.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: commons.math.distribution.FDistributionImpl.java
+
+public class FDistributionImpl {
+
+    * For this distribution, X, this method returns P(X &lt; x).
+         * 
+         * The implementation of this method is based on:
+         * <ul>
+         * <li>
+         * <a href="http://mathworld.wolfram.com/F-Distribution.html">
+         * F-Distribution</a>, equation (4).</li>
+         * </ul>
+         * 
+         * @param x the value at which the CDF is evaluated.
+         * @return CDF for this distribution. 
+         * @throws MathException if the cumulative probability can not be
+         *            computed due to convergence or other numerical errors.
+    public double cumulativeProbability(double x) throws MathException {
+            double ret;
+            if (x <= 0.0) {
+                ret = 0.0;
+            } else {
+                double n = getNumeratorDegreesOfFreedom();
+                double m = getDenominatorDegreesOfFreedom();
+                
+                ret = Beta.regularizedBeta((n * x) / (m + n * x),
+                    0.5 * n,
+                    0.5 * m);
+            }
+            return ret;
+        }
+
+    * For this distribution, X, this method returns the critical point x, such
+         * that P(X &lt; x) = <code>p</code>.
+         * <p>
+         * Returns 0 for p=0 and <code>Double.POSITIVE_INFINITY</code> for p=1.</p>
+         *
+         * @param p the desired probability
+         * @return x, such that P(X &lt; x) = <code>p</code>
+         * @throws MathException if the inverse cumulative probability can not be
+         *         computed due to convergence or other numerical errors.
+         * @throws IllegalArgumentException if <code>p</code> is not a valid
+         *         probability.
+    public double inverseCumulativeProbability(final double p) 
+            throws MathException {
+            if (p == 0) {
+                return 0d;
+            }
+            if (p == 1) {
+                return Double.POSITIVE_INFINITY;
+            }
+            return super.inverseCumulativeProbability(p);
+        }
+
+    * Access the domain value lower bound, based on <code>p</code>, used to
+         * bracket a CDF root.  This method is used by
+         * {@link #inverseCumulativeProbability(double)} to find critical values.
+         * 
+         * @param p the desired probability for the critical value
+         * @return domain value lower bound, i.e.
+         *         P(X &lt; <i>lower bound</i>) &lt; <code>p</code>
+    protected double getDomainLowerBound(double p) {
+            return 0.0;
+        }
+
+    * Access the domain value upper bound, based on <code>p</code>, used to
+         * bracket a CDF root.  This method is used by
+         * {@link #inverseCumulativeProbability(double)} to find critical values.
+         * 
+         * @param p the desired probability for the critical value
+         * @return domain value upper bound, i.e.
+         *         P(X &lt; <i>upper bound</i>) &gt; <code>p</code>
+    protected double getDomainUpperBound(double p) {
+            return Double.MAX_VALUE;
+        }
+
+    * Access the initial domain value, based on <code>p</code>, used to
+         * bracket a CDF root.  This method is used by
+         * {@link #inverseCumulativeProbability(double)} to find critical values.
+         * 
+         * @param p the desired probability for the critical value
+         * @return initial domain value
+    protected double getInitialDomain(double p) {
+            double ret;
+            double d = getDenominatorDegreesOfFreedom();
+                // use mean
+                ret = d / (d - 2.0);
+            return ret;
+        }
+
+    * Access the numerator degrees of freedom.
+         * @return the numerator degrees of freedom.
+    public double getNumeratorDegreesOfFreedom() {
+            return numeratorDegreesOfFreedom;
+        }
+
+    * Access the denominator degrees of freedom.
+         * @return the denominator degrees of freedom.
+    public double getDenominatorDegreesOfFreedom() {
+            return denominatorDegreesOfFreedom;
+        }
+
+}
+
+
+
+Patch for class commons.math.distribution.FDistributionImpl.java: 
+diff --git a/src/java/org/apache/commons/math/distribution/FDistributionImpl.java b/src/java/org/apache/commons/math/distribution/FDistributionImpl.java
+index 59aeb07..e19e97a 100644
+--- a/src/java/org/apache/commons/math/distribution/FDistributionImpl.java
++++ b/src/java/org/apache/commons/math/distribution/FDistributionImpl.java
+@@ -141,12 +141,10 @@ public class FDistributionImpl
+      * @return initial domain value
+      */
+     protected double getInitialDomain(double p) {
+-        double ret = 1.0;
++        double ret;
+         double d = getDenominatorDegreesOfFreedom();
+-        if (d > 2.0) {
+             // use mean
+             ret = d / (d - 2.0);
+-        }
+         return ret;
+     }
+     
+
+
+
+
+
+
+
+Now, let's start:

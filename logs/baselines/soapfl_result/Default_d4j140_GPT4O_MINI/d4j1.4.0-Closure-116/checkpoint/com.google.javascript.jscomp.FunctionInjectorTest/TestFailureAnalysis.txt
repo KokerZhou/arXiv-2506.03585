@@ -1,0 +1,26 @@
+To analyze the failed tests `testIssue1101a` and `testIssue1101b` from the `FunctionInjectorTest` class, we can identify several common patterns and similarities in their behaviors, outputs, and stack traces.
+
+### Common Patterns and Similarities:
+
+1. **Expected vs. Actual Results**:
+   - Both tests expect the result of the inlining check to be `CanInlineResult.NO`, indicating that the function should not be inlined. However, both tests are failing because the actual result is `CanInlineResult.YES`. This discrepancy suggests that the function inlining logic is incorrectly allowing inlining when it should not.
+
+2. **Function Behavior**:
+   - In both tests, the function `foo` contains operations that modify external state or have side effects:
+     - In `testIssue1101a`, the function calls `modifiyX()`, which likely modifies some state.
+     - In `testIssue1101b`, the function modifies `x.prop` directly.
+   - The presence of these side effects is a strong indicator that the function should not be inlined, as inlining could lead to unintended consequences or changes in behavior.
+
+3. **Method Invocation**:
+   - Both tests utilize the same utility method `helperCanInlineReferenceToFunction`, which indicates that the logic for determining inlining capability is centralized. The failure in both tests suggests a systemic issue in the inlining logic rather than isolated problems in each test.
+
+4. **Stack Trace Similarities**:
+   - The stack traces for both tests show that the failure occurs during the assertion of the expected result against the actual result returned by the inlining check. This reinforces the idea that the underlying logic for determining inlining capability is flawed.
+
+### Recommended Possible Defect in Production Code:
+
+Based on the analysis of the common patterns and similarities, the following possible defect in the production code can be recommended:
+
+- **Defective Inlining Logic**: The logic within the `FunctionInjector` class, specifically in the method responsible for determining whether a function can be inlined (likely `canInlineReferenceToFunction`), may not be correctly accounting for functions that have side effects or modify external state. The presence of calls to `modifiyX()` and modifications to `x.prop` should trigger a condition that prevents inlining, but it appears that this condition is not being met, leading to an incorrect result of `CanInlineResult.YES`.
+
+To resolve this issue, the inlining logic should be reviewed and updated to ensure that any function with side effects or external state modifications is correctly identified as non-inlineable, thus returning `CanInlineResult.NO` as expected in both tests.

@@ -1,0 +1,52 @@
+### Bug Report
+
+---
+
+### 1. Test Case Analysis
+
+**Summary of the Failing Test Case:**
+The test case `testRemoveRangeMarker` is designed to verify that removing a range marker from the `CategoryPlot`, which has not been assigned to the plot, returns `false`. This behavior ensures that the plot correctly handles the absence of a marker, without throwing exceptions or modifying the plot's state erroneously.
+
+**Expected vs. Actual Behavior:**
+- **Expected Behavior:** When the method `removeRangeMarker` is called with a new marker (not previously added), it should return `false` to indicate no action was performed.
+- **Actual Behavior:** The test fails due to a `NullPointerException`, occurring within the `removeRangeMarker` method of the `CategoryPlot` class, while attempting to remove a marker from a potentially uninitialized array of markers.
+
+**Failure Details:**
+```
+java.lang.NullPointerException
+	at org.jfree.chart.plot.CategoryPlot.removeRangeMarker(CategoryPlot.java:2448)
+	at org.jfree.chart.plot.CategoryPlot.removeRangeMarker(CategoryPlot.java:2415)
+	at org.jfree.chart.plot.CategoryPlot.removeRangeMarker(CategoryPlot.java:2396)
+	at org.jfree.chart.plot.CategoryPlot.removeRangeMarker(CategoryPlot.java:2378)
+	at org.jfree.chart.plot.junit.CategoryPlotTests.testRemoveRangeMarker(CategoryPlotTests.java:780)
+```
+
+**Key Observations:**
+- The stack trace indicates that the error arises while executing the `removeRangeMarker` method, which attempts to remove the marker from either a foreground or background markers list.
+- The lack of a `null` check for the marker list in the `removeRangeMarker` method leads to the `NullPointerException` when the markers list has not been initialized (is `null`).
+
+### 2. Buggy Class Identification
+
+**Class and Path Summaries:**
+The test case points directly to the `CategoryPlot` class located at `org.jfree.chart.plot.CategoryPlot`. This class manages the markers for different plot axes, including the range markers which are causing the issue in the test.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+**Review of Buggy Methods:**
+- **Method:** `removeRangeMarker(int index, Marker marker, Layer layer, boolean notify)`
+    - This method is expected to remove the range marker from the specified index in either the foreground or background markers. The critical flaw lies within the method's assumption that the `markers` array for the selected `layer` is always populated.
+
+**Review of Bug Patch:**
+The provided patch modifies the `removeRangeMarker` method in the `CategoryPlot` class to check whether the markers list is `null` before attempting to remove the marker. By omitting the check, the method previously invoked `remove` on a `null` list, causing the `NullPointerException`. The patch ensures that if the list is `null`, the method returns `false` as expected.
+
+Patch changes made:
+```java
+if (markers == null) {
+    return false;
+}
+```
+This modification prevents the application from trying to perform an operation on a null reference, thus avoiding the `NullPointerException`.
+
+### 4. Summary of the Bug
+
+In summary, the bug occurred in the `CategoryPlot` class due to inadequate null handling when attempting to remove a range marker that did not exist. This resulted in a `NullPointerException` when the method `removeRangeMarker` was invoked without prior initialization of the markers list for the selected layer. The implemented fix ensures that the method robustly handles uninitialized or missing markers while maintaining expected functionality by returning `false` when appropriate.

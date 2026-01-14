@@ -1,0 +1,45 @@
+# Bug Report
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case:
+The test case `testIssue695` is designed to verify the proper handling of event resets during the integration process of an ordinary differential equation (ODE) using the `DormandPrince853Integrator`. It specifically tests the scenario where two events occur in the same integration step, ensuring that the state reset triggered by the first event allows for correct evaluation and handling of subsequent events.
+
+### Expected vs. Actual Behavior:
+- **Expected Behavior:** The integrator should correctly manage multiple events that occur within the same time step, allowing for appropriate resets and subsequent evaluations of the event states without conflicting state information.
+- **Actual Behavior:** The test fails with the error `junit.framework.AssertionFailedError: going backward in time! (7.796578226186635 < 10.99)`, indicating that after handling the first event, the integrator is unable to correctly evaluate the second event due to incomplete reinitialization. The integrator should not produce a time value that is less than the expected event time (10.99).
+
+### Key Observations:
+- The failure occurs because the state reinitialization after the first event is not completely effective. As a result, subsequent events cannot be adequately processed.
+- The failure is indicated by evidence in the stack trace pointing to methods within the `EventState`, `AbstractIntegrator`, and the test class `EventStateTest`.
+- Important lines in the stack trace highlight that there is a misjudgment regarding time evaluation after event handling occurs, especially between `EventState.evaluateStep` and `AbstractIntegrator.acceptStep`.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries:
+The bug is primarily related to the `AbstractIntegrator` class, which is responsible for integrating ODEs and managing event states. The event evaluation and handling process relies heavily on proper state transitions, controlled by methods within the `EventState` and `AbstractIntegrator` classes.
+
+1. **`AbstractIntegrator`** (src/main/java/org/apache/commons/math/ode/AbstractIntegrator.java):
+   - Manages the integration of first-order differential equations and handles event states.
+   - Contains the significant `acceptStep` method where state resets should occur as events are triggered.
+
+2. **`EventState`**:
+   - Works as a facade to manage state transitions related to events, including resetting states during integration based on defined events.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods:
+**Method Identified: `acceptStep()` in `AbstractIntegrator`**
+- The `acceptStep` method is designed to evaluate and handle events that occur during the integration step. However, within this method, critical resetting logic (`state.reset()`) does not seem to ensure complete reinitialization, impacting the state consistency between events. When one event resets the state, if the second event requires a state that hasn't been fully updated, inconsistency will arise.
+
+### Review of Bug Patch
+- **Patch Location:** `AbstractIntegrator.java`
+- **Key Changes:**
+    - The removal of batch calls to `stepAccepted` on remaining events within conditions that handle stopping behavior. Previous lines iterated over `occuringEvents` even while handling the initial event, potentially disrupting the state reset.
+    - The addition of `resetOccurred` flag ensures clarity when determining if a reset has taken place, preventing the integrator from erroneously assuming the completion of event processing when it hasn't.
+
+**Root Cause of the Bug:**
+The bug exists because the integrator does not fully complete the state reset when handling multiple events occurring within the same time step. The sequence in which these states are processed leads to a mismatch in time evaluations. The patch improves this by ensuring that only the appropriate event is handled at a time, and collected state changes are accurately represented before subsequent evaluations occur.
+
+## 4. Summary of the Bug
+This bug in the Apache Commons Math library primarily affects the behavior of the `DormandPrince853Integrator` when processing multiple events in an integration step. The failure of the `testIssue695` indicates a significant flaw in the event handling and state management system, where incomplete resets lead to an inability to properly process subsequent events. The patch addresses these issues by restructuring how event handling operates within the `acceptStep` method, ultimately contributing to improved state integrity and robustness in the integration process.

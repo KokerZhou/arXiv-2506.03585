@@ -1,0 +1,62 @@
+# Bug Report
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case
+The test case named `testIndexOfLang294` is designed to verify the behavior of the `StrBuilder.deleteFirst()` method by ensuring that once a substring is deleted, any subsequent calls to `indexOf` for that same substring return -1, indicating that the substring no longer exists in the `StrBuilder` instance.
+
+#### Expected vs. Actual Behavior
+- **Expected Behavior**: The test case expects that after deleting the substring "three" from the `StrBuilder` instance initialized with "onetwothree", any call to `indexOf("three")` should return -1, signifying that the substring is not found.
+  
+- **Actual Behavior**: The test resulted in an `AssertionFailedError`, indicating that `indexOf("three")` returned 6 instead of the expected -1. This discrepancy indicates that the substring deletion did not occur as expected.
+
+**Failure Reason:**
+```
+junit.framework.AssertionFailedError: expected:<-1> but was:<6>
+```
+
+**Key Aspects from the Failure Reason**: 
+- The stack trace reveals that the failure occurred within the `StrBuilderTest.testIndexOfLang294` method, specifically at line 1741. This implies that the code responsible for deletion (`deleteFirst`) or the index checking (`indexOf`) has an error that prevents the expected behavior.
+
+#### Key Observations
+- The key observation is the mismatch in the expected and actual return values from the `indexOf` method after performing a deletion operation. This indicates a potential flaw in the logic within either the `deleteImpl()` or `indexOf()` methods in the `StrBuilder` class.
+
+---
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries
+From the test case, the classes and their functionalities directly related to the bug include:
+
+- **Class `<StrBuilder>`**:
+  - Purpose: This class provides methods for constructing and manipulating strings, including methods for deletion (`deleteFirst` and `deleteAll`) and searching (`indexOf`).
+  - Interaction: The test performs deletion and then checks for substring existence, making the `StrBuilder` class the focus of the investigation for this bug.
+
+---
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+1. **Method `deleteImpl(int startIndex, int endIndex, int len)`**:
+   - Function: This method is supposed to delete a segment of the internal character buffer based on the provided indices.
+   - Potential Issue: If the method incorrectly calculates the indices or the length, it could manipulate the `buffer` in a way that does not accurately reflect the remaining content after deletion.
+  
+2. **Method `indexOf(String str, int startIndex)`**:
+   - Function: This searches for a specified string starting from a given index.
+   - Potential Issue: The calculation of the bounds for the loop could exceed the buffer size if not regulated carefully, particularly when attempting a search after deletions.
+
+#### Review of Bug Patch
+- The provided patch altered the line calculating the length for the outer loop in `indexOf()`:
+```java
+- int len = size - strLen + 1;
++ int len = thisBuf.length - strLen;
+```
+This change clarifies the maximum index up to which the search should continue, ensuring that it does not include invalid indices that may reference deleted characters.
+
+**Root Cause of the Bug**: 
+The original calculation for the loop limit in `indexOf()` was allowing searches beyond the valid range of the current buffer size, leading to incorrect index returns after deletions were performed. The fix ensures that the loop processes within valid indices only, preventing misreported index values post-deletion operations.
+
+---
+
+### 4. Summary of the Bug
+The bug in the `StrBuilder` class affected the ability to correctly remove a substring and subsequently verify its absence using `indexOf()`. The original loop limit in the `indexOf()` method was incorrectly calculated, potentially resulting in searches that evaluated indices pointing to deleted segments. The applied patch fixed this issue by modifying the calculation to ensure that the searching remains within the bounds of the current buffer size, effectively resolving the AssertionFailedError reported in the test case `testIndexOfLang294`.

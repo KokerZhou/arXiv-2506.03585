@@ -1,0 +1,42 @@
+# Bug Report for Apache Commons Math
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The failing test case `testMath789` aims to verify the accuracy of the `RectangularCholeskyDecomposition` class when reconstructing a matrix from its Cholesky decomposition. The test specifically examines whether the resulting matrix, when reconstructed by multiplying the root matrix by its transpose, accurately matches the original input matrix. The key assertion is that the norm of the difference between the original and reconstructed matrices should be almost zero (within a tolerance of `1.0e-16`).
+
+### Expected vs. Actual Behavior
+- **Expected Behavior**: The difference between the original matrix and the reconstructed matrix should result in a norm of `0.0` (or in other words, the matrices should be mathematically identical).
+- **Actual Behavior**: The assertion fails with an `AssertionFailedError`, indicating that the reconstruction does not hold. The expected difference is `0.0`, but the actual computed difference is `0.0180652917341963`, demonstrating a discrepancy in the calculations.
+
+### Key Observations
+The stack trace reveals that the failure originates from line 108 of `RectangularCholeskyDecompositionTest.java` during the assertion. The matrices involved in the test have small enough values that require numerical stability and precise computations, indicating a potential issue in the `RectangularCholeskyDecomposition` implementation. The provided matrices, `m1`, `m2`, and `m3`, all have a row of zeros, revealing that the Cholesky decomposition may not be handling edge cases properly, particularly when encountering dependent columns that should ideally reflect the underlying properties of a symmetric positive semidefinite matrix.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The faulty behavior is traced back to the `RectangularCholeskyDecomposition` class located in `commons.math3.linear.RectangularCholeskyDecomposition.java`. This class is responsible for calculating the rectangular Cholesky decomposition of symmetric positive semi-definite matrices. The test case's failure logically points to this class because the operations performed directly impact the correctness of the matrix decomposition and its reconstruction integrity.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+The primary method contributing to the bug is the constructor of `RectangularCholeskyDecomposition`. Here, matrices are decomposed, and a derived root matrix is constructed based on the input. The constructor relies on multiple iterations to check for diagonal elements while permitting small values as near-zero to handle numerical stability.
+
+### Review of Bug Patch
+The identified patch addresses various logical flaws in the decomposition process:
+
+1. **Improved Element Swapping and Initialization**:
+   The initialization of the `swap` array has been corrected, ensuring that the maximal diagonal element is correctly identified and used in decomposition. This directly corrects how rows are managed when they might lead to a rank deficiency.
+
+2. **Diagonal Element Check**:
+   The conditions checking whether diagonal elements are below a defined threshold (`small`) have been fine-tuned. If they are simultaneously too close to zero, the method now correctly considers that the matrix rank has been reached without yielding an arbitrary result. It ensures that subsequent iterations handle remaining elements accurately.
+
+3. **Matrix Transformations**:
+   The transformation logic involving the matrix `c` has been clarified to prevent incorrect adjustments which could lead to erroneous assumptions about the independence of rows/columns, particularly in cases of zero or near-zero elements.
+
+By correcting these logical oversights, the patch enables a more accurate processing of matrices with dependent columns, thus helping restore the expected behavior when reconstructing matrices.
+
+## 4. Summary of the Bug
+The bug was an improper handling of edge cases in the `RectangularCholeskyDecomposition` algorithm when encountering symmetric positive semi-definite matrices, particularly those rows that possess near-zero or zero values. The implementation's failure to accurately process these scenarios resulted in invalid matrix reconstructions, which led to assertion failures in the test cases. 
+
+This bug has been addressed with a patch that fixes how columns are identified, checked, and transformed, ensuring the integrity and precision of matrix operations within the library, thereby meeting the expectations of the test cases and supporting accurate mathematical computations in the Apache Commons Math library.

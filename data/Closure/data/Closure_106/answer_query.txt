@@ -1,0 +1,662 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : The given project that you should analyze is Closure, or more specifically compiler for the Closure. 
+This Summary describe what Closure is and the objective of the project ( Closure Compiler )
+
+A Closure in JavaScript is a function that retains access to its outer scope even after the outer function has finished execution. This is made possible by JavaScript's lexical scoping, which allows inner functions to capture and "remember" the variables of their parent functions.
+
+For example:
+
+function outer() {
+  let message = "Hello, World!";
+  function inner() {
+    console.log(message); // Inner function retains access to message
+  }
+  return inner;
+}
+const myClosure = outer();
+myClosure(); // Outputs: "Hello, World!"
+
+Here, myClosure retains access to message even though outer() has already finished execution.
+
+Closures have several practical applications, such as:
+
+1.Emulating private variables
+2.Creating function factories
+3.Handling event listeners and callbacks
+4.Maintaining independent states in loops
+
+Given project you have to debug, the Closure Compiler, is an advanced JavaScript compiler and optimizer. Unlike traditional compilers that translate source code into machine code, Closure Compiler processes JavaScript by:
+
+1.Removing dead code: Eliminates unused code to reduce file size.
+2.Minifying and renaming variables: Optimizes variable names to make JavaScript more efficient.
+3.Checking syntax and types: Performs type checking and warns about potential errors.
+4.Optimizing performance: Applies aggressive optimizations, particularly in its ADVANCED mode.
+
+
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <ValueType>, summary : Represents basic value types in a type system with methods for type resolution, display name checks, and supports a visitor pattern for type relationships.
+ Class 2 : <UnionTypeBuilder>, summary : Constructs union types with alternate types, handling special cases and duplicates, while providing memoization for built types.
+ Class 3 : <ErrorFunctionType>, summary : Represents a built-in error constructor in JavaScript with a function signature including optional parameters and a return type set to the instance type.
+ Class 4 : <Config>, summary : Provides configuration settings for AST factory during compilation, including language mode, JSDoc parsing, IDE mode, annotations, and ECMAScript feature support.
+ Class 5 : <FunctionParamBuilder>, summary : Constructs Rhino `Node` representations for JavaScript function parameters, managing required, optional, and variable-length arguments with order checks and support for copying specifications.
+ Class 6 : <DiagnosticType>, summary : Represents compile or analysis error types with severity levels and message formatting, facilitating error management.
+ Class 7 : <JsDocTokenStream>, summary : Tokenizes JsDoc comments into individual tokens, handling spaces, line breaks, and symbols for meaningful extraction.
+ Class 8 : <JsAst>, summary : Generates and manages an AST for JavaScript code, parsing it with error handling, storing nodes for optimization, and managing source file metadata.
+ Class 9 : <InstanceObjectType>, summary : Represents a function constructor, offering methods to access its prototype, reference name, check instance or array types, and override type-checking methods for native objects.
+ Class 10 : <CollapseProperties>, summary : Optimizes JavaScript by flattening global property accesses, replacing dot-separated names with single variables, ensuring correctness, and handling aliasing.
+ Class 11 : <GlobalNamespace>, summary : Builds and maintains a global namespace for JavaScript code, tracking global variables and references to enable static analysis and optimizations like property collapsing and dead code elimination.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testJSDocComments
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError: Unexpected error(s): JSC_USELESS_CODE. Suspicious code. This code lacks side-effects. Is there a bug? at testcode line 1 expected:<0> but was:<1>
+
+--- Stack Trace ---
+--- com.google.javascript.jscomp.CheckSideEffectsTest::testJSDocComments
+junit.framework.AssertionFailedError: Unexpected error(s): JSC_USELESS_CODE. Suspicious code. This code lacks side-effects. Is there a bug? at testcode line 1 expected:<0> but was:<1>
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.Assert.failNotEquals(Assert.java:329)
+	at junit.framework.Assert.assertEquals(Assert.java:78)
+	at junit.framework.Assert.assertEquals(Assert.java:234)
+	at junit.framework.TestCase.assertEquals(TestCase.java:401)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:659)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:326)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:256)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:225)
+	at com.google.javascript.jscomp.CheckSideEffectsTest.test(CheckSideEffectsTest.java:33)
+	at com.google.javascript.jscomp.CheckSideEffectsTest.testJSDocComments(CheckSideEffectsTest.java:86)
+
+--- Test Function Code ---
+public void testJSDocComments() {
+    test("function A() { /** This is a jsdoc comment */ this.foo; }", ok);
+
+--- Related Functions ---
+public void test(String js, DiagnosticType error) {
+    test(js, error == null ? js : null, error);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output,
+   * or that an expected error is encountered.
+   *
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   */
+  public void test(String js, String expected, DiagnosticType error) {
+    test(js, expected, error, null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   */
+  public void test(String js, String expected,
+                   DiagnosticType error, DiagnosticType warning) {
+    test(externsInputs, js, expected, error, warning, null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param externs Externs inputs
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   * @param description The description of the expected warning,
+   *      or null if no warning is expected or if the warning's description
+   *      should not be examined
+   */
+  public void test(JSSourceFile[] externs, String js, String expected,
+                   DiagnosticType error,
+                   DiagnosticType warning, String description) {
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param compiler A compiler that has been initialized via
+   *     {@link Compiler#init}
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   * @param description The description of the expected warning,
+   *      or null if no warning is expected or if the warning's description
+   *      should not be examined
+   */
+  private void test(Compiler compiler, String[] expected,
+                    DiagnosticType error, DiagnosticType warning,
+                    String description) {
+
+===========================
+
+
+
+
+###4. Bug Report : ### Issue Summary ###
+Exception thrown from com.google.javascript.jscomp.CollapseProperties.addStubsForUndeclaredProperties
+
+### Discussion ###
+
+##User 1:
+The attached javascript file results in a Java exception being thrown when compiling with ADVANCED_OPTIMIZATIONS
+[~/Projects/Music Theory/trunk] # java -jar ./ext/closure-compiler/compiler.jar --js /tmp/musictheory.net/v2/js/core.js --compilation_level 
+ADVANCED_OPTIMIZATIONS
+java.lang.RuntimeException: java.lang.IllegalArgumentException
+	at com.google.javascript.jscomp.Compiler.runInCompilerThread(Unknown Source)
+	at com.google.javascript.jscomp.Compiler.compile(Unknown Source)
+	at com.google.javascript.jscomp.Compiler.compile(Unknown Source)
+	at com.google.javascript.jscomp.AbstractCompilerRunner.doRun(Unknown Source)
+	at com.google.javascript.jscomp.AbstractCompilerRunner.run(Unknown Source)
+	at com.google.javascript.jscomp.CompilerRunner.main(Unknown Source)
+Caused by: java.lang.IllegalArgumentException
+	at com.google.common.base.Preconditions.checkArgument(Preconditions.java:71)
+	at com.google.javascript.jscomp.CollapseProperties.addStubsForUndeclaredProperties(Unknown Source)
+	at com.google.javascript.jscomp.CollapseProperties.updateObjLitOrFunctionDeclarationAtAssignNode(Unknown Source)
+	at com.google.javascript.jscomp.CollapseProperties.updateObjLitOrFunctionDeclaration(Unknown Source)
+	at com.google.javascript.jscomp.CollapseProperties.collapseDeclarationOfNameAndDescendants(Unknown Source)
+	at com.google.javascript.jscomp.CollapseProperties.collapseDeclarationOfNameAndDescendants(Unknown Source)
+	at com.google.javascript.jscomp.CollapseProperties.collapseDeclarationOfNameAndDescendants(Unknown Source)
+	at com.google.javascript.jscomp.CollapseProperties.collapseDeclarationOfNameAndDescendants(Unknown Source)
+	at com.google.javascript.jscomp.CollapseProperties.process(Unknown Source)
+	at com.google.javascript.jscomp.PhaseOptimizer$PassFactoryDelegate.processInternal(Unknown Source)
+	at com.google.javascript.jscomp.PhaseOptimizer$NamedPass.process(Unknown Source)
+	at com.google.javascript.jscomp.PhaseOptimizer.process(Unknown Source)
+	at com.google.javascript.jscomp.Compiler.optimize(Unknown Source)
+	at com.google.javascript.jscomp.Compiler.compileInternal(Unknown Source)
+	at com.google.javascript.jscomp.Compiler.access$000(Unknown Source)
+	at com.google.javascript.jscomp.Compiler$1.call(Unknown Source)
+	at com.google.javascript.jscomp.Compiler$1.call(Unknown Source)
+	at com.google.javascript.jscomp.Compiler$2.run(Unknown Source)
+	at java.lang.Thread.run(Thread.java:637)
+I'm guessing that I did something wrong in my script which adds the goog.exportSymbol() calls, but it probably should give me a nice warning or error instead 
+of throwing a Java exception ;)
+
+##User 1:
+Workaround:
+If I add:
+goog.exportSymbol("muth", muth);
+goog.exportSymbol("muth.core", muth.core);
+goog.exportSymbol("muth.core.dom", muth.core.dom);
+goog.exportSymbol("muth.core.util", muth.core.util);
+before the other exportSymbol calls, it works.
+
+
+##User 2:
+Here's a minimal reduction:
+goog.provide("a");a.b = function(){},a.b()
+The function call after the comma isn't important, just about any valid expression there 
+will trigger the bug.
+
+##User 3:
+thanks for the reduced case! that helps a lot.
+
+##User 3:
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 2 methods contributing to the bug.
+
+Bug 1: A bug is present in Class javascript.rhino.JSDocInfoBuilder.java in method recordBlockDescription.
+Bug 2: A bug is present in Class javascript.jscomp.GlobalNamespace.java in method canCollapseUnannotatedChildNames.
+
+
+Now, the source code for each buggy class along with its corresponding patch information will be provided.
+
+Class 1: javascript.rhino.JSDocInfoBuilder.java
+
+public class JSDocInfoBuilder {
+
+    public JSDocInfoBuilder(boolean parseDocumentation) {
+        this.currentInfo = new JSDocInfo(parseDocumentation);
+        this.parseDocumentation = parseDocumentation;
+      }
+
+    * Returns whether this builder is populated with information that can be
+       * used to {@link #build} a {@link JSDocInfo} object.
+    public boolean isPopulated() {
+        return populated;
+      }
+
+    * Returns whether this builder is populated with information that can be
+       * used to {@link #build} a {@link JSDocInfo} object that has a
+       * fileoverview tag.
+    public boolean isPopulatedWithFileOverview() {
+        return isPopulated() && currentInfo.hasFileOverview();
+      }
+
+    * Builds a {@link JSDocInfo} object based on the populated information and
+       * returns it. Once this method is called, the builder can be reused to build
+       * another {@link JSDocInfo} object.
+       *
+       * @param sourceName The source file containing the JSDoc.
+       * @return a {@link JSDocInfo} object populated with the values given to this
+       *     builder. If no value was populated, this method simply returns
+       *     {@code null}
+    public JSDocInfo build(String sourceName) {
+        if (populated) {
+          JSDocInfo built = currentInfo;
+          built.setSourceName(sourceName);
+          populateDefaults(built);
+          populated = false;
+          currentInfo = new JSDocInfo(this.parseDocumentation);
+          return built;
+        } else {
+          return null;
+        }
+      }
+
+    * Records a block-level description.
+       *
+       * @return {@code true} if the description was recorded.
+    public boolean recordBlockDescription(String description) {
+        if (parseDocumentation) {
+        populated = true;
+        }
+        return currentInfo.documentBlock(description);
+      }
+
+    * Records that the {@link JSDocInfo} being built should have its
+       * {@link JSDocInfo#isConstructor()} flag set to {@code true}.
+       *
+       * @return {@code true} if the constructor was recorded and {@code false}
+       *     if it was already defined or it was incompatible with the existing
+       *     flags
+    public boolean recordConstructor() {
+        if (!hasAnySingletonTypeTags() &&
+            !currentInfo.isConstructor() && !currentInfo.isInterface()) {
+          currentInfo.setConstructor(true);
+          populated = true;
+          return true;
+        } else {
+          return false;
+        }
+      }
+
+    * Whether the current doc info has any of the singleton type
+       * tags that may not appear with other type tags, like
+       * {@code @type} or {@code @typedef}.
+    private boolean hasAnySingletonTypeTags() {
+        return currentInfo.hasType() ||
+            currentInfo.hasTypedefType() ||
+            currentInfo.hasEnumParameterType();
+      }
+
+}
+
+
+
+Patch for class javascript.rhino.JSDocInfoBuilder.java: 
+diff --git a/src/com/google/javascript/jscomp/GlobalNamespace.java b/src/com/google/javascript/jscomp/GlobalNamespace.java
+index 47ea27a..d7e85df 100644
+--- a/src/com/google/javascript/jscomp/GlobalNamespace.java
++++ b/src/com/google/javascript/jscomp/GlobalNamespace.java
+@@ -904,10 +904,6 @@ class GlobalNamespace {
+       // Don't try to collapse if the one global set is a twin reference.
+       // We could theoretically handle this case in CollapseProperties, but
+       // it's probably not worth the effort.
+-      Preconditions.checkNotNull(declaration);
+-      if (declaration.getTwin() != null) {
+-        return false;
+-      }
+ 
+       if (isClassOrEnum) {
+         return true;
+
+
+
+
+Class 2: javascript.jscomp.GlobalNamespace.java
+
+public class GlobalNamespace {
+
+    {@inheritDoc}
+    public void visit(NodeTraversal t, Node n, Node parent) {
+          if (nodeFilter != null && !nodeFilter.apply(n)) {
+            return;
+          }
+    
+          // If we are traversing the externs, then we save a pointer to the scope
+          // generated by them, so that we can do lookups in it later.
+          if (externsRoot != null && n == externsRoot) {
+            externsScope = t.getScope();
+          }
+    
+          String name;
+          boolean isSet = false;
+          Name.Type type = Name.Type.OTHER;
+          boolean isPropAssign = false;
+    
+          switch (n.getType()) {
+            case Token.STRING:
+              // This may be a key in an object literal declaration.
+              name = null;
+              if (parent != null && parent.getType() == Token.OBJECTLIT) {
+                name = getNameForObjLitKey(n);
+              }
+              if (name == null) return;
+              isSet = true;
+              type = getValueType(n.getNext());
+              break;
+            case Token.NAME:
+              // This may be a variable get or set.
+              if (parent != null) {
+                switch (parent.getType()) {
+                  case Token.VAR:
+                    isSet = true;
+                    Node rvalue = n.getFirstChild();
+                    type = rvalue == null ? Name.Type.OTHER : getValueType(rvalue);
+                    break;
+                  case Token.ASSIGN:
+                    if (parent.getFirstChild() == n) {
+                      isSet = true;
+                      type = getValueType(n.getNext());
+                    }
+                    break;
+                  case Token.GETPROP:
+                    return;
+                  case Token.FUNCTION:
+                    Node gramps = parent.getParent();
+                    if (gramps == null ||
+                        NodeUtil.isFunctionAnonymous(parent)) return;
+                    isSet = true;
+                    type = Name.Type.FUNCTION;
+                    break;
+                }
+              }
+              name = n.getString();
+              break;
+            case Token.GETPROP:
+              // This may be a namespaced name get or set.
+              if (parent != null) {
+                switch (parent.getType()) {
+                  case Token.ASSIGN:
+                    if (parent.getFirstChild() == n) {
+                      isSet = true;
+                      type = getValueType(n.getNext());
+                      isPropAssign = true;
+                    }
+                    break;
+                  case Token.GETPROP:
+                    return;
+                }
+              }
+              name = n.getQualifiedName();
+              if (name == null) return;
+              break;
+            default:
+              return;
+          }
+    
+          // We are only interested in global names.
+          Scope scope = t.getScope();
+          if (!isGlobalNameReference(name, scope)) {
+            return;
+          }
+    
+          if (isSet) {
+            if (isGlobalScope(scope)) {
+              handleSetFromGlobal(t, n, parent, name, isPropAssign, type);
+            } else {
+              handleSetFromLocal(t, n, parent, name);
+            }
+          } else {
+            handleGet(t, n, parent, name);
+          }
+        }
+
+    * Gets the type of a value or simple expression.
+         *
+         * @param n An rvalue in an assignment or variable declaration (not null)
+         * @return A {@link Name.Type}
+    Name.Type getValueType(Node n) {
+          switch (n.getType()) {
+            case Token.OBJECTLIT:
+              return Name.Type.OBJECTLIT;
+            case Token.FUNCTION:
+              return Name.Type.FUNCTION;
+            case Token.OR:
+              // Recurse on the second value. If the first value were an object
+              // literal or function, then the OR would be meaningless and the
+              // second value would be dead code. Assume that if the second value
+              // is an object literal or function, then the first value will also
+              // evaluate to one when it doesn't evaluate to false.
+              return getValueType(n.getLastChild());
+            case Token.HOOK:
+              // The same line of reasoning used for the OR case applies here.
+              Node second = n.getFirstChild().getNext();
+              Name.Type t = getValueType(second);
+              if (t != Name.Type.OTHER) return t;
+              Node third = second.getNext();
+              return getValueType(third);
+          }
+          return Name.Type.OTHER;
+        }
+
+    * Updates our respresentation of the global namespace to reflect an
+         * assignment to a global name in global scope.
+         *
+         * @param t The traversal
+         * @param n The node currently being visited
+         * @param parent {@code n}'s parent
+         * @param name The global name (e.g. "a" or "a.b.c.d")
+         * @param isPropAssign Whether this set corresponds to a property
+         *     assignment of the form <code>a.b.c = ...;</code>
+         * @param type The type of the value that the name is being assigned
+    void handleSetFromGlobal(NodeTraversal t, Node n, Node parent, String name,
+                                 boolean isPropAssign, Name.Type type) {
+          if (maybeHandlePrototypePrefix(t, n, parent, name)) return;
+    
+          Name nameObj = getOrCreateName(name);
+          nameObj.type = type;
+    
+          Ref set = new Ref(t, n, Ref.Type.SET_FROM_GLOBAL);
+          nameObj.addRef(set);
+    
+          if (isNestedAssign(parent)) {
+            // This assignment is both a set and a get that creates an alias.
+            Ref get = new Ref(t, n, Ref.Type.ALIASING_GET);
+            nameObj.addRef(get);
+            Ref.markTwins(set, get);
+          } else if (isConstructorOrEnumDeclaration(n, parent)) {
+            // Names with a @constructor or @enum annotation are always collapsed
+            nameObj.setIsClassOrEnum();
+          }
+        }
+
+    * Updates our respresentation of the global namespace to reflect a read
+         * of a global name.
+         *
+         * @param t The traversal
+         * @param n The node currently being visited
+         * @param parent {@code n}'s parent
+         * @param name The global name (e.g. "a" or "a.b.c.d")
+    void handleGet(NodeTraversal t, Node n, Node parent, String name) {
+          if (maybeHandlePrototypePrefix(t, n, parent, name)) return;
+    
+          Ref.Type type = Ref.Type.DIRECT_GET;
+          if (parent != null) {
+            switch (parent.getType()) {
+              case Token.IF:
+              case Token.TYPEOF:
+              case Token.VOID:
+              case Token.NOT:
+              case Token.BITNOT:
+              case Token.POS:
+              case Token.NEG:
+                break;
+              case Token.CALL:
+                type = n == parent.getFirstChild()
+                       ? Ref.Type.CALL_GET
+                       : Ref.Type.ALIASING_GET;
+                break;
+              case Token.NEW:
+                type = n == parent.getFirstChild()
+                       ? Ref.Type.DIRECT_GET
+                       : Ref.Type.ALIASING_GET;
+                break;
+              case Token.OR:
+              case Token.AND:
+                // This node is x or y in (x||y) or (x&&y). We only know that an
+                // alias is not getting created for this name if the result is used
+                // in a boolean context or assigned to the same name
+                // (e.g. var a = a || {}).
+                type = determineGetTypeForHookOrBooleanExpr(t, parent, name);
+                break;
+              case Token.HOOK:
+                if (n != parent.getFirstChild()) {
+                  // This node is y or z in (x?y:z). We only know that an alias is
+                  // not getting created for this name if the result is assigned to
+                  // the same name (e.g. var a = a ? a : {}).
+                  type = determineGetTypeForHookOrBooleanExpr(t, parent, name);
+                }
+                break;
+              default:
+                type = Ref.Type.ALIASING_GET;
+                break;
+            }
+          }
+    
+          handleGet(t, n, parent, name, type);
+        }
+
+    void addRef(Ref ref) {
+          switch (ref.type) {
+            case SET_FROM_GLOBAL:
+              if (declaration == null) {
+                declaration = ref;
+                docInfo = getDocInfoForDeclaration(ref);
+              } else {
+                addRefInternal(ref);
+              }
+              globalSets++;
+              break;
+            case SET_FROM_LOCAL:
+              addRefInternal(ref);
+              localSets++;
+              break;
+            case PROTOTYPE_GET:
+            case DIRECT_GET:
+              addRefInternal(ref);
+              totalGets++;
+              break;
+            case ALIASING_GET:
+              addRefInternal(ref);
+              aliasingGets++;
+              totalGets++;
+              break;
+            case CALL_GET:
+              addRefInternal(ref);
+              callGets++;
+              totalGets++;
+              break;
+            default:
+              throw new IllegalStateException();
+          }
+        }
+
+    boolean canCollapseUnannotatedChildNames() {
+          if (type == Type.OTHER || globalSets != 1 || localSets != 0) {
+            return false;
+          }
+    
+          // Don't try to collapse if the one global set is a twin reference.
+          // We could theoretically handle this case in CollapseProperties, but
+          // it's probably not worth the effort.
+    
+          if (isClassOrEnum) {
+            return true;
+          }
+          return (type == Type.FUNCTION || aliasingGets == 0) &&
+              (parent == null || parent.canCollapseUnannotatedChildNames());
+        }
+
+    boolean isSet() {
+          return type == Type.SET_FROM_GLOBAL || type == Type.SET_FROM_LOCAL;
+        }
+
+    static void markTwins(Ref a, Ref b) {
+          Preconditions.checkArgument(
+              (a.type == Type.ALIASING_GET || b.type == Type.ALIASING_GET) &&
+              (a.type == Type.SET_FROM_GLOBAL || a.type == Type.SET_FROM_LOCAL ||
+               b.type == Type.SET_FROM_GLOBAL || b.type == Type.SET_FROM_LOCAL));
+          a.twin = b;
+          b.twin = a;
+        }
+
+}
+
+
+
+Patch for class javascript.jscomp.GlobalNamespace.java: 
+diff --git a/src/com/google/javascript/rhino/JSDocInfoBuilder.java b/src/com/google/javascript/rhino/JSDocInfoBuilder.java
+index bdfc2e8..1311638 100644
+--- a/src/com/google/javascript/rhino/JSDocInfoBuilder.java
++++ b/src/com/google/javascript/rhino/JSDocInfoBuilder.java
+@@ -186,7 +186,9 @@ final public class JSDocInfoBuilder {
+    * @return {@code true} if the description was recorded.
+    */
+   public boolean recordBlockDescription(String description) {
++    if (parseDocumentation) {
+     populated = true;
++    }
+     return currentInfo.documentBlock(description);
+   }
+ 
+
+
+
+
+
+
+
+Now, let's start:

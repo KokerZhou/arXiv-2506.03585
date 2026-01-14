@@ -1,0 +1,41 @@
+# Bug Report
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case:
+The test case `testForOffsetHoursMinutes_int_int` is designed to verify the functionality of the `DateTimeZone.forOffsetHoursMinutes(int hoursOffset, int minutesOffset)` method, which is expected to produce correct time zone offsets based on the input hours and minutes.
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior**: The method should accurately construct a `DateTimeZone` instance based on the specified hour and minute offsets. It should throw an exception for invalid input values which are out of the acceptable range.
+- **Actual Behavior**: The method throws an `IllegalArgumentException` with the message "Minutes out of range: -15" when executing `DateTimeZone.forOffsetHoursMinutes(0, -15)`. The failure comes from the minutes offset being incorrectly checked against the allowed range, thus leading to unexpected behavior in the test case that expects it to handle such cases gracefully.
+
+#### Key Observations:
+- The error message is indicative of how the method interprets the negative minutes parameter. Specifically, it incorrectly restricts valid combinations of positive hour offsets with negative minute offsets, thus leading to the exception when `-15` is passed, regardless of the fact that it should be valid for the negative hour case.
+- The failing stack trace shows a direct link between the test method and the offending `forOffsetHoursMinutes` method, confirming that this is the source of the issue. 
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries:
+The failing test case routes directly to the `DateTimeZone` class found within the `time.DateTimeZone.java` file. This class is responsible for handling various time zone functionalities and includes methods for constructing time zones based on offsets. The specific method implicated in the failure is `forOffsetHoursMinutes`.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods:
+The method `forOffsetHoursMinutes(int hoursOffset, int minutesOffset)` from the `DateTimeZone` class is responsible for the failure. Within this method, several checks ensure that input values fall within specified bounds. However, the condition checking for negative minutes when hours are positive should not restrict valid combinations where minutes could still remain negative in time zone context (e.g. using `-15` minutes with 0 hours).
+
+#### Review of Bug Patch:
+The patch to the `forOffsetHoursMinutes` method involves:
+- Revising the minutes validation to allow negative minutes when hours are `0` or negative.
+- Specifically, changing the checks to allow combinations like `(0, -15)` since `-15` minutes is a valid representation for "minus a quarter hour".
+- This adjustment allows the function to work as intended according to time zone conventions and provides further flexibility for representing time zone offsets accurately.
+
+### 4. Summary of the Bug
+The core of the issue stems from overly restrictive checks on the input parameters for the `forOffsetHoursMinutes` method in the `DateTimeZone` class. The incorrect validation led to the failure of the test case designed to handle various offset scenarios, failing to gracefully accommodate valid negative minutes where appropriate. Post-fix, the method now correctly handles these cases, allowing for correct date-time zone calculations and ensuring that the library's flexibility is maintained in representing geographic time zones correctly. 
+
+#### Bug Title:
+`DateTimeZone.forOffsetHoursMinutes cannot handle negative offset < 1 hour`
+
+#### GitHub Issue Reference:
+Issue #42 - Description detail on the patch indicated where negative minute offsets were incorrectly handled, leading to the adjustments made. 
+
+This comprehensive analysis provides a clear view of the test failure, the root cause within the `DateTimeZone` class, and the adjustments made to correct those issues accordingly.

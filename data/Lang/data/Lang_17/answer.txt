@@ -1,0 +1,76 @@
+# Bug Report: [LANG-720] StringEscapeUtils.escapeXml(input) outputs wrong results when an input contains characters in Supplementary Planes
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The test case `testLang720` is designed to verify the correct functionality of the `StringEscapeUtils.escapeXml` method when handling characters from the Supplementary Planes in Unicode. Specifically, it checks whether the method retains the original string when there are no characters requiring escaping.
+
+### Expected vs. Actual Behavior
+- **Expected Behavior:** 
+  The expected output of the method call `StringEscapeUtils.escapeXml(input)` for the input string composed of the code points `\uD842\uDFB7` plus "A" should match the original input string. Therefore, the assertion should pass without throwing an error.
+  
+- **Actual Behavior:** 
+  The assertion fails, with an output of `𠮷[?]` instead of the expected `𠮷[A]`. This indicates that the escaping function is incorrectly transforming the original supplementary character.
+
+#### Failure Details:
+- **Error Message:** 
+  `junit.framework.ComparisonFailure: expected:<𠮷[A]> but was:<𠮷[?]>`
+  
+- **Stack Trace:** 
+  ```
+  at junit.framework.Assert.assertEquals(Assert.java:100)
+  at junit.framework.Assert.assertEquals(Assert.java:107)
+  at junit.framework.TestCase.assertEquals(TestCase.java:269)
+  at org.apache.commons.lang3.StringEscapeUtilsTest.testLang720(StringEscapeUtilsTest.java:431)
+  ```
+
+### Key Observations
+- The character consignment and subsequent retrieval result in an unexpected output of `?`, which represents a replacement character indicating unrecognized data.
+- The core issue highlights an erroneous loop mechanism in handling supplementary characters via `CharSequenceTranslator.translate`.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The failure points to the `CharSequenceTranslator` class, specifically within its `translate` method which interprets characters for XML escaping. This class is pivotal for text translations and is likely where the erroneous logic leading to the escape function's failure resides:
+
+- **Class:** `CharSequenceTranslator`
+- **Path:** `commons.lang3.text.translate.CharSequenceTranslator.java`
+- **Summary:** Abstract API for text translation, enabling the escaping/unescaping of character sequences while managing character input effectively, including handling surrogate pairs.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+The buggy method is located in `CharSequenceTranslator` within the `translate(CharSequence input, Writer out)` function:
+
+```java
+public final void translate(CharSequence input, Writer out) throws IOException {
+    ...
+    int len = Character.codePointCount(input, 0, input.length());
+    while (pos < len) {
+        int consumed = translate(input, pos, out);
+        ...
+    }
+}
+```
+
+**Functionality Review:** 
+This method is fundamentally tasked with translating input characters onto a `Writer`. The core flaw is the management of the `pos` variable, which utilizes character counts rather than working directly with the input’s length or adequately handling surrogate pairs.
+
+### Review of Bug Patch
+The bug patch modifies the `translate` method as follows:
+
+```diff
+-        int len = input.length();
++        int len = Character.codePointCount(input, 0, input.length());
+```
+
+This crucial change corrects the loop's iteration criteria. The original issue was that the loop was counting by character length (which does not account for surrogate pairs effectively), resulting in the transformation generating erroneous `?` characters.
+
+### Root Cause
+The root cause was identified as an incorrect handling of surrogate pairs within the input strings containing characters in the Supplementary Planes. The loop iterated based on character counts rather than code points, leading to incorrect translations.
+
+### How the Bug Patch Fixes the Bug
+The bug patch updates the loop to account for code points rather than direct string character lengths, ensuring that all characters—including supplementary characters—are processed accurately. This alteration permits proper translation and retains the integrity of strings that need escaping.
+
+## 4. Summary of the bug
+The bug in the `StringEscapeUtils.escapeXml()` method originated from improper handling of supplementary Unicode characters due to relying on character length rather than code point counts. As such, the translation process incorrectly replaced recognized characters with a placeholder. The implemented patch effectively corrects this oversight, ensuring that character translations now consider the correct representation of each character, resulting in expected outputs for supplementary characters.

@@ -1,0 +1,48 @@
+# Bug Report: [LANG-368] FastDateFormat getDateInstance() and getDateTimeInstance() assume Locale.getDefault() won't change
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The test case `test_changeDefault_Locale_DateInstance` is designed to validate how the `FastDateFormat` class handles the default locale in Java. Specifically, it checks that when the default locale is changed, the instances of `FastDateFormat` respond appropriately and return the expected locale.
+
+### Expected vs. Actual Behavior
+- **Expected Behavior**: The expected behavior is that when the default locale is set to `Locale.US`, and then a date formatter instance is created, it should return the locale that was explicitly specified (in this case, `Locale.GERMANY`). Additionally, when the default locale is subsequently changed to `Locale.GERMANY`, the instance should return this updated locale.
+- **Actual Behavior**: The test fails with an `AssertionFailedError`, as the expected output of `Locale.GERMANY` does not match the actual output of `Locale.US`. This indicates that `FastDateFormat` is improperly retaining the previous locale value even after changing the locale setting in the test.
+  
+#### Failure Reason
+```
+junit.framework.AssertionFailedError: expected same:<de_DE> was not:<en_US>
+```
+
+This error reflects that the first date format instance (`format1`) correctly holds `Locale.GERMANY`, but the subsequent calls do not retrieve the new locale as intended.
+
+### Key Observations
+1. The failure is rooted in the use of a static cache within the `FastDateFormat` class for returning date format instances based on a `HashMap` key composed of style and locale.
+2. There appears to be an assumption that the default locale will remain constant, which leads to incorrect cached data being returned when the locale changes.
+3. The `FastDateFormat` class methods `getDateInstance` and `getDateTimeInstance` both exhibit similar behavior and therefore are likely contributing to this issue.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The class implicated in this issue is `FastDateFormat` located in the `commons.lang.time` package. This class's purpose is to provide thread-safe, high-performance date formatting options. The problem arises when it fails to respect changes to the default locale, which should impact how date objects are formatted, suggesting that the method of caching instances based on the locale is faulty.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+The two methods that cause the issue are:
+- `getDateInstance(int style, TimeZone timeZone, Locale locale)`
+- `getDateTimeInstance(int dateStyle, int timeStyle, TimeZone timeZone, Locale locale)`
+
+Both methods use a static cache to store and retrieve `FastDateFormat` instances based on a computed key from the input parameters. However, they do not correctly handle situations where `locale` may be `null` when initially setting the key. Instead of taking into account the potential changes in the default locale, they cache results based on the state of `locale` at the time of the method call, leading to stale data.
+
+### Review of Bug Patch
+The applied patch corrects the problematic behavior in both `getDateInstance` and `getDateTimeInstance` methods. The key adjustments include:
+1. Changing the ordering in which locale is processed. Now, if the `locale` parameter is `null`, it correctly sets `locale` to `Locale.getDefault()` only after verifying if it is `null`.
+2. This allows the proper assignment of the locale as part of the cache key while still ensuring that references to the default locale remain consistent and correct.
+
+These changes help ensure that when `getDateInstance` or `getDateTimeInstance` are called, even if the default locale has changed since the object creation, it will yield accurate formatting linked to the current locale.
+
+## 4. Summary of the Bug
+The bug in the `FastDateFormat` class stemmed from the incorrect assumption that the system default locale would remain unchanged after its initial setting. This led to failures in locale-specific formatting instances, which did not reflect recent adjustments to the default locale. The patch addresses this by modifying how keys are represented and ensuring that default locale evaluations persist correctly throughout object instantiations.
+
+**Resolution**: The patch effectively fixes the incorrect handling of the default locale in formatting methods, thus ensuring accurate behavior when the default locale is altered during the application lifecycle.

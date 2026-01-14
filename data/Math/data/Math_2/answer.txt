@@ -1,0 +1,51 @@
+## Bug Report: [MATH-1021] HypergeometricDistribution.sample suffers from integer overflow - ASF JIRA
+
+### 1. Test Case Analysis 
+#### Summary of the Failing Test Case:
+The test case `testMath1021` is intended to verify that the `sample()` method of the `HypergeometricDistribution` class generates outcomes within an expected range based on the defined parameters. Specifically, it checks that the sampled value should be a non-negative integer and within the bounds defined by the parameters \(n\) (sample size), \(m\) (number of successes), and \(N\) (population size).
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior:** The `sample()` method should return an integer within the range of 0 to 50, as defined by the parameters \(N = 43130568\), \(m = 42976365\), and \(n = 50\).
+- **Actual Behavior:** The test fails with an `AssertionFailedError`, returning a sample value of -50, indicating that an unexpected negative value was produced:
+  ```java
+  junit.framework.AssertionFailedError: sample=-50
+  ```
+
+#### Key Observations:
+1. The stack trace indicates the failure occurred in the `HypergeometricDistributionTest.testMath1021` method, specifically at line 297.
+2. The debugger traced the issue to an integer overflow occurring in the `getNumericalMean()` method of the `HypergeometricDistribution` class, which does not properly handle large integer values leading to negative results when casting back to an integer.
+3. The example usage provided indicated that the user expected a valid output to be in the range [-50, 50], revealing a discrepancy in output behavior post-migration to version 3.2.
+
+### 2. Buggy Class Identification
+#### Class and Path Summaries:
+The failing test case directly involves the `HypergeometricDistribution` class in the path:
+```
+commons.math3.distribution.HypergeometricDistribution
+```
+This class implements functions for hypergeometric distributions, including the crucial `sample()` method and calculation of expected values through `getNumericalMean()`.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+#### Review of Buggy Methods:
+- **Buggy Method:** `getNumericalMean()`
+  ```java
+  public double getNumericalMean() {
+      return (double) (getSampleSize() * getNumberOfSuccesses()) / (double) getPopulationSize();
+  }
+  ```
+- **Functionality Review:** This method calculates the expected value (mean) of the hypergeometric distribution. The issue arises because `getSampleSize()` and `getNumberOfSuccesses()` can generate large products, leading to an integer overflow before the division converts to `double`.
+
+#### Review of Bug Patch:
+The proposed patch modifies `getNumericalMean()` as follows:
+```java
+return (double) (getSampleSize() * getNumberOfSuccesses()) / (double) getPopulationSize();
+```
+The patch correctly ensures that the multiplication and division handle large values gracefully without causing integer overflow. Casting to `double` is now done after proper calculations to prevent overflow while still returning an accurate numerical mean.
+
+- **Root Cause:** The original implementation allowed intermediate multiplication results to exceed the maximum limit for integers in Java, resulting in overflow and negative values. The revised implementation mitigates this by adjusting the order of operations.
+
+### 4. Summary of the Bug
+In summary, the error identified in the `HypergeometricDistribution.sample()` method stemmed from an integer overflow issue in the calculation of the numerical mean. The failing test case `testMath1021` highlights that with certain large inputs, the expected range could not be maintained due to the invalid negative outputs. The patch effectively corrects the calculation approach to prevent overflow, ensuring that the `sample()` method now reliably returns values within the expected bounds for large populations and successes.
+
+---
+
+This structured and detailed bug report summarizes the nature of the failure, the involved method, the underlying issue with the original implementation, and how it has been resolved through the bug patch. The information should assist developers in understanding and verifying the fix against the failing test case.

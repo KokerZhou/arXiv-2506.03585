@@ -1,0 +1,64 @@
+# Bug Report: [MATH-329] Improper Calculation in Frequency.getPct(Object) Method
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case:
+The failing test case `testPcts` is designed to verify the correctness of percentage calculations for frequency counts in the `Frequency` class of the Apache Commons Math library. Specifically, it asserts that the percentage of occurrences for various values is correctly computed, including an object type value using the method `getPct(Object)`.
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior**: The percentage of the value "three" (either as an `Integer` or `Long`) should compute to `0.5`, meaning that half of the total values added to the frequency distribution are equal to "three".
+  
+- **Actual Failure Details**: 
+  The test encountered an `AssertionFailedError` indicating that the computed percentage for "three" as an `Object` was `1.0` instead of the expected `0.5`. 
+
+  **Failure Reason**:
+  ```plaintext
+  junit.framework.AssertionFailedError: three (Object) pct expected:<0.5> but was:<1.0>
+  ```
+
+#### Key Observations:
+- The method `getPct(Object)` is currently using `getCumPct(Comparable)` instead of the intended `getPct(Comparable)`.
+- Review of the stack trace indicates that the test fails precisely at the line where the percentage is being asserted for the value "three".
+
+---
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries:
+The problematic method identified is in the `commons.math.stat.Frequency` class. The functionality is related to statistical computations, particularly how the class handles frequency distributions and percentage calculations of those distributions.
+
+This indicates that the issue is located in the way the method `getPct(Object)` is implemented since it relates directly to how percentages of added values are calculated.
+
+---
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+- **Method Involved**: 
+  - `getPct(Object v)`
+    - **Functionality**: Intended to return the percentage of values equal to `v`. However, it is incorrectly implemented to return cumulative frequencies using `getCumPct()` instead of the intended direct percentage using `getPct()`.
+
+#### Review of Bug Patch
+The bug patch corrects the implementation of the `getPct(Object)` method:
+- **Old Implementation**: 
+  ```java
+  return getCumPct((Comparable<?>) v);
+  ```
+  - Returns cumulative frequency, which was unsuitable for calculating percentages of occurrences.
+
+- **New Implementation**:
+  - After the patch, the code intended to use:
+  ```java
+  return getPct((Comparable<?>) v);
+  ```
+  - This change means that the method will now correctly compute the percentage of values equal to `v`, reflecting the true proportion of that value rather than a cumulative count.
+
+**Root Cause Summary**:
+The root cause of the bug is the incorrect usage of `getCumPct()` instead of `getPct()` in the `getPct(Object)` method which leads to erroneous calculations of the expected percentages in the frequency distribution.
+
+---
+
+### 4. Summary of the Bug
+The `Frequency` class in Apache Commons Math incorrectly calculates the percentage of values due to a misuse of the method intended to get counts of specific values. The `getPct(Object)` method was found to inadvertently use `getCumPct()`, leading to inflated percentage readings of 100% for certain values when it should only reflect their actual occurrences against the total.
+
+The provided patch properly redirects the call to `getPct()`, correcting this discrepancy, and will ensure that future calculations reflect accurate statistical results as expected in the tests—specifically passing assertions for percentage calculations that were previously failing.

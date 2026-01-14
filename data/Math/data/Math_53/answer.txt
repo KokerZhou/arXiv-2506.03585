@@ -1,0 +1,52 @@
+# Bug Report: Apache Commons Math - Complex Number Addition Handling NaN
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The test case `testAddNaN` is intended to verify the behavior of the `add` method in the `Complex` class when one of the operands is NaN (Not-a-Number). Specifically, the test checks whether the result of the addition correctly identifies NaN in the output when one of the input complex numbers contains a NaN value.
+
+### Expected vs. Actual Behavior
+- **Expected Behavior**: When adding a complex number with a NaN value, the expected result is that the output should also be NaN. If any component (real or imaginary) of the operands is NaN, the result should not be a valid complex number.
+  
+- **Actual Behavior**: The test fails with an `AssertionFailedError`, meaning that the expected result (which is NaN) is not being returned from the `add` method. The stack trace points to the line in the `ComplexTest.java` file indicating where the assertion is failing, suggesting that the `add` method may not handle NaN conditions correctly.
+
+### Key Observations
+- The `add` method does not include a check for NaN values in either operand before performing the addition.
+- The line in the stack trace shows that the failure occurs in the `isNaN()` assertion, indicating that the implementation is lacking logic to handle such cases.
+- The test code snippet reveals that both `z` and `w` should yield NaN results, yet the current implementation allows normal addition to proceed without appropriate checks.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The failing test case suggests issues in the `Complex` class, specifically within the `add` method. This class represents complex numbers and provides methods for arithmetic operations. Given the context of the test case, the logical connection points primarily to:
+
+- **Class**: `commons.math.complex.Complex`
+- **Path**: `/src/main/java/org/apache/commons/math/complex/Complex.java`  
+
+This class is central to the functionality being tested (i.e., complex arithmetic involving NaN checks).
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+- **Method**: `add(Complex rhs)`
+- **Functionality**: This method is designed to return the sum of the current complex number and another complex number provided as an argument. However, it fails to check for NaN values.
+
+### Review of Bug Patch
+- **Bug Patch Change**: The patch includes the restoration of the NaN check in the `add` method:
+  ```java
+  if (isNaN || rhs.isNaN) {
+      return NaN;
+  }
+  ```
+  
+#### Root Cause Analysis
+The root cause of the bug is that the `add` method does not properly check for NaN values in the input complex numbers, leading to incorrect behavior when such values are involved. The omission appears to be a result of a code merge oversight dating back to version 1.1 of the library.
+
+The bug patch fixes this by again incorporating the check for NaN values:
+1. It checks whether either the current complex number or the operand (`rhs`) contains NaN.
+2. If either of them is NaN, it correctly returns a `NaN` output as outlined in the method's Javadoc contract.
+
+## 4. Summary of the Bug
+The issue identified corresponds to how the `Complex` class's `add` method handles addition involving NaN values. The method failed to return a proper NaN result when it should have done so because it lacked essential validation logic to check for NaN inputs. The provided patch restores the necessary checks, ensuring that the `add` method adheres to its specified contract and resolves the discrepancies seen in the failing test case. 
+
+This bug illustrates a lapse in proper input validation that significantly affects arithmetic operations, which can have far-reaching consequences in mathematical computations where correctness is vital.

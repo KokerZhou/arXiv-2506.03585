@@ -1,0 +1,62 @@
+### Bug Report: [MATH-318] Wrong Result in Eigen Decomposition - ASF JIRA
+
+---
+
+### 1. Test Case Analysis 
+
+#### Summary of the Failing Test Case
+The test case `testMathpbx02` is designed to verify the accuracy of eigenvalue computation for a symmetric tridiagonal matrix using the `EigenDecompositionImpl` class in the Apache Commons Math library. It checks whether the computed real eigenvalues from the `EigenDecompositionImpl` instance match the expected reference values generated from the LAPACK library.
+
+#### Expected vs. Actual Behavior
+**Expected Behavior:** The test expects the computed eigenvalues to accurately match the reference values within a tolerance of `1.0e-3`, specifically:
+- Expected eigenvalue: `16828.208208485466`
+- Actual eigenvalue: `20654.74511575945`
+
+**Actual Behavior:** The test fails with the following message:
+```plaintext
+junit.framework.AssertionFailedError: expected:<16828.208208485466> but was:<20654.74511575945>
+```
+This indicates a discrepancy between the values produced by the `EigenDecompositionImpl` and the expected reference values.
+
+#### Key Observations
+- The failure occurred specifically in the `org.apache.commons.math.linear.EigenDecompositionImplTest::testMathpbx02` method.
+- The stack trace highlights a failure in the assertion where the computed eigenvalue does not match the reference value. 
+- The error signifies that the computed values deviate significantly from the expected ones, suggesting an underlying issue in the calculation methods.
+
+---
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries
+The failing test case involves the class `EigenDecompositionImpl`, as it is responsible for computing the eigenvalues and eigenvectors of a symmetric matrix. This class operates primarily through functions that implement algorithms for matrix decomposition, including the `flipIfWarranted` method which plays a role in adjusting the values used in the calculations. 
+
+Relevant class:
+- **Class Name:** `EigenDecompositionImpl`
+- **Path:** `commons.math.linear.EigenDecompositionImpl.java`
+
+---
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+- **Method Identified:** `flipIfWarranted(final int n, final int step)`
+
+**Functionality of the Method:**
+The `flipIfWarranted` method is intended to rearrange the computation values in the internal `work` array when certain conditions are met (specifically, when a comparison between elements indicates that a reversal is needed). The method is crucial for maintaining the correct order of eigenvalues during calculations.
+
+#### Review of Bug Patch
+The patch identifies an off-by-one error in the condition that checks whether to flip the elements of the `work` array:
+- **Bug:** Incorrect calculation in the line where `j` is set.
+- **Original Line:** `int j = 4 * (n - 1);`
+- **Corrected Line:** `int j = 4 * n - 1;`
+
+This change addresses the boundary conditions, ensuring that the flipping operation correctly processes all relevant elements of the array. By correcting the index for the flipping operation, the method now ensures that the calculation of eigenvalues does not skip crucial values and therefore provides accurate results.
+
+---
+
+### 4. Summary of the Bug
+The bug within the `EigenDecompositionImpl` class was primarily caused by an incorrect index calculation in the `flipIfWarranted` method. This led to improperly managing elements in the internal `work` array during eigenvalue computation, resulting in incorrect eigenvalue outputs, as evidenced by the failure of `testMathpbx02`. The patch fixes this calculation to ensure that all necessary elements are correctly included in the computation, aligning the outputs with expected reference values. 
+
+The fix not only resolves the immediate issue but also improves the robustness of eigenvalue computations in situations where matrix properties lead to potential reordering requirements.
+
+---

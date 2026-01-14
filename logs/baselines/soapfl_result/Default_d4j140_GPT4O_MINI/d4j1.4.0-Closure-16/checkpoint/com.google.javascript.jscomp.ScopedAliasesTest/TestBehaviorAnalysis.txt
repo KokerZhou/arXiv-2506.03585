@@ -1,0 +1,43 @@
+'''
+1) Explanation for test "testIssue772":
+   The test method `testIssue772` is designed to verify the type checking of JavaScript code that involves scoped aliases. The test begins by calling the utility method `testTypes`, which takes two parameters: `aliases` and `code`. 
+
+   - The `aliases` parameter is a string that defines the expected types for the variables used in the code. In this case, it is defined as:
+     ```javascript
+     "/** @param {c.MyType} x */ types.actual;" +
+     "/** @param {a.b.c.MyType} x */ types.expected;"
+     ```
+     This indicates that the variable `x` should be of type `c.MyType` for `types.actual` and of type `a.b.c.MyType` for `types.expected`.
+
+   - The `code` parameter is the JavaScript code being tested:
+     ```javascript
+     "var b = a.b;" +
+     "var c = b.c;"
+     ```
+     Here, the code is attempting to assign `a.b` to `b` and then `b.c` to `c`. The test is checking whether the types inferred from this code match the expected types defined in the `aliases`.
+
+   The `testTypes` method first calls `testScopedNoChanges`, which appends the `aliases` to the `code` and calls `testScoped`. The `testScoped` method wraps the code in a predefined scope (defined by `GOOG_SCOPE_START_BLOCK` and `GOOG_SCOPE_END_BLOCK`) and then calls the `test` method, which likely runs the code through a compiler or type checker.
+
+   After the scoped test is executed, `verifyTypes` is called to ensure that the actual types inferred from the code match the expected types. This is done by creating a new instance of `TypeVerifyingPass`, which processes the compiler's externs and JS root nodes, checking for type correctness.
+
+   The failure in this test could be due to a mismatch between the inferred types from the code and the expected types defined in the JSDoc comments. This could happen if the properties `b` or `c` are not correctly defined or if the type definitions in the aliases are incorrect.
+
+2) Explanation for utility methods:
+   - `testScoped(String code, String expected)`: This method takes a JavaScript code string and an expected type string. It wraps the code in a scope and calls the `test` method to execute the code and check the types against the expected values.
+
+   - `testScopedNoChanges(String aliases, String code)`: This method combines the aliases with the code and calls `testScoped`. It is used when no changes are expected in the code after applying the aliases.
+
+   - `testTypes(String aliases, String code)`: This method first calls `testScopedNoChanges` to run the code with the provided aliases. It then calls `verifyTypes` to check if the actual types match the expected types.
+
+   - `verifyTypes()`: This method retrieves the last compiler instance and processes the externs and JS root nodes using `TypeVerifyingPass`. It checks if the types inferred from the code match the expected types defined in the JSDoc comments.
+
+   - `getProcessor(Compiler compiler)`: This method returns a new instance of `ScopedAliases`, which is responsible for processing the code and checking for type correctness.
+
+   - `process(Node externs, Node root)`: This method traverses the AST (Abstract Syntax Tree) of the code using a `NodeTraversal` instance, allowing the visitor methods to analyze each node.
+
+   - `shouldTraverse(NodeTraversal nodeTraversal, Node n, Node parent)`: This method always returns true, indicating that all nodes should be traversed during the analysis.
+
+   - `visit(NodeTraversal t, Node n, Node parent)`: This method is called for each node during traversal. It checks if the node has JSDoc information and verifies the types against the expected types. If there are discrepancies, it asserts that the actual types match the expected types.
+
+Overall, the test and utility methods work together to ensure that the JavaScript code adheres to the expected type definitions, and any failure in the test indicates a potential issue with type inference or definition in the code being tested.
+'''

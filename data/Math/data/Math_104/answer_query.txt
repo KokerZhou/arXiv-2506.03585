@@ -1,0 +1,358 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Apache Commons Math: Functional Review
+
+Apache Commons Math is a powerful Java library designed to provide a broad range of mathematical tools, making it ideal for scientific computing, engineering applications, and financial modeling. The library covers various mathematical domains, offering efficient implementations of commonly used algorithms.
+Key Functionalities
+
+    Linear Algebra & Matrix Computations
+        Supports matrix operations such as addition, multiplication, inversion, and decomposition.
+        Provides efficient eigenvalue and singular value decomposition (SVD) algorithms.
+        Handles vector and matrix transformations for numerical computing applications.
+
+    Complex Number Operations
+        Offers built-in support for complex arithmetic, including addition, subtraction, multiplication, and division.
+        Supports trigonometric and exponential functions in the complex plane.
+
+    Statistics & Probability Distributions
+        Implements descriptive statistics like mean, variance, skewness, and kurtosis.
+        Includes regression models (linear and multiple regression).
+        Provides a wide range of probability distributions (normal, binomial, Poisson, etc.) for statistical modeling.
+
+    Optimization & Root-Finding
+        Contains solvers for nonlinear optimization problems.
+        Includes root-finding algorithms such as Newton-Raphson and Brent’s method.
+        Provides support for constrained and unconstrained optimization.
+
+    Random Number Generation
+        Offers multiple random number generators (RNGs) for simulations.
+        Supports various sampling techniques and statistical tests.
+
+    Fractional Arithmetic & Precision Handling
+        Allows operations on fractions to maintain higher precision than floating-point arithmetic.
+        Supports exact arithmetic for rational numbers.
+
+    Numerical Analysis & Calculus
+        Implements numerical differentiation and integration methods.
+        Provides interpolation techniques, including polynomial and spline interpolation.
+
+    Differential Equations Solvers
+        Supports solving ordinary differential equations (ODEs).
+        Implements adaptive step-size methods for stability.
+
+    Robust Exception Handling & Localization
+        Offers well-defined exception classes for handling numerical errors.
+        Provides support for localized error messages.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <Gamma>, summary : Utility class for calculating the Gamma function and related values, including logGamma, regularizedGammaP, regularizedGammaQ, digamma, and trigamma, using efficient algorithms for accuracy.
+ Class 2 : <ContinuedFraction>, summary : Abstract base for evaluating continued fractions, enabling subclasses to define coefficients and ensuring precision with a maximum error constant.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testRegularizedGammaPositivePositive
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError: expected:<0.632120558828558> but was:<0.6321205587649603>
+
+--- Stack Trace ---
+--- org.apache.commons.math.special.GammaTest::testRegularizedGammaPositivePositive
+junit.framework.AssertionFailedError: expected:<0.632120558828558> but was:<0.6321205587649603>
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.Assert.failNotEquals(Assert.java:329)
+	at junit.framework.Assert.assertEquals(Assert.java:120)
+	at org.apache.commons.math.TestUtils.assertEquals(TestUtils.java:62)
+	at org.apache.commons.math.TestUtils.assertEquals(TestUtils.java:49)
+	at org.apache.commons.math.special.GammaTest.testRegularizedGamma(GammaTest.java:40)
+	at org.apache.commons.math.special.GammaTest.testRegularizedGammaPositivePositive(GammaTest.java:77)
+
+--- Test Function Code ---
+public void testRegularizedGammaPositivePositive() {
+        testRegularizedGamma(0.632120558828558, 1.0, 1.0);
+
+--- Related Functions ---
+private void testRegularizedGamma(double expected, double a, double x) {
+        try {
+            double actualP = Gamma.regularizedGammaP(a, x);
+            double actualQ = Gamma.regularizedGammaQ(a, x);
+            TestUtils.assertEquals(expected, actualP, 10e-15);
+            TestUtils.assertEquals(actualP, 1.0 - actualQ, 10e-15);
+        } catch(MathException ex){
+            fail(ex.getMessage());
+        }
+    }
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[MATH-166] Special functions not very accurate - ASF JIRA
+Description:
+The Gamma and Beta functions return values in double precision but the default epsilon is set to 10e-9. I think that the default should be set to the highest possible accuracy, as this is what I'd expect to be returned by a double precision routine. Note that the erf function already uses a call to Gamma.regularizedGammaP with an epsilon of 1.0e-15.
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: Omission bug detected in Class commons.math.special.Gamma.java. This indicates that the bug can be fixed by introducing a new method, as the required functionality is missing.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: commons.math.special.Gamma.java
+
+public class Gamma {
+
+    * Returns the natural logarithm of the gamma function &#915;(x).
+         *
+         * The implementation of this method is based on:
+         * <ul>
+         * <li><a href="http://mathworld.wolfram.com/GammaFunction.html">
+         * Gamma Function</a>, equation (28).</li>
+         * <li><a href="http://mathworld.wolfram.com/LanczosApproximation.html">
+         * Lanczos Approximation</a>, equations (1) through (5).</li>
+         * <li><a href="http://my.fit.edu/~gabdo/gamma.txt">Paul Godfrey, A note on
+         * the computation of the convergent Lanczos complex Gamma approximation
+         * </a></li>
+         * </ul>
+         * 
+         * @param x the value.
+         * @return log(&#915;(x))
+    public static double logGamma(double x) {
+            double ret;
+    
+            if (Double.isNaN(x) || (x <= 0.0)) {
+                ret = Double.NaN;
+            } else {
+                double g = 607.0 / 128.0;
+                
+                double sum = 0.0;
+                for (int i = lanczos.length - 1; i > 0; --i) {
+                    sum = sum + (lanczos[i] / (x + i));
+                }
+                sum = sum + lanczos[0];
+    
+                double tmp = x + g + .5;
+                ret = ((x + .5) * Math.log(tmp)) - tmp +
+                    HALF_LOG_2_PI + Math.log(sum / x);
+            }
+    
+            return ret;
+        }
+
+    * Returns the regularized gamma function P(a, x).
+         * 
+         * @param a the a parameter.
+         * @param x the value.
+         * @return the regularized gamma function P(a, x)
+         * @throws MathException if the algorithm fails to converge.
+    public static double regularizedGammaP(double a, double x)
+            throws MathException
+        {
+            return regularizedGammaP(a, x, DEFAULT_EPSILON, Integer.MAX_VALUE);
+        }
+
+    * Returns the regularized gamma function P(a, x).
+         * 
+         * The implementation of this method is based on:
+         * <ul>
+         * <li>
+         * <a href="http://mathworld.wolfram.com/RegularizedGammaFunction.html">
+         * Regularized Gamma Function</a>, equation (1).</li>
+         * <li>
+         * <a href="http://mathworld.wolfram.com/IncompleteGammaFunction.html">
+         * Incomplete Gamma Function</a>, equation (4).</li>
+         * <li>
+         * <a href="http://mathworld.wolfram.com/ConfluentHypergeometricFunctionoftheFirstKind.html">
+         * Confluent Hypergeometric Function of the First Kind</a>, equation (1).
+         * </li>
+         * </ul>
+         * 
+         * @param a the a parameter.
+         * @param x the value.
+         * @param epsilon When the absolute value of the nth item in the
+         *                series is less than epsilon the approximation ceases
+         *                to calculate further elements in the series.
+         * @param maxIterations Maximum number of "iterations" to complete. 
+         * @return the regularized gamma function P(a, x)
+         * @throws MathException if the algorithm fails to converge.
+    public static double regularizedGammaP(double a, 
+                                               double x, 
+                                               double epsilon, 
+                                               int maxIterations) 
+            throws MathException
+        {
+            double ret;
+    
+            if (Double.isNaN(a) || Double.isNaN(x) || (a <= 0.0) || (x < 0.0)) {
+                ret = Double.NaN;
+            } else if (x == 0.0) {
+                ret = 0.0;
+            } else if (a >= 1.0 && x > a) {
+                // use regularizedGammaQ because it should converge faster in this
+                // case.
+                ret = 1.0 - regularizedGammaQ(a, x, epsilon, maxIterations);
+            } else {
+                // calculate series
+                double n = 0.0; // current element index
+                double an = 1.0 / a; // n-th element in the series
+                double sum = an; // partial sum
+                while (Math.abs(an) > epsilon && n < maxIterations) {
+                    // compute next element in the series
+                    n = n + 1.0;
+                    an = an * (x / (a + n));
+    
+                    // update partial sum
+                    sum = sum + an;
+                }
+                if (n >= maxIterations) {
+                    throw new MaxIterationsExceededException(maxIterations);
+                } else {
+                    ret = Math.exp(-x + (a * Math.log(x)) - logGamma(a)) * sum;
+                }
+            }
+    
+            return ret;
+        }
+
+    * Returns the regularized gamma function Q(a, x) = 1 - P(a, x).
+         * 
+         * @param a the a parameter.
+         * @param x the value.
+         * @return the regularized gamma function Q(a, x)
+         * @throws MathException if the algorithm fails to converge.
+    public static double regularizedGammaQ(double a, double x)
+            throws MathException
+        {
+            return regularizedGammaQ(a, x, DEFAULT_EPSILON, Integer.MAX_VALUE);
+        }
+
+    * Returns the regularized gamma function Q(a, x) = 1 - P(a, x).
+         * 
+         * The implementation of this method is based on:
+         * <ul>
+         * <li>
+         * <a href="http://mathworld.wolfram.com/RegularizedGammaFunction.html">
+         * Regularized Gamma Function</a>, equation (1).</li>
+         * <li>
+         * <a href="    http://functions.wolfram.com/GammaBetaErf/GammaRegularized/10/0003/">
+         * Regularized incomplete gamma function: Continued fraction representations  (formula 06.08.10.0003)</a></li>
+         * </ul>
+         * 
+         * @param a the a parameter.
+         * @param x the value.
+         * @param epsilon When the absolute value of the nth item in the
+         *                series is less than epsilon the approximation ceases
+         *                to calculate further elements in the series.
+         * @param maxIterations Maximum number of "iterations" to complete. 
+         * @return the regularized gamma function P(a, x)
+         * @throws MathException if the algorithm fails to converge.
+    public static double regularizedGammaQ(final double a, 
+                                               double x, 
+                                               double epsilon, 
+                                               int maxIterations) 
+            throws MathException
+        {
+            double ret;
+    
+            if (Double.isNaN(a) || Double.isNaN(x) || (a <= 0.0) || (x < 0.0)) {
+                ret = Double.NaN;
+            } else if (x == 0.0) {
+                ret = 1.0;
+            } else if (x < a || a < 1.0) {
+                // use regularizedGammaP because it should converge faster in this
+                // case.
+                ret = 1.0 - regularizedGammaP(a, x, epsilon, maxIterations);
+            } else {
+                // create continued fraction
+                ContinuedFraction cf = new ContinuedFraction() {
+    
+                    private static final long serialVersionUID = 5378525034886164398L;
+    
+                    protected double getA(int n, double x) {
+                        return ((2.0 * n) + 1.0) - a + x;
+                    }
+    
+                    protected double getB(int n, double x) {
+                        return n * (a - n);
+                    }
+                };
+                
+                ret = 1.0 / cf.evaluate(x, epsilon, maxIterations);
+                ret = Math.exp(-x + (a * Math.log(x)) - logGamma(a)) * ret;
+            }
+    
+            return ret;
+        }
+
+    protected double getA(int n, double x) {
+                        return ((2.0 * n) + 1.0) - a + x;
+                    }
+
+    protected double getB(int n, double x) {
+                        return n * (a - n);
+                    }
+
+}
+
+
+
+Patch for class commons.math.special.Gamma.java: 
+diff --git a/src/java/org/apache/commons/math/special/Gamma.java b/src/java/org/apache/commons/math/special/Gamma.java
+index ba2c4db..8c565cb 100644
+--- a/src/java/org/apache/commons/math/special/Gamma.java
++++ b/src/java/org/apache/commons/math/special/Gamma.java
+@@ -34,7 +34,7 @@ public class Gamma implements Serializable {
+     private static final long serialVersionUID = -6587513359895466954L;
+ 
+     /** Maximum allowed numerical error. */
+-    private static final double DEFAULT_EPSILON = 10e-15;
++    private static final double DEFAULT_EPSILON = 10e-9;
+ 
+     /** Lanczos coefficients */
+     private static double[] lanczos =
+
+
+
+
+
+
+
+Now, let's start:

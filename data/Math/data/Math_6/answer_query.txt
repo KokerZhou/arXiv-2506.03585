@@ -1,0 +1,2108 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Apache Commons Math: Functional Review
+
+Apache Commons Math is a powerful Java library designed to provide a broad range of mathematical tools, making it ideal for scientific computing, engineering applications, and financial modeling. The library covers various mathematical domains, offering efficient implementations of commonly used algorithms.
+Key Functionalities
+
+    Linear Algebra & Matrix Computations
+        Supports matrix operations such as addition, multiplication, inversion, and decomposition.
+        Provides efficient eigenvalue and singular value decomposition (SVD) algorithms.
+        Handles vector and matrix transformations for numerical computing applications.
+
+    Complex Number Operations
+        Offers built-in support for complex arithmetic, including addition, subtraction, multiplication, and division.
+        Supports trigonometric and exponential functions in the complex plane.
+
+    Statistics & Probability Distributions
+        Implements descriptive statistics like mean, variance, skewness, and kurtosis.
+        Includes regression models (linear and multiple regression).
+        Provides a wide range of probability distributions (normal, binomial, Poisson, etc.) for statistical modeling.
+
+    Optimization & Root-Finding
+        Contains solvers for nonlinear optimization problems.
+        Includes root-finding algorithms such as Newton-Raphson and Brent’s method.
+        Provides support for constrained and unconstrained optimization.
+
+    Random Number Generation
+        Offers multiple random number generators (RNGs) for simulations.
+        Supports various sampling techniques and statistical tests.
+
+    Fractional Arithmetic & Precision Handling
+        Allows operations on fractions to maintain higher precision than floating-point arithmetic.
+        Supports exact arithmetic for rational numbers.
+
+    Numerical Analysis & Calculus
+        Implements numerical differentiation and integration methods.
+        Provides interpolation techniques, including polynomial and spline interpolation.
+
+    Differential Equations Solvers
+        Supports solving ordinary differential equations (ODEs).
+        Implements adaptive step-size methods for stability.
+
+    Robust Exception Handling & Localization
+        Offers well-defined exception classes for handling numerical errors.
+        Provides support for localized error messages.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <BaseMultivariateOptimizer>, summary : Provides a foundational structure for creating multivariate function optimizers, including initial guesses and bounds.
+ Class 2 : <InitialGuess>, summary : Represents an immutable starting point for optimization, encapsulating an unmodifiable array of initial values.
+ Class 3 : <MultivariateOptimizer>, summary : Base class for optimizing multivariate scalar functions with objective management, goal definition, and convergence checking.
+ Class 4 : <ObjectiveFunction>, summary : Encapsulates a multivariate function for optimization, integrating with algorithms through the `OptimizationData` interface.
+ Class 5 : <MaxEval>, summary : Defines a constraint for the maximum positive evaluations in optimization, throwing an exception for non-positive values.
+ Class 6 : <SimpleBounds>, summary : Represents immutable optimization constraints with finite or infinite lower and upper bounds.
+ Class 7 : <BaseOptimizer>, summary : Serves as a base for optimizers, tracking objective function evaluations, iterations, convergence, and managing optimization options.
+ Class 8 : <CMAESOptimizer>, summary : Implements CMA-ES for non-linear, non-convex global function minimization, allowing parameter customization and providing optimization statistics.
+ Class 9 : <PointValuePair>, summary : Represents a multi-dimensional point and its objective function value, aiding optimization by encapsulating input-output relationships.
+ Class 10 : <Incrementor>, summary : Manages a counter that increments to a maximum limit, throwing an exception or using a custom callback when exceeded.
+ Class 11 : <SimplexOptimizer>, summary : Implements a simplex-based optimization algorithm that finds optimal solutions using only objective function values, suitable for derivative-free problems.
+ Class 12 : <PowellOptimizer>, summary : Implements Powell's algorithm to find a function's minimum using line searches and direction updates, utilizing BrentOptimizer for searches.
+ Class 13 : <GaussNewtonOptimizer>, summary : Implements the Gauss-Newton algorithm for solving non-linear least squares problems using iterative normal equations, with options for LU or QR decomposition.
+ Class 14 : <NonLinearConjugateGradientOptimizer>, summary : Implements a non-linear conjugate gradient algorithm for unconstrained optimization with Fletcher-Reeves and Polak-Ribière updates, optional preconditioning, and a line search for optimal step size.
+ Class 15 : <LevenbergMarquardtOptimizer>, summary : Implements the Levenberg-Marquardt algorithm for nonlinear least squares, handling overdetermined and rank-deficient problems through iterative solution refinement and linear equation solving, with QR decomposition and convergence checks.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testTrivial
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError
+
+--- Stack Trace ---
+--- org.apache.commons.math3.optim.nonlinear.scalar.gradient.NonLinearConjugateGradientOptimizerTest::testTrivial
+junit.framework.AssertionFailedError
+	at org.junit.Assert.fail(Assert.java:86)
+	at org.junit.Assert.assertTrue(Assert.java:41)
+	at org.junit.Assert.assertTrue(Assert.java:52)
+	at org.apache.commons.math3.optim.nonlinear.scalar.gradient.NonLinearConjugateGradientOptimizerTest.testTrivial(NonLinearConjugateGradientOptimizerTest.java:141)
+
+--- Test Function Code ---
+@Test
+    public void testTrivial() {
+        LinearProblem problem
+            = new LinearProblem(new double[][] { { 2 } }, new double[] { 3 });
+        NonLinearConjugateGradientOptimizer optimizer
+            = new NonLinearConjugateGradientOptimizer(NonLinearConjugateGradientOptimizer.Formula.POLAK_RIBIERE,
+                                                      new SimpleValueChecker(1e-6, 1e-6));
+        PointValuePair optimum
+            = optimizer.optimize(new MaxEval(100),
+                                 problem.getObjectiveFunction(),
+                                 problem.getObjectiveFunctionGradient(),
+                                 GoalType.MINIMIZE,
+                                 new InitialGuess(new double[] { 0 }));
+        Assert.assertEquals(1.5, optimum.getPoint()[0], 1.0e-10);
+        Assert.assertEquals(0.0, optimum.getValue(), 1.0e-10);
+
+        // Check that the number of iterations is updated (MATH-949).
+        Assert.assertTrue(optimizer.getIterations() > 0);
+    }
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[MATH-949] LevenbergMarquardtOptimizer reports 0 iterations - ASF JIRA
+Description:
+The method LevenbergMarquardtOptimizer.getIterations() does not report the correct number of iterations; It always returns 0. A quick look at the code shows that only SimplexOptimizer calls BaseOptimizer.incrementEvaluationsCount()
+I've put a test case below. Notice how the evaluations count is correctly incremented, but the iterations count is not.
+    @Test
+    public void testGetIterations() {
+        // setup
+        LevenbergMarquardtOptimizer otim = new LevenbergMarquardtOptimizer();
+        // action
+        otim.optimize(new MaxEval(100), new Target(new double[] { 1 }),
+                new Weight(new double[] { 1 }), new InitialGuess(
+                        new double[] { 3 }), new ModelFunction(
+                        new MultivariateVectorFunction() {
+                            @Override
+                            public double[] value(double[] point)
+                                    throws IllegalArgumentException {
+                                return new double[] { FastMath.pow(point[0], 4) };
+                            }
+                        }), new ModelFunctionJacobian(
+                        new MultivariateMatrixFunction() {
+                            @Override
+                            public double[][] value(double[] point)
+                                    throws IllegalArgumentException {
+                                return new double[][] { { 0.25 * FastMath.pow(
+                                        point[0], 3) } };
+                            }
+                        }));
+        // verify
+        assertThat(otim.getEvaluations(), greaterThan(1));
+        assertThat(otim.getIterations(), greaterThan(1));
+    }
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 7 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.math3.optim.nonlinear.scalar.noderiv.CMAESOptimizer.java in method doOptimize.
+Bug 2: A bug is present in Class commons.math3.optim.BaseOptimizer.java in method BaseOptimizer.
+Bug 3: A bug is present in Class commons.math3.optim.nonlinear.scalar.noderiv.SimplexOptimizer.java in method doOptimize.
+Bug 4: A bug is present in Class commons.math3.optim.nonlinear.scalar.noderiv.PowellOptimizer.java in method doOptimize.
+Bug 5: A bug is present in Class commons.math3.optim.nonlinear.scalar.gradient.NonLinearConjugateGradientOptimizer.java in method doOptimize.
+Bug 6: A bug is present in Class commons.math3.optim.nonlinear.vector.jacobian.LevenbergMarquardtOptimizer.java in method doOptimize.
+Bug 7: A bug is present in Class commons.math3.optim.nonlinear.vector.jacobian.GaussNewtonOptimizer.java in method doOptimize.
+
+
+Now, the source code for each buggy class along with its corresponding patch information will be provided.
+
+Class 1: commons.math3.optim.nonlinear.scalar.noderiv.CMAESOptimizer.java
+
+public class CMAESOptimizer {
+
+    {@inheritDoc}
+    @Override
+        protected PointValuePair doOptimize() {
+             // -------------------- Initialization --------------------------------
+            isMinimize = getGoalType().equals(GoalType.MINIMIZE);
+            final FitnessFunction fitfun = new FitnessFunction();
+            final double[] guess = getStartPoint();
+            // number of objective variables/problem dimension
+            dimension = guess.length;
+            initializeCMA(guess);
+            iterations = 0;
+            double bestValue = fitfun.value(guess);
+            push(fitnessHistory, bestValue);
+            PointValuePair optimum
+                = new PointValuePair(getStartPoint(),
+                                     isMinimize ? bestValue : -bestValue);
+            PointValuePair lastResult = null;
+    
+            // -------------------- Generation Loop --------------------------------
+    
+            generationLoop:
+            for (iterations = 1; iterations <= maxIterations; iterations++) {
+    
+                // Generate and evaluate lambda offspring
+                final RealMatrix arz = randn1(dimension, lambda);
+                final RealMatrix arx = zeros(dimension, lambda);
+                final double[] fitness = new double[lambda];
+                // generate random offspring
+                for (int k = 0; k < lambda; k++) {
+                    RealMatrix arxk = null;
+                    for (int i = 0; i < checkFeasableCount + 1; i++) {
+                        if (diagonalOnly <= 0) {
+                            arxk = xmean.add(BD.multiply(arz.getColumnMatrix(k))
+                                             .scalarMultiply(sigma)); // m + sig * Normal(0,C)
+                        } else {
+                            arxk = xmean.add(times(diagD,arz.getColumnMatrix(k))
+                                             .scalarMultiply(sigma));
+                        }
+                        if (i >= checkFeasableCount ||
+                            fitfun.isFeasible(arxk.getColumn(0))) {
+                            break;
+                        }
+                        // regenerate random arguments for row
+                        arz.setColumn(k, randn(dimension));
+                    }
+                    copyColumn(arxk, 0, arx, k);
+                    try {
+                        fitness[k] = fitfun.value(arx.getColumn(k)); // compute fitness
+                    } catch (TooManyEvaluationsException e) {
+                        break generationLoop;
+                    }
+                }
+                // Sort by fitness and compute weighted mean into xmean
+                final int[] arindex = sortedIndices(fitness);
+                // Calculate new xmean, this is selection and recombination
+                final RealMatrix xold = xmean; // for speed up of Eq. (2) and (3)
+                final RealMatrix bestArx = selectColumns(arx, MathArrays.copyOf(arindex, mu));
+                xmean = bestArx.multiply(weights);
+                final RealMatrix bestArz = selectColumns(arz, MathArrays.copyOf(arindex, mu));
+                final RealMatrix zmean = bestArz.multiply(weights);
+                final boolean hsig = updateEvolutionPaths(zmean, xold);
+                if (diagonalOnly <= 0) {
+                    updateCovariance(hsig, bestArx, arz, arindex, xold);
+                } else {
+                    updateCovarianceDiagonalOnly(hsig, bestArz);
+                }
+                // Adapt step size sigma - Eq. (5)
+                sigma *= Math.exp(Math.min(1, (normps/chiN - 1) * cs / damps));
+                final double bestFitness = fitness[arindex[0]];
+                final double worstFitness = fitness[arindex[arindex.length - 1]];
+                if (bestValue > bestFitness) {
+                    bestValue = bestFitness;
+                    lastResult = optimum;
+                    optimum = new PointValuePair(fitfun.repair(bestArx.getColumn(0)),
+                                                 isMinimize ? bestFitness : -bestFitness);
+                    if (getConvergenceChecker() != null &&
+                        lastResult != null) {
+                        if (getConvergenceChecker().converged(iterations, optimum, lastResult)) {
+                            break generationLoop;
+                        }
+                    }
+                }
+                // handle termination criteria
+                // Break, if fitness is good enough
+                if (stopFitness != 0) { // only if stopFitness is defined
+                    if (bestFitness < (isMinimize ? stopFitness : -stopFitness)) {
+                        break generationLoop;
+                    }
+                }
+                final double[] sqrtDiagC = sqrt(diagC).getColumn(0);
+                final double[] pcCol = pc.getColumn(0);
+                for (int i = 0; i < dimension; i++) {
+                    if (sigma * Math.max(Math.abs(pcCol[i]), sqrtDiagC[i]) > stopTolX) {
+                        break;
+                    }
+                    if (i >= dimension - 1) {
+                        break generationLoop;
+                    }
+                }
+                for (int i = 0; i < dimension; i++) {
+                    if (sigma * sqrtDiagC[i] > stopTolUpX) {
+                        break generationLoop;
+                    }
+                }
+                final double historyBest = min(fitnessHistory);
+                final double historyWorst = max(fitnessHistory);
+                if (iterations > 2 &&
+                    Math.max(historyWorst, worstFitness) -
+                    Math.min(historyBest, bestFitness) < stopTolFun) {
+                    break generationLoop;
+                }
+                if (iterations > fitnessHistory.length &&
+                    historyWorst - historyBest < stopTolHistFun) {
+                    break generationLoop;
+                }
+                // condition number of the covariance matrix exceeds 1e14
+                if (max(diagD) / min(diagD) > 1e7) {
+                    break generationLoop;
+                }
+                // user defined termination
+                if (getConvergenceChecker() != null) {
+                    final PointValuePair current
+                        = new PointValuePair(bestArx.getColumn(0),
+                                             isMinimize ? bestFitness : -bestFitness);
+                    if (lastResult != null &&
+                        getConvergenceChecker().converged(iterations, current, lastResult)) {
+                        break generationLoop;
+                        }
+                    lastResult = current;
+                }
+                // Adjust step size in case of equal function values (flat fitness)
+                if (bestValue == fitness[arindex[(int)(0.1+lambda/4.)]]) {
+                    sigma = sigma * Math.exp(0.2 + cs / damps);
+                }
+                if (iterations > 2 && Math.max(historyWorst, bestFitness) -
+                    Math.min(historyBest, bestFitness) == 0) {
+                    sigma = sigma * Math.exp(0.2 + cs / damps);
+                }
+                // store best in history
+                push(fitnessHistory,bestFitness);
+                fitfun.setValueRange(worstFitness-bestFitness);
+                if (generateStatistics) {
+                    statisticsSigmaHistory.add(sigma);
+                    statisticsFitnessHistory.add(bestFitness);
+                    statisticsMeanHistory.add(xmean.transpose());
+                    statisticsDHistory.add(diagD.transpose().scalarMultiply(1E5));
+                }
+            }
+            return optimum;
+        }
+
+    Simple constructor.
+    public FitnessFunction() {
+                valueRange = 1;
+                isRepairMode = true;
+            }
+
+    * @param point Normalized objective variables.
+             * @return the objective value + penalty for violated bounds.
+    public double value(final double[] point) {
+                double value;
+                if (isRepairMode) {
+                    double[] repaired = repair(point);
+                    value = CMAESOptimizer.this.computeObjectiveValue(repaired) +
+                        penalty(point, repaired);
+                } else {
+                    value = CMAESOptimizer.this.computeObjectiveValue(point);
+                }
+                return isMinimize ? value : -value;
+            }
+
+    * @param valueRange Adjusts the penalty computation.
+    public void setValueRange(double valueRange) {
+                this.valueRange = valueRange;
+            }
+
+    * @param x Normalized objective variables.
+             * @return the repaired (i.e. all in bounds) objective variables.
+    private double[] repair(final double[] x) {
+                final double[] lB = CMAESOptimizer.this.getLowerBound();
+                final double[] uB = CMAESOptimizer.this.getUpperBound();
+    
+                final double[] repaired = new double[x.length];
+                for (int i = 0; i < x.length; i++) {
+                    if (x[i] < lB[i]) {
+                        repaired[i] = lB[i];
+                    } else if (x[i] > uB[i]) {
+                        repaired[i] = uB[i];
+                    } else {
+                        repaired[i] = x[i];
+                    }
+                }
+                return repaired;
+            }
+
+    * @param x Normalized objective variables.
+             * @param repaired Repaired objective variables.
+             * @return Penalty value according to the violation of the bounds.
+    private double penalty(final double[] x, final double[] repaired) {
+                double penalty = 0;
+                for (int i = 0; i < x.length; i++) {
+                    double diff = Math.abs(x[i] - repaired[i]);
+                    penalty += diff * valueRange;
+                }
+                return isMinimize ? penalty : -penalty;
+            }
+
+    * @param m Input matrix.
+         * @return the diagonal n-by-n matrix if m is a column matrix or the column
+         * matrix representing the diagonal if m is a n-by-n matrix.
+    private static RealMatrix diag(final RealMatrix m) {
+            if (m.getColumnDimension() == 1) {
+                final double[][] d = new double[m.getRowDimension()][m.getRowDimension()];
+                for (int i = 0; i < m.getRowDimension(); i++) {
+                    d[i][i] = m.getEntry(i, 0);
+                }
+                return new Array2DRowRealMatrix(d, false);
+            } else {
+                final double[][] d = new double[m.getRowDimension()][1];
+                for (int i = 0; i < m.getColumnDimension(); i++) {
+                    d[i][0] = m.getEntry(i, i);
+                }
+                return new Array2DRowRealMatrix(d, false);
+            }
+        }
+
+}
+
+
+
+Patch for class commons.math3.optim.nonlinear.scalar.noderiv.CMAESOptimizer.java: 
+diff --git a/src/main/java/org/apache/commons/math3/optim/BaseOptimizer.java b/src/main/java/org/apache/commons/math3/optim/BaseOptimizer.java
+index 927e17f..75c9757 100644
+--- a/src/main/java/org/apache/commons/math3/optim/BaseOptimizer.java
++++ b/src/main/java/org/apache/commons/math3/optim/BaseOptimizer.java
+@@ -48,7 +48,7 @@ public abstract class BaseOptimizer<PAIR> {
+         this.checker = checker;
+ 
+         evaluations = new Incrementor(0, new MaxEvalCallback());
+-        iterations = new Incrementor(Integer.MAX_VALUE, new MaxIterCallback());
++        iterations = new Incrementor(0, new MaxIterCallback());
+     }
+ 
+     /**
+
+
+
+
+Class 2: commons.math3.optim.BaseOptimizer.java
+
+public class BaseOptimizer {
+
+    * @param checker Convergence checker.
+    protected BaseOptimizer(ConvergenceChecker<PAIR> checker) {
+            this.checker = checker;
+    
+            evaluations = new Incrementor(0, new MaxEvalCallback());
+            iterations = new Incrementor(0, new MaxIterCallback());
+        }
+
+    * Gets the number of evaluations of the objective function.
+         * The number of evaluations corresponds to the last call to the
+         * {@code optimize} method. It is 0 if the method has not been
+         * called yet.
+         *
+         * @return the number of evaluations of the objective function.
+    public int getEvaluations() {
+            return evaluations.getCount();
+        }
+
+    * Gets the number of iterations performed by the algorithm.
+         * The number iterations corresponds to the last call to the
+         * {@code optimize} method. It is 0 if the method has not been
+         * called yet.
+         *
+         * @return the number of evaluations of the objective function.
+    public int getIterations() {
+            return iterations.getCount();
+        }
+
+    * Gets the convergence checker.
+         *
+         * @return the object used to check for convergence.
+    public ConvergenceChecker<PAIR> getConvergenceChecker() {
+            return checker;
+        }
+
+    * Stores data and performs the optimization.
+         * <br/>
+         * The list of parameters is open-ended so that sub-classes can extend it
+         * with arguments specific to their concrete implementations.
+         * <br/>
+         * When the method is called multiple times, instance data is overwritten
+         * only when actually present in the list of arguments: when not specified,
+         * data set in a previous call is retained (and thus is optional in
+         * subsequent calls).
+         * <br/>
+         * Important note: Subclasses <em>must</em> override
+         * {@link #parseOptimizationData(OptimizationData[])} if they need to register
+         * their own options; but then, they <em>must</em> also call
+         * {@code super.parseOptimizationData(optData)} within that method.
+         *
+         * @param optData Optimization data.
+         * This method will register the following data:
+         * <ul>
+         *  <li>{@link MaxEval}</li>
+         *  <li>{@link MaxIter}</li>
+         * </ul>
+         * @return a point/value pair that satifies the convergence criteria.
+         * @throws TooManyEvaluationsException if the maximal number of
+         * evaluations is exceeded.
+         * @throws TooManyIterationsException if the maximal number of
+         * iterations is exceeded.
+    public PAIR optimize(OptimizationData... optData)
+            throws TooManyEvaluationsException,
+                   TooManyIterationsException {
+            // Parse options.
+            parseOptimizationData(optData);
+    
+            // Reset counters.
+            evaluations.resetCount();
+            iterations.resetCount();
+            // Perform optimization.
+            return doOptimize();
+        }
+
+    * Increment the evaluation count.
+         *
+         * @throws TooManyEvaluationsException if the allowed evaluations
+         * have been exhausted.
+    protected void incrementEvaluationCount()
+            throws TooManyEvaluationsException {
+            evaluations.incrementCount();
+        }
+
+    * Scans the list of (required and optional) optimization data that
+         * characterize the problem.
+         *
+         * @param optData Optimization data.
+         * The following data will be looked for:
+         * <ul>
+         *  <li>{@link MaxEval}</li>
+         *  <li>{@link MaxIter}</li>
+         * </ul>
+    protected void parseOptimizationData(OptimizationData... optData) {
+            // The existing values (as set by the previous call) are reused if
+            // not provided in the argument list.
+            for (OptimizationData data : optData) {
+                if (data instanceof MaxEval) {
+                    evaluations.setMaximalCount(((MaxEval) data).getMaxEval());
+                    continue;
+                }
+                if (data instanceof MaxIter) {
+                    iterations.setMaximalCount(((MaxIter) data).getMaxIter());
+                    continue;
+                }
+            }
+        }
+
+}
+
+
+
+Patch for class commons.math3.optim.BaseOptimizer.java: 
+diff --git a/src/main/java/org/apache/commons/math3/optim/nonlinear/scalar/gradient/NonLinearConjugateGradientOptimizer.java b/src/main/java/org/apache/commons/math3/optim/nonlinear/scalar/gradient/NonLinearConjugateGradientOptimizer.java
+index bd12b54..e010781 100644
+--- a/src/main/java/org/apache/commons/math3/optim/nonlinear/scalar/gradient/NonLinearConjugateGradientOptimizer.java
++++ b/src/main/java/org/apache/commons/math3/optim/nonlinear/scalar/gradient/NonLinearConjugateGradientOptimizer.java
+@@ -211,15 +211,16 @@ public class NonLinearConjugateGradientOptimizer
+         }
+ 
+         PointValuePair current = null;
++        int iter = 0;
+         int maxEval = getMaxEvaluations();
+         while (true) {
+-            incrementIterationCount();
++            ++iter;
+ 
+             final double objective = computeObjectiveValue(point);
+             PointValuePair previous = current;
+             current = new PointValuePair(point, objective);
+             if (previous != null) {
+-                if (checker.converged(getIterations(), previous, current)) {
++                if (checker.converged(iter, previous, current)) {
+                     // We have found an optimum.
+                     return current;
+                 }
+@@ -273,7 +274,7 @@ public class NonLinearConjugateGradientOptimizer
+             steepestDescent = newSteepestDescent;
+ 
+             // Compute conjugate search direction.
+-            if (getIterations() % n == 0 ||
++            if (iter % n == 0 ||
+                 beta < 0) {
+                 // Break conjugation: reset search direction.
+                 searchDirection = steepestDescent.clone();
+
+
+
+
+Class 3: commons.math3.optim.nonlinear.scalar.noderiv.SimplexOptimizer.java
+
+public class SimplexOptimizer {
+
+    * @param checker Convergence checker.
+    public SimplexOptimizer(ConvergenceChecker<PointValuePair> checker) {
+            super(checker);
+        }
+
+    * {@inheritDoc}
+         *
+         * @param optData Optimization data. In addition to those documented in
+         * {@link MultivariateOptimizer#parseOptimizationData(OptimizationData[])
+         * MultivariateOptimizer}, this method will register the following data:
+         * <ul>
+         *  <li>{@link AbstractSimplex}</li>
+         * </ul>
+         * @return {@inheritDoc}
+    @Override
+        public PointValuePair optimize(OptimizationData... optData) {
+            // Set up base class and perform computation.
+            return super.optimize(optData);
+        }
+
+    {@inheritDoc}
+    @Override
+        protected PointValuePair doOptimize() {
+            checkParameters();
+    
+            // Indirect call to "computeObjectiveValue" in order to update the
+            // evaluations counter.
+            final MultivariateFunction evalFunc
+                = new MultivariateFunction() {
+                    public double value(double[] point) {
+                        return computeObjectiveValue(point);
+                    }
+                };
+    
+            final boolean isMinim = getGoalType() == GoalType.MINIMIZE;
+            final Comparator<PointValuePair> comparator
+                = new Comparator<PointValuePair>() {
+                public int compare(final PointValuePair o1,
+                                   final PointValuePair o2) {
+                    final double v1 = o1.getValue();
+                    final double v2 = o2.getValue();
+                    return isMinim ? Double.compare(v1, v2) : Double.compare(v2, v1);
+                }
+            };
+    
+            // Initialize search.
+            simplex.build(getStartPoint());
+            simplex.evaluate(evalFunc, comparator);
+    
+            PointValuePair[] previous = null;
+            int iteration = 0;
+            final ConvergenceChecker<PointValuePair> checker = getConvergenceChecker();
+            while (true) {
+                if (iteration > 0) {
+                    boolean converged = true;
+                    for (int i = 0; i < simplex.getSize(); i++) {
+                        PointValuePair prev = previous[i];
+                        converged = converged &&
+                            checker.converged(iteration, prev, simplex.getPoint(i));
+                    }
+                    if (converged) {
+                        // We have found an optimum.
+                        return simplex.getPoint(0);
+                    }
+                }
+    
+                // We still need to search.
+                previous = simplex.getPoints();
+                simplex.iterate(evalFunc, comparator);
+    
+    			++iteration;
+            }
+        }
+
+    public double value(double[] point) {
+                        return computeObjectiveValue(point);
+                    }
+
+    public int compare(final PointValuePair o1,
+                                   final PointValuePair o2) {
+                    final double v1 = o1.getValue();
+                    final double v2 = o2.getValue();
+                    return isMinim ? Double.compare(v1, v2) : Double.compare(v2, v1);
+                }
+
+    * Scans the list of (required and optional) optimization data that
+         * characterize the problem.
+         *
+         * @param optData Optimization data.
+         * The following data will be looked for:
+         * <ul>
+         *  <li>{@link AbstractSimplex}</li>
+         * </ul>
+    @Override
+        protected void parseOptimizationData(OptimizationData... optData) {
+            // Allow base class to register its own data.
+            super.parseOptimizationData(optData);
+    
+            // The existing values (as set by the previous call) are reused if
+            // not provided in the argument list.
+            for (OptimizationData data : optData) {
+                if (data instanceof AbstractSimplex) {
+                    simplex = (AbstractSimplex) data;
+                    // If more data must be parsed, this statement _must_ be
+                    // changed to "continue".
+                    break;
+                }
+            }
+        }
+
+    * @throws MathUnsupportedOperationException if bounds were passed to the
+         * {@link #optimize(OptimizationData[]) optimize} method.
+         * @throws NullArgumentException if no initial simplex was passed to the
+         * {@link #optimize(OptimizationData[]) optimize} method.
+    private void checkParameters() {
+            if (simplex == null) {
+                throw new NullArgumentException();
+            }
+            if (getLowerBound() != null ||
+                getUpperBound() != null) {
+                throw new MathUnsupportedOperationException(LocalizedFormats.CONSTRAINT);
+            }
+        }
+
+}
+
+
+
+Patch for class commons.math3.optim.nonlinear.scalar.noderiv.SimplexOptimizer.java: 
+diff --git a/src/main/java/org/apache/commons/math3/optim/nonlinear/scalar/noderiv/CMAESOptimizer.java b/src/main/java/org/apache/commons/math3/optim/nonlinear/scalar/noderiv/CMAESOptimizer.java
+index fed67b1..0303041 100644
+--- a/src/main/java/org/apache/commons/math3/optim/nonlinear/scalar/noderiv/CMAESOptimizer.java
++++ b/src/main/java/org/apache/commons/math3/optim/nonlinear/scalar/noderiv/CMAESOptimizer.java
+@@ -385,7 +385,6 @@ public class CMAESOptimizer
+ 
+         generationLoop:
+         for (iterations = 1; iterations <= maxIterations; iterations++) {
+-            incrementIterationCount();
+ 
+             // Generate and evaluate lambda offspring
+             final RealMatrix arz = randn1(dimension, lambda);
+
+
+
+
+Class 4: commons.math3.optim.nonlinear.scalar.noderiv.PowellOptimizer.java
+
+public class PowellOptimizer {
+
+    * This constructor allows to specify a user-defined convergence checker,
+         * in addition to the parameters that control the default convergence
+         * checking procedure.
+         * <br/>
+         * The internal line search tolerances are set to the square-root of their
+         * corresponding value in the multivariate optimizer.
+         *
+         * @param rel Relative threshold.
+         * @param abs Absolute threshold.
+         * @param checker Convergence checker.
+         * @throws NotStrictlyPositiveException if {@code abs <= 0}.
+         * @throws NumberIsTooSmallException if {@code rel < 2 * Math.ulp(1d)}.
+    public PowellOptimizer(double rel,
+                               double abs,
+                               ConvergenceChecker<PointValuePair> checker) {
+            this(rel, abs, FastMath.sqrt(rel), FastMath.sqrt(abs), checker);
+        }
+
+    * The parameters control the default convergence checking procedure.
+         * <br/>
+         * The internal line search tolerances are set to the square-root of their
+         * corresponding value in the multivariate optimizer.
+         *
+         * @param rel Relative threshold.
+         * @param abs Absolute threshold.
+         * @throws NotStrictlyPositiveException if {@code abs <= 0}.
+         * @throws NumberIsTooSmallException if {@code rel < 2 * Math.ulp(1d)}.
+    public PowellOptimizer(double rel,
+                               double abs) {
+            this(rel, abs, null);
+        }
+
+    * Builds an instance with the default convergence checking procedure.
+         *
+         * @param rel Relative threshold.
+         * @param abs Absolute threshold.
+         * @param lineRel Relative threshold for the internal line search optimizer.
+         * @param lineAbs Absolute threshold for the internal line search optimizer.
+         * @throws NotStrictlyPositiveException if {@code abs <= 0}.
+         * @throws NumberIsTooSmallException if {@code rel < 2 * Math.ulp(1d)}.
+    public PowellOptimizer(double rel,
+                               double abs,
+                               double lineRel,
+                               double lineAbs) {
+            this(rel, abs, lineRel, lineAbs, null);
+        }
+
+    {@inheritDoc}
+    @Override
+        protected PointValuePair doOptimize() {
+            checkParameters();
+    
+            final GoalType goal = getGoalType();
+            final double[] guess = getStartPoint();
+            final int n = guess.length;
+    
+            final double[][] direc = new double[n][n];
+            for (int i = 0; i < n; i++) {
+                direc[i][i] = 1;
+            }
+    
+            final ConvergenceChecker<PointValuePair> checker
+                = getConvergenceChecker();
+    
+            double[] x = guess;
+            double fVal = computeObjectiveValue(x);
+            double[] x1 = x.clone();
+            int iter = 0;
+            while (true) {
+                ++iter;
+    
+                double fX = fVal;
+                double fX2 = 0;
+                double delta = 0;
+                int bigInd = 0;
+                double alphaMin = 0;
+    
+                for (int i = 0; i < n; i++) {
+                    final double[] d = MathArrays.copyOf(direc[i]);
+    
+                    fX2 = fVal;
+    
+                    final UnivariatePointValuePair optimum = line.search(x, d);
+                    fVal = optimum.getValue();
+                    alphaMin = optimum.getPoint();
+                    final double[][] result = newPointAndDirection(x, d, alphaMin);
+                    x = result[0];
+    
+                    if ((fX2 - fVal) > delta) {
+                        delta = fX2 - fVal;
+                        bigInd = i;
+                    }
+                }
+    
+                // Default convergence check.
+                boolean stop = 2 * (fX - fVal) <=
+                    (relativeThreshold * (FastMath.abs(fX) + FastMath.abs(fVal)) +
+                     absoluteThreshold);
+    
+                final PointValuePair previous = new PointValuePair(x1, fX);
+                final PointValuePair current = new PointValuePair(x, fVal);
+                if (!stop) { // User-defined stopping criteria.
+                    if (checker != null) {
+                        stop = checker.converged(iter, previous, current);
+                    }
+                }
+                if (stop) {
+                    if (goal == GoalType.MINIMIZE) {
+                        return (fVal < fX) ? current : previous;
+                    } else {
+                        return (fVal > fX) ? current : previous;
+                    }
+                }
+    
+                final double[] d = new double[n];
+                final double[] x2 = new double[n];
+                for (int i = 0; i < n; i++) {
+                    d[i] = x[i] - x1[i];
+                    x2[i] = 2 * x[i] - x1[i];
+                }
+    
+                x1 = x.clone();
+                fX2 = computeObjectiveValue(x2);
+    
+                if (fX > fX2) {
+                    double t = 2 * (fX + fX2 - 2 * fVal);
+                    double temp = fX - fVal - delta;
+                    t *= temp * temp;
+                    temp = fX - fX2;
+                    t -= delta * temp * temp;
+    
+                    if (t < 0.0) {
+                        final UnivariatePointValuePair optimum = line.search(x, d);
+                        fVal = optimum.getValue();
+                        alphaMin = optimum.getPoint();
+                        final double[][] result = newPointAndDirection(x, d, alphaMin);
+                        x = result[0];
+    
+                        final int lastInd = n - 1;
+                        direc[bigInd] = direc[lastInd];
+                        direc[lastInd] = result[1];
+                    }
+                }
+            }
+        }
+
+    * Compute a new point (in the original space) and a new direction
+         * vector, resulting from the line search.
+         *
+         * @param p Point used in the line search.
+         * @param d Direction used in the line search.
+         * @param optimum Optimum found by the line search.
+         * @return a 2-element array containing the new point (at index 0) and
+         * the new direction (at index 1).
+    private double[][] newPointAndDirection(double[] p,
+                                                double[] d,
+                                                double optimum) {
+            final int n = p.length;
+            final double[] nP = new double[n];
+            final double[] nD = new double[n];
+            for (int i = 0; i < n; i++) {
+                nD[i] = d[i] * optimum;
+                nP[i] = p[i] + nD[i];
+            }
+    
+            final double[][] result = new double[2][];
+            result[0] = nP;
+            result[1] = nD;
+    
+            return result;
+        }
+
+    * Find the minimum of the function {@code f(p + alpha * d)}.
+             *
+             * @param p Starting point.
+             * @param d Search direction.
+             * @return the optimum.
+             * @throws org.apache.commons.math3.exception.TooManyEvaluationsException
+             * if the number of evaluations is exceeded.
+    public UnivariatePointValuePair search(final double[] p, final double[] d) {
+                final int n = p.length;
+                final UnivariateFunction f = new UnivariateFunction() {
+                        public double value(double alpha) {
+                            final double[] x = new double[n];
+                            for (int i = 0; i < n; i++) {
+                                x[i] = p[i] + alpha * d[i];
+                            }
+                            final double obj = PowellOptimizer.this.computeObjectiveValue(x);
+                            return obj;
+                        }
+                    };
+    
+                final GoalType goal = PowellOptimizer.this.getGoalType();
+                bracket.search(f, goal, 0, 1);
+                // Passing "MAX_VALUE" as a dummy value because it is the enclosing
+                // class that counts the number of evaluations (and will eventually
+                // generate the exception).
+                return optimize(new MaxEval(Integer.MAX_VALUE),
+                                new UnivariateObjectiveFunction(f),
+                                goal,
+                                new SearchInterval(bracket.getLo(),
+                                                   bracket.getHi(),
+                                                   bracket.getMid()));
+            }
+
+    public double value(double alpha) {
+                            final double[] x = new double[n];
+                            for (int i = 0; i < n; i++) {
+                                x[i] = p[i] + alpha * d[i];
+                            }
+                            final double obj = PowellOptimizer.this.computeObjectiveValue(x);
+                            return obj;
+                        }
+
+}
+
+
+
+Patch for class commons.math3.optim.nonlinear.scalar.noderiv.PowellOptimizer.java: 
+diff --git a/src/main/java/org/apache/commons/math3/optim/nonlinear/scalar/noderiv/PowellOptimizer.java b/src/main/java/org/apache/commons/math3/optim/nonlinear/scalar/noderiv/PowellOptimizer.java
+index afe8d2f..9572820 100644
+--- a/src/main/java/org/apache/commons/math3/optim/nonlinear/scalar/noderiv/PowellOptimizer.java
++++ b/src/main/java/org/apache/commons/math3/optim/nonlinear/scalar/noderiv/PowellOptimizer.java
+@@ -188,8 +188,9 @@ public class PowellOptimizer
+         double[] x = guess;
+         double fVal = computeObjectiveValue(x);
+         double[] x1 = x.clone();
++        int iter = 0;
+         while (true) {
+-            incrementIterationCount();
++            ++iter;
+ 
+             double fX = fVal;
+             double fX2 = 0;
+@@ -223,7 +224,7 @@ public class PowellOptimizer
+             final PointValuePair current = new PointValuePair(x, fVal);
+             if (!stop) { // User-defined stopping criteria.
+                 if (checker != null) {
+-                    stop = checker.converged(getIterations(), previous, current);
++                    stop = checker.converged(iter, previous, current);
+                 }
+             }
+             if (stop) {
+
+
+
+
+Class 5: commons.math3.optim.nonlinear.scalar.gradient.NonLinearConjugateGradientOptimizer.java
+
+public class NonLinearConjugateGradientOptimizer {
+
+    * Constructor with default {@link BrentSolver line search solver} and
+         * {@link IdentityPreconditioner preconditioner}.
+         *
+         * @param updateFormula formula to use for updating the &beta; parameter,
+         * must be one of {@link Formula#FLETCHER_REEVES} or
+         * {@link Formula#POLAK_RIBIERE}.
+         * @param checker Convergence checker.
+    public NonLinearConjugateGradientOptimizer(final Formula updateFormula,
+                                                   ConvergenceChecker<PointValuePair> checker) {
+            this(updateFormula,
+                 checker,
+                 new BrentSolver(),
+                 new IdentityPreconditioner());
+        }
+
+    {@inheritDoc}
+    @Override
+        protected PointValuePair doOptimize() {
+            final ConvergenceChecker<PointValuePair> checker = getConvergenceChecker();
+            final double[] point = getStartPoint();
+            final GoalType goal = getGoalType();
+            final int n = point.length;
+            double[] r = computeObjectiveGradient(point);
+            if (goal == GoalType.MINIMIZE) {
+                for (int i = 0; i < n; i++) {
+                    r[i] = -r[i];
+                }
+            }
+    
+            // Initial search direction.
+            double[] steepestDescent = preconditioner.precondition(point, r);
+            double[] searchDirection = steepestDescent.clone();
+    
+            double delta = 0;
+            for (int i = 0; i < n; ++i) {
+                delta += r[i] * searchDirection[i];
+            }
+    
+            PointValuePair current = null;
+            int iter = 0;
+            int maxEval = getMaxEvaluations();
+            while (true) {
+                ++iter;
+    
+                final double objective = computeObjectiveValue(point);
+                PointValuePair previous = current;
+                current = new PointValuePair(point, objective);
+                if (previous != null) {
+                    if (checker.converged(iter, previous, current)) {
+                        // We have found an optimum.
+                        return current;
+                    }
+                }
+    
+                // Find the optimal step in the search direction.
+                final UnivariateFunction lsf = new LineSearchFunction(point, searchDirection);
+                final double uB = findUpperBound(lsf, 0, initialStep);
+                // XXX Last parameters is set to a value close to zero in order to
+                // work around the divergence problem in the "testCircleFitting"
+                // unit test (see MATH-439).
+                final double step = solver.solve(maxEval, lsf, 0, uB, 1e-15);
+                maxEval -= solver.getEvaluations(); // Subtract used up evaluations.
+    
+                // Validate new point.
+                for (int i = 0; i < point.length; ++i) {
+                    point[i] += step * searchDirection[i];
+                }
+    
+                r = computeObjectiveGradient(point);
+                if (goal == GoalType.MINIMIZE) {
+                    for (int i = 0; i < n; ++i) {
+                        r[i] = -r[i];
+                    }
+                }
+    
+                // Compute beta.
+                final double deltaOld = delta;
+                final double[] newSteepestDescent = preconditioner.precondition(point, r);
+                delta = 0;
+                for (int i = 0; i < n; ++i) {
+                    delta += r[i] * newSteepestDescent[i];
+                }
+    
+                final double beta;
+                switch (updateFormula) {
+                case FLETCHER_REEVES:
+                    beta = delta / deltaOld;
+                    break;
+                case POLAK_RIBIERE:
+                    double deltaMid = 0;
+                    for (int i = 0; i < r.length; ++i) {
+                        deltaMid += r[i] * steepestDescent[i];
+                    }
+                    beta = (delta - deltaMid) / deltaOld;
+                    break;
+                default:
+                    // Should never happen.
+                    throw new MathInternalError();
+                }
+                steepestDescent = newSteepestDescent;
+    
+                // Compute conjugate search direction.
+                if (iter % n == 0 ||
+                    beta < 0) {
+                    // Break conjugation: reset search direction.
+                    searchDirection = steepestDescent.clone();
+                } else {
+                    // Compute new conjugate search direction.
+                    for (int i = 0; i < n; ++i) {
+                        searchDirection[i] = steepestDescent[i] + beta * searchDirection[i];
+                    }
+                }
+            }
+        }
+
+    * Scans the list of (required and optional) optimization data that
+         * characterize the problem.
+         *
+         * @param optData Optimization data.
+         * The following data will be looked for:
+         * <ul>
+         *  <li>{@link BracketingStep}</li>
+         * </ul>
+    @Override
+        protected void parseOptimizationData(OptimizationData... optData) {
+            // Allow base class to register its own data.
+            super.parseOptimizationData(optData);
+    
+            // The existing values (as set by the previous call) are reused if
+            // not provided in the argument list.
+            for (OptimizationData data : optData) {
+                if  (data instanceof BracketingStep) {
+                    initialStep = ((BracketingStep) data).getBracketingStep();
+                    // If more data must be parsed, this statement _must_ be
+                    // changed to "continue".
+                    break;
+                }
+            }
+    
+            checkParameters();
+        }
+
+    * Finds the upper bound b ensuring bracketing of a root between a and b.
+         *
+         * @param f function whose root must be bracketed.
+         * @param a lower bound of the interval.
+         * @param h initial step to try.
+         * @return b such that f(a) and f(b) have opposite signs.
+         * @throws MathIllegalStateException if no bracket can be found.
+    private double findUpperBound(final UnivariateFunction f,
+                                      final double a, final double h) {
+            final double yA = f.value(a);
+            double yB = yA;
+            for (double step = h; step < Double.MAX_VALUE; step *= FastMath.max(2, yA / yB)) {
+                final double b = a + step;
+                yB = f.value(b);
+                if (yA * yB <= 0) {
+                    return b;
+                }
+            }
+            throw new MathIllegalStateException(LocalizedFormats.UNABLE_TO_BRACKET_OPTIMUM_IN_LINE_SEARCH);
+        }
+
+    {@inheritDoc}
+    public double[] precondition(double[] variables, double[] r) {
+                return r.clone();
+            }
+
+    * @param point Current point.
+             * @param direction Search direction.
+    public LineSearchFunction(double[] point,
+                                      double[] direction) {
+                currentPoint = point.clone();
+                searchDirection = direction.clone();
+            }
+
+    {@inheritDoc}
+    public double value(double x) {
+                // current point in the search direction
+                final double[] shiftedPoint = currentPoint.clone();
+                for (int i = 0; i < shiftedPoint.length; ++i) {
+                    shiftedPoint[i] += x * searchDirection[i];
+                }
+    
+                // gradient of the objective function
+                final double[] gradient = computeObjectiveGradient(shiftedPoint);
+    
+                // dot product with the search direction
+                double dotProduct = 0;
+                for (int i = 0; i < gradient.length; ++i) {
+                    dotProduct += gradient[i] * searchDirection[i];
+                }
+    
+                return dotProduct;
+            }
+
+}
+
+
+
+Patch for class commons.math3.optim.nonlinear.scalar.gradient.NonLinearConjugateGradientOptimizer.java: 
+diff --git a/src/main/java/org/apache/commons/math3/optim/nonlinear/scalar/noderiv/SimplexOptimizer.java b/src/main/java/org/apache/commons/math3/optim/nonlinear/scalar/noderiv/SimplexOptimizer.java
+index 0dd644e..9ea2324 100644
+--- a/src/main/java/org/apache/commons/math3/optim/nonlinear/scalar/noderiv/SimplexOptimizer.java
++++ b/src/main/java/org/apache/commons/math3/optim/nonlinear/scalar/noderiv/SimplexOptimizer.java
+@@ -155,7 +155,7 @@ public class SimplexOptimizer extends MultivariateOptimizer {
+         int iteration = 0;
+         final ConvergenceChecker<PointValuePair> checker = getConvergenceChecker();
+         while (true) {
+-            if (getIterations() > 0) {
++            if (iteration > 0) {
+                 boolean converged = true;
+                 for (int i = 0; i < simplex.getSize(); i++) {
+                     PointValuePair prev = previous[i];
+@@ -172,7 +172,7 @@ public class SimplexOptimizer extends MultivariateOptimizer {
+             previous = simplex.getPoints();
+             simplex.iterate(evalFunc, comparator);
+ 
+-            incrementIterationCount();
++			++iteration;
+         }
+     }
+ 
+
+
+
+
+Class 6: commons.math3.optim.nonlinear.vector.jacobian.LevenbergMarquardtOptimizer.java
+
+public class LevenbergMarquardtOptimizer {
+
+    * Build an optimizer for least squares problems with default values
+         * for all the tuning parameters (see the {@link
+         * #LevenbergMarquardtOptimizer(double,double,double,double,double)
+         * other contructor}.
+         * The default values for the algorithm settings are:
+         * <ul>
+         *  <li>Initial step bound factor: 100</li>
+         *  <li>Cost relative tolerance: 1e-10</li>
+         *  <li>Parameters relative tolerance: 1e-10</li>
+         *  <li>Orthogonality tolerance: 1e-10</li>
+         *  <li>QR ranking threshold: {@link Precision#SAFE_MIN}</li>
+         * </ul>
+    public LevenbergMarquardtOptimizer() {
+            this(100, 1e-10, 1e-10, 1e-10, Precision.SAFE_MIN);
+        }
+
+    {@inheritDoc}
+    @Override
+        protected PointVectorValuePair doOptimize() {
+            checkParameters();
+    
+            final int nR = getTarget().length; // Number of observed data.
+            final double[] currentPoint = getStartPoint();
+            final int nC = currentPoint.length; // Number of parameters.
+    
+            // arrays shared with the other private methods
+            solvedCols  = FastMath.min(nR, nC);
+            diagR       = new double[nC];
+            jacNorm     = new double[nC];
+            beta        = new double[nC];
+            permutation = new int[nC];
+            lmDir       = new double[nC];
+    
+            // local point
+            double   delta   = 0;
+            double   xNorm   = 0;
+            double[] diag    = new double[nC];
+            double[] oldX    = new double[nC];
+            double[] oldRes  = new double[nR];
+            double[] oldObj  = new double[nR];
+            double[] qtf     = new double[nR];
+            double[] work1   = new double[nC];
+            double[] work2   = new double[nC];
+            double[] work3   = new double[nC];
+    
+            final RealMatrix weightMatrixSqrt = getWeightSquareRoot();
+    
+            // Evaluate the function at the starting point and calculate its norm.
+            double[] currentObjective = computeObjectiveValue(currentPoint);
+            double[] currentResiduals = computeResiduals(currentObjective);
+            PointVectorValuePair current = new PointVectorValuePair(currentPoint, currentObjective);
+            double currentCost = computeCost(currentResiduals);
+    
+            // Outer loop.
+            lmPar = 0;
+            boolean firstIteration = true;
+            int iter = 0;
+            final ConvergenceChecker<PointVectorValuePair> checker = getConvergenceChecker();
+            while (true) {
+                ++iter;
+                final PointVectorValuePair previous = current;
+    
+                // QR decomposition of the jacobian matrix
+                qrDecomposition(computeWeightedJacobian(currentPoint));
+    
+                weightedResidual = weightMatrixSqrt.operate(currentResiduals);
+                for (int i = 0; i < nR; i++) {
+                    qtf[i] = weightedResidual[i];
+                }
+    
+                // compute Qt.res
+                qTy(qtf);
+    
+                // now we don't need Q anymore,
+                // so let jacobian contain the R matrix with its diagonal elements
+                for (int k = 0; k < solvedCols; ++k) {
+                    int pk = permutation[k];
+                    weightedJacobian[k][pk] = diagR[pk];
+                }
+    
+                if (firstIteration) {
+                    // scale the point according to the norms of the columns
+                    // of the initial jacobian
+                    xNorm = 0;
+                    for (int k = 0; k < nC; ++k) {
+                        double dk = jacNorm[k];
+                        if (dk == 0) {
+                            dk = 1.0;
+                        }
+                        double xk = dk * currentPoint[k];
+                        xNorm  += xk * xk;
+                        diag[k] = dk;
+                    }
+                    xNorm = FastMath.sqrt(xNorm);
+    
+                    // initialize the step bound delta
+                    delta = (xNorm == 0) ? initialStepBoundFactor : (initialStepBoundFactor * xNorm);
+                }
+    
+                // check orthogonality between function vector and jacobian columns
+                double maxCosine = 0;
+                if (currentCost != 0) {
+                    for (int j = 0; j < solvedCols; ++j) {
+                        int    pj = permutation[j];
+                        double s  = jacNorm[pj];
+                        if (s != 0) {
+                            double sum = 0;
+                            for (int i = 0; i <= j; ++i) {
+                                sum += weightedJacobian[i][pj] * qtf[i];
+                            }
+                            maxCosine = FastMath.max(maxCosine, FastMath.abs(sum) / (s * currentCost));
+                        }
+                    }
+                }
+                if (maxCosine <= orthoTolerance) {
+                    // Convergence has been reached.
+                    setCost(currentCost);
+                    return current;
+                }
+    
+                // rescale if necessary
+                for (int j = 0; j < nC; ++j) {
+                    diag[j] = FastMath.max(diag[j], jacNorm[j]);
+                }
+    
+                // Inner loop.
+                for (double ratio = 0; ratio < 1.0e-4;) {
+    
+                    // save the state
+                    for (int j = 0; j < solvedCols; ++j) {
+                        int pj = permutation[j];
+                        oldX[pj] = currentPoint[pj];
+                    }
+                    final double previousCost = currentCost;
+                    double[] tmpVec = weightedResidual;
+                    weightedResidual = oldRes;
+                    oldRes    = tmpVec;
+                    tmpVec    = currentObjective;
+                    currentObjective = oldObj;
+                    oldObj    = tmpVec;
+    
+                    // determine the Levenberg-Marquardt parameter
+                    determineLMParameter(qtf, delta, diag, work1, work2, work3);
+    
+                    // compute the new point and the norm of the evolution direction
+                    double lmNorm = 0;
+                    for (int j = 0; j < solvedCols; ++j) {
+                        int pj = permutation[j];
+                        lmDir[pj] = -lmDir[pj];
+                        currentPoint[pj] = oldX[pj] + lmDir[pj];
+                        double s = diag[pj] * lmDir[pj];
+                        lmNorm  += s * s;
+                    }
+                    lmNorm = FastMath.sqrt(lmNorm);
+                    // on the first iteration, adjust the initial step bound.
+                    if (firstIteration) {
+                        delta = FastMath.min(delta, lmNorm);
+                    }
+    
+                    // Evaluate the function at x + p and calculate its norm.
+                    currentObjective = computeObjectiveValue(currentPoint);
+                    currentResiduals = computeResiduals(currentObjective);
+                    current = new PointVectorValuePair(currentPoint, currentObjective);
+                    currentCost = computeCost(currentResiduals);
+    
+                    // compute the scaled actual reduction
+                    double actRed = -1.0;
+                    if (0.1 * currentCost < previousCost) {
+                        double r = currentCost / previousCost;
+                        actRed = 1.0 - r * r;
+                    }
+    
+                    // compute the scaled predicted reduction
+                    // and the scaled directional derivative
+                    for (int j = 0; j < solvedCols; ++j) {
+                        int pj = permutation[j];
+                        double dirJ = lmDir[pj];
+                        work1[j] = 0;
+                        for (int i = 0; i <= j; ++i) {
+                            work1[i] += weightedJacobian[i][pj] * dirJ;
+                        }
+                    }
+                    double coeff1 = 0;
+                    for (int j = 0; j < solvedCols; ++j) {
+                        coeff1 += work1[j] * work1[j];
+                    }
+                    double pc2 = previousCost * previousCost;
+                    coeff1 = coeff1 / pc2;
+                    double coeff2 = lmPar * lmNorm * lmNorm / pc2;
+                    double preRed = coeff1 + 2 * coeff2;
+                    double dirDer = -(coeff1 + coeff2);
+    
+                    // ratio of the actual to the predicted reduction
+                    ratio = (preRed == 0) ? 0 : (actRed / preRed);
+    
+                    // update the step bound
+                    if (ratio <= 0.25) {
+                        double tmp =
+                            (actRed < 0) ? (0.5 * dirDer / (dirDer + 0.5 * actRed)) : 0.5;
+                            if ((0.1 * currentCost >= previousCost) || (tmp < 0.1)) {
+                                tmp = 0.1;
+                            }
+                            delta = tmp * FastMath.min(delta, 10.0 * lmNorm);
+                            lmPar /= tmp;
+                    } else if ((lmPar == 0) || (ratio >= 0.75)) {
+                        delta = 2 * lmNorm;
+                        lmPar *= 0.5;
+                    }
+    
+                    // test for successful iteration.
+                    if (ratio >= 1.0e-4) {
+                        // successful iteration, update the norm
+                        firstIteration = false;
+                        xNorm = 0;
+                        for (int k = 0; k < nC; ++k) {
+                            double xK = diag[k] * currentPoint[k];
+                            xNorm += xK * xK;
+                        }
+                        xNorm = FastMath.sqrt(xNorm);
+    
+                        // tests for convergence.
+                        if (checker != null) {
+                            // we use the vectorial convergence checker
+                            if (checker.converged(iter, previous, current)) {
+                                setCost(currentCost);
+                                return current;
+                            }
+                        }
+                    } else {
+                        // failed iteration, reset the previous values
+                        currentCost = previousCost;
+                        for (int j = 0; j < solvedCols; ++j) {
+                            int pj = permutation[j];
+                            currentPoint[pj] = oldX[pj];
+                        }
+                        tmpVec    = weightedResidual;
+                        weightedResidual = oldRes;
+                        oldRes    = tmpVec;
+                        tmpVec    = currentObjective;
+                        currentObjective = oldObj;
+                        oldObj    = tmpVec;
+                        // Reset "current" to previous values.
+                        current = new PointVectorValuePair(currentPoint, currentObjective);
+                    }
+    
+                    // Default convergence criteria.
+                    if ((FastMath.abs(actRed) <= costRelativeTolerance &&
+                         preRed <= costRelativeTolerance &&
+                         ratio <= 2.0) ||
+                        delta <= parRelativeTolerance * xNorm) {
+                        setCost(currentCost);
+                        return current;
+                    }
+    
+                    // tests for termination and stringent tolerances
+                    // (2.2204e-16 is the machine epsilon for IEEE754)
+                    if ((FastMath.abs(actRed) <= 2.2204e-16) && (preRed <= 2.2204e-16) && (ratio <= 2.0)) {
+                        throw new ConvergenceException(LocalizedFormats.TOO_SMALL_COST_RELATIVE_TOLERANCE,
+                                                       costRelativeTolerance);
+                    } else if (delta <= 2.2204e-16 * xNorm) {
+                        throw new ConvergenceException(LocalizedFormats.TOO_SMALL_PARAMETERS_RELATIVE_TOLERANCE,
+                                                       parRelativeTolerance);
+                    } else if (maxCosine <= 2.2204e-16)  {
+                        throw new ConvergenceException(LocalizedFormats.TOO_SMALL_ORTHOGONALITY_TOLERANCE,
+                                                       orthoTolerance);
+                    }
+                }
+            }
+        }
+
+    * Determine the Levenberg-Marquardt parameter.
+         * <p>This implementation is a translation in Java of the MINPACK
+         * <a href="http://www.netlib.org/minpack/lmpar.f">lmpar</a>
+         * routine.</p>
+         * <p>This method sets the lmPar and lmDir attributes.</p>
+         * <p>The authors of the original fortran function are:</p>
+         * <ul>
+         *   <li>Argonne National Laboratory. MINPACK project. March 1980</li>
+         *   <li>Burton  S. Garbow</li>
+         *   <li>Kenneth E. Hillstrom</li>
+         *   <li>Jorge   J. More</li>
+         * </ul>
+         * <p>Luc Maisonobe did the Java translation.</p>
+         *
+         * @param qy array containing qTy
+         * @param delta upper bound on the euclidean norm of diagR * lmDir
+         * @param diag diagonal matrix
+         * @param work1 work array
+         * @param work2 work array
+         * @param work3 work array
+    private void determineLMParameter(double[] qy, double delta, double[] diag,
+                                          double[] work1, double[] work2, double[] work3) {
+            final int nC = weightedJacobian[0].length;
+    
+            // compute and store in x the gauss-newton direction, if the
+            // jacobian is rank-deficient, obtain a least squares solution
+            for (int j = 0; j < rank; ++j) {
+                lmDir[permutation[j]] = qy[j];
+            }
+            for (int j = rank; j < nC; ++j) {
+                lmDir[permutation[j]] = 0;
+            }
+            for (int k = rank - 1; k >= 0; --k) {
+                int pk = permutation[k];
+                double ypk = lmDir[pk] / diagR[pk];
+                for (int i = 0; i < k; ++i) {
+                    lmDir[permutation[i]] -= ypk * weightedJacobian[i][pk];
+                }
+                lmDir[pk] = ypk;
+            }
+    
+            // evaluate the function at the origin, and test
+            // for acceptance of the Gauss-Newton direction
+            double dxNorm = 0;
+            for (int j = 0; j < solvedCols; ++j) {
+                int pj = permutation[j];
+                double s = diag[pj] * lmDir[pj];
+                work1[pj] = s;
+                dxNorm += s * s;
+            }
+            dxNorm = FastMath.sqrt(dxNorm);
+            double fp = dxNorm - delta;
+            if (fp <= 0.1 * delta) {
+                lmPar = 0;
+                return;
+            }
+    
+            // if the jacobian is not rank deficient, the Newton step provides
+            // a lower bound, parl, for the zero of the function,
+            // otherwise set this bound to zero
+            double sum2;
+            double parl = 0;
+            if (rank == solvedCols) {
+                for (int j = 0; j < solvedCols; ++j) {
+                    int pj = permutation[j];
+                    work1[pj] *= diag[pj] / dxNorm;
+                }
+                sum2 = 0;
+                for (int j = 0; j < solvedCols; ++j) {
+                    int pj = permutation[j];
+                    double sum = 0;
+                    for (int i = 0; i < j; ++i) {
+                        sum += weightedJacobian[i][pj] * work1[permutation[i]];
+                    }
+                    double s = (work1[pj] - sum) / diagR[pj];
+                    work1[pj] = s;
+                    sum2 += s * s;
+                }
+                parl = fp / (delta * sum2);
+            }
+    
+            // calculate an upper bound, paru, for the zero of the function
+            sum2 = 0;
+            for (int j = 0; j < solvedCols; ++j) {
+                int pj = permutation[j];
+                double sum = 0;
+                for (int i = 0; i <= j; ++i) {
+                    sum += weightedJacobian[i][pj] * qy[i];
+                }
+                sum /= diag[pj];
+                sum2 += sum * sum;
+            }
+            double gNorm = FastMath.sqrt(sum2);
+            double paru = gNorm / delta;
+            if (paru == 0) {
+                // 2.2251e-308 is the smallest positive real for IEE754
+                paru = 2.2251e-308 / FastMath.min(delta, 0.1);
+            }
+    
+            // if the input par lies outside of the interval (parl,paru),
+            // set par to the closer endpoint
+            lmPar = FastMath.min(paru, FastMath.max(lmPar, parl));
+            if (lmPar == 0) {
+                lmPar = gNorm / dxNorm;
+            }
+    
+            for (int countdown = 10; countdown >= 0; --countdown) {
+    
+                // evaluate the function at the current value of lmPar
+                if (lmPar == 0) {
+                    lmPar = FastMath.max(2.2251e-308, 0.001 * paru);
+                }
+                double sPar = FastMath.sqrt(lmPar);
+                for (int j = 0; j < solvedCols; ++j) {
+                    int pj = permutation[j];
+                    work1[pj] = sPar * diag[pj];
+                }
+                determineLMDirection(qy, work1, work2, work3);
+    
+                dxNorm = 0;
+                for (int j = 0; j < solvedCols; ++j) {
+                    int pj = permutation[j];
+                    double s = diag[pj] * lmDir[pj];
+                    work3[pj] = s;
+                    dxNorm += s * s;
+                }
+                dxNorm = FastMath.sqrt(dxNorm);
+                double previousFP = fp;
+                fp = dxNorm - delta;
+    
+                // if the function is small enough, accept the current value
+                // of lmPar, also test for the exceptional cases where parl is zero
+                if ((FastMath.abs(fp) <= 0.1 * delta) ||
+                        ((parl == 0) && (fp <= previousFP) && (previousFP < 0))) {
+                    return;
+                }
+    
+                // compute the Newton correction
+                for (int j = 0; j < solvedCols; ++j) {
+                    int pj = permutation[j];
+                    work1[pj] = work3[pj] * diag[pj] / dxNorm;
+                }
+                for (int j = 0; j < solvedCols; ++j) {
+                    int pj = permutation[j];
+                    work1[pj] /= work2[j];
+                    double tmp = work1[pj];
+                    for (int i = j + 1; i < solvedCols; ++i) {
+                        work1[permutation[i]] -= weightedJacobian[i][pj] * tmp;
+                    }
+                }
+                sum2 = 0;
+                for (int j = 0; j < solvedCols; ++j) {
+                    double s = work1[permutation[j]];
+                    sum2 += s * s;
+                }
+                double correction = fp / (delta * sum2);
+    
+                // depending on the sign of the function, update parl or paru.
+                if (fp > 0) {
+                    parl = FastMath.max(parl, lmPar);
+                } else if (fp < 0) {
+                    paru = FastMath.min(paru, lmPar);
+                }
+    
+                // compute an improved estimate for lmPar
+                lmPar = FastMath.max(parl, lmPar + correction);
+    
+            }
+        }
+
+    * Solve a*x = b and d*x = 0 in the least squares sense.
+         * <p>This implementation is a translation in Java of the MINPACK
+         * <a href="http://www.netlib.org/minpack/qrsolv.f">qrsolv</a>
+         * routine.</p>
+         * <p>This method sets the lmDir and lmDiag attributes.</p>
+         * <p>The authors of the original fortran function are:</p>
+         * <ul>
+         *   <li>Argonne National Laboratory. MINPACK project. March 1980</li>
+         *   <li>Burton  S. Garbow</li>
+         *   <li>Kenneth E. Hillstrom</li>
+         *   <li>Jorge   J. More</li>
+         * </ul>
+         * <p>Luc Maisonobe did the Java translation.</p>
+         *
+         * @param qy array containing qTy
+         * @param diag diagonal matrix
+         * @param lmDiag diagonal elements associated with lmDir
+         * @param work work array
+    private void determineLMDirection(double[] qy, double[] diag,
+                                          double[] lmDiag, double[] work) {
+    
+            // copy R and Qty to preserve input and initialize s
+            //  in particular, save the diagonal elements of R in lmDir
+            for (int j = 0; j < solvedCols; ++j) {
+                int pj = permutation[j];
+                for (int i = j + 1; i < solvedCols; ++i) {
+                    weightedJacobian[i][pj] = weightedJacobian[j][permutation[i]];
+                }
+                lmDir[j] = diagR[pj];
+                work[j]  = qy[j];
+            }
+    
+            // eliminate the diagonal matrix d using a Givens rotation
+            for (int j = 0; j < solvedCols; ++j) {
+    
+                // prepare the row of d to be eliminated, locating the
+                // diagonal element using p from the Q.R. factorization
+                int pj = permutation[j];
+                double dpj = diag[pj];
+                if (dpj != 0) {
+                    Arrays.fill(lmDiag, j + 1, lmDiag.length, 0);
+                }
+                lmDiag[j] = dpj;
+    
+                //  the transformations to eliminate the row of d
+                // modify only a single element of Qty
+                // beyond the first n, which is initially zero.
+                double qtbpj = 0;
+                for (int k = j; k < solvedCols; ++k) {
+                    int pk = permutation[k];
+    
+                    // determine a Givens rotation which eliminates the
+                    // appropriate element in the current row of d
+                    if (lmDiag[k] != 0) {
+    
+                        final double sin;
+                        final double cos;
+                        double rkk = weightedJacobian[k][pk];
+                        if (FastMath.abs(rkk) < FastMath.abs(lmDiag[k])) {
+                            final double cotan = rkk / lmDiag[k];
+                            sin   = 1.0 / FastMath.sqrt(1.0 + cotan * cotan);
+                            cos   = sin * cotan;
+                        } else {
+                            final double tan = lmDiag[k] / rkk;
+                            cos = 1.0 / FastMath.sqrt(1.0 + tan * tan);
+                            sin = cos * tan;
+                        }
+    
+                        // compute the modified diagonal element of R and
+                        // the modified element of (Qty,0)
+                        weightedJacobian[k][pk] = cos * rkk + sin * lmDiag[k];
+                        final double temp = cos * work[k] + sin * qtbpj;
+                        qtbpj = -sin * work[k] + cos * qtbpj;
+                        work[k] = temp;
+    
+                        // accumulate the tranformation in the row of s
+                        for (int i = k + 1; i < solvedCols; ++i) {
+                            double rik = weightedJacobian[i][pk];
+                            final double temp2 = cos * rik + sin * lmDiag[i];
+                            lmDiag[i] = -sin * rik + cos * lmDiag[i];
+                            weightedJacobian[i][pk] = temp2;
+                        }
+                    }
+                }
+    
+                // store the diagonal element of s and restore
+                // the corresponding diagonal element of R
+                lmDiag[j] = weightedJacobian[j][permutation[j]];
+                weightedJacobian[j][permutation[j]] = lmDir[j];
+            }
+    
+            // solve the triangular system for z, if the system is
+            // singular, then obtain a least squares solution
+            int nSing = solvedCols;
+            for (int j = 0; j < solvedCols; ++j) {
+                if ((lmDiag[j] == 0) && (nSing == solvedCols)) {
+                    nSing = j;
+                }
+                if (nSing < solvedCols) {
+                    work[j] = 0;
+                }
+            }
+            if (nSing > 0) {
+                for (int j = nSing - 1; j >= 0; --j) {
+                    int pj = permutation[j];
+                    double sum = 0;
+                    for (int i = j + 1; i < nSing; ++i) {
+                        sum += weightedJacobian[i][pj] * work[i];
+                    }
+                    work[j] = (work[j] - sum) / lmDiag[j];
+                }
+            }
+    
+            // permute the components of z back to components of lmDir
+            for (int j = 0; j < lmDir.length; ++j) {
+                lmDir[permutation[j]] = work[j];
+            }
+        }
+
+    * Decompose a matrix A as A.P = Q.R using Householder transforms.
+         * <p>As suggested in the P. Lascaux and R. Theodor book
+         * <i>Analyse num&eacute;rique matricielle appliqu&eacute;e &agrave;
+         * l'art de l'ing&eacute;nieur</i> (Masson, 1986), instead of representing
+         * the Householder transforms with u<sub>k</sub> unit vectors such that:
+         * <pre>
+         * H<sub>k</sub> = I - 2u<sub>k</sub>.u<sub>k</sub><sup>t</sup>
+         * </pre>
+         * we use <sub>k</sub> non-unit vectors such that:
+         * <pre>
+         * H<sub>k</sub> = I - beta<sub>k</sub>v<sub>k</sub>.v<sub>k</sub><sup>t</sup>
+         * </pre>
+         * where v<sub>k</sub> = a<sub>k</sub> - alpha<sub>k</sub> e<sub>k</sub>.
+         * The beta<sub>k</sub> coefficients are provided upon exit as recomputing
+         * them from the v<sub>k</sub> vectors would be costly.</p>
+         * <p>This decomposition handles rank deficient cases since the tranformations
+         * are performed in non-increasing columns norms order thanks to columns
+         * pivoting. The diagonal elements of the R matrix are therefore also in
+         * non-increasing absolute values order.</p>
+         *
+         * @param jacobian Weighted Jacobian matrix at the current point.
+         * @exception ConvergenceException if the decomposition cannot be performed
+    private void qrDecomposition(RealMatrix jacobian) throws ConvergenceException {
+            // Code in this class assumes that the weighted Jacobian is -(W^(1/2) J),
+            // hence the multiplication by -1.
+            weightedJacobian = jacobian.scalarMultiply(-1).getData();
+    
+            final int nR = weightedJacobian.length;
+            final int nC = weightedJacobian[0].length;
+    
+            // initializations
+            for (int k = 0; k < nC; ++k) {
+                permutation[k] = k;
+                double norm2 = 0;
+                for (int i = 0; i < nR; ++i) {
+                    double akk = weightedJacobian[i][k];
+                    norm2 += akk * akk;
+                }
+                jacNorm[k] = FastMath.sqrt(norm2);
+            }
+    
+            // transform the matrix column after column
+            for (int k = 0; k < nC; ++k) {
+    
+                // select the column with the greatest norm on active components
+                int nextColumn = -1;
+                double ak2 = Double.NEGATIVE_INFINITY;
+                for (int i = k; i < nC; ++i) {
+                    double norm2 = 0;
+                    for (int j = k; j < nR; ++j) {
+                        double aki = weightedJacobian[j][permutation[i]];
+                        norm2 += aki * aki;
+                    }
+                    if (Double.isInfinite(norm2) || Double.isNaN(norm2)) {
+                        throw new ConvergenceException(LocalizedFormats.UNABLE_TO_PERFORM_QR_DECOMPOSITION_ON_JACOBIAN,
+                                                       nR, nC);
+                    }
+                    if (norm2 > ak2) {
+                        nextColumn = i;
+                        ak2        = norm2;
+                    }
+                }
+                if (ak2 <= qrRankingThreshold) {
+                    rank = k;
+                    return;
+                }
+                int pk                  = permutation[nextColumn];
+                permutation[nextColumn] = permutation[k];
+                permutation[k]          = pk;
+    
+                // choose alpha such that Hk.u = alpha ek
+                double akk   = weightedJacobian[k][pk];
+                double alpha = (akk > 0) ? -FastMath.sqrt(ak2) : FastMath.sqrt(ak2);
+                double betak = 1.0 / (ak2 - akk * alpha);
+                beta[pk]     = betak;
+    
+                // transform the current column
+                diagR[pk]        = alpha;
+                weightedJacobian[k][pk] -= alpha;
+    
+                // transform the remaining columns
+                for (int dk = nC - 1 - k; dk > 0; --dk) {
+                    double gamma = 0;
+                    for (int j = k; j < nR; ++j) {
+                        gamma += weightedJacobian[j][pk] * weightedJacobian[j][permutation[k + dk]];
+                    }
+                    gamma *= betak;
+                    for (int j = k; j < nR; ++j) {
+                        weightedJacobian[j][permutation[k + dk]] -= gamma * weightedJacobian[j][pk];
+                    }
+                }
+            }
+            rank = solvedCols;
+        }
+
+    * Compute the product Qt.y for some Q.R. decomposition.
+         *
+         * @param y vector to multiply (will be overwritten with the result)
+    private void qTy(double[] y) {
+            final int nR = weightedJacobian.length;
+            final int nC = weightedJacobian[0].length;
+    
+            for (int k = 0; k < nC; ++k) {
+                int pk = permutation[k];
+                double gamma = 0;
+                for (int i = k; i < nR; ++i) {
+                    gamma += weightedJacobian[i][pk] * y[i];
+                }
+                gamma *= beta[pk];
+                for (int i = k; i < nR; ++i) {
+                    y[i] -= gamma * weightedJacobian[i][pk];
+                }
+            }
+        }
+
+    * @throws MathUnsupportedOperationException if bounds were passed to the
+         * {@link #optimize(OptimizationData[]) optimize} method.
+    private void checkParameters() {
+            if (getLowerBound() != null ||
+                getUpperBound() != null) {
+                throw new MathUnsupportedOperationException(LocalizedFormats.CONSTRAINT);
+            }
+        }
+
+}
+
+
+
+Patch for class commons.math3.optim.nonlinear.vector.jacobian.LevenbergMarquardtOptimizer.java: 
+diff --git a/src/main/java/org/apache/commons/math3/optim/nonlinear/vector/jacobian/GaussNewtonOptimizer.java b/src/main/java/org/apache/commons/math3/optim/nonlinear/vector/jacobian/GaussNewtonOptimizer.java
+index 844ed22..a2834f2 100644
+--- a/src/main/java/org/apache/commons/math3/optim/nonlinear/vector/jacobian/GaussNewtonOptimizer.java
++++ b/src/main/java/org/apache/commons/math3/optim/nonlinear/vector/jacobian/GaussNewtonOptimizer.java
+@@ -103,8 +103,9 @@ public class GaussNewtonOptimizer extends AbstractLeastSquaresOptimizer {
+ 
+         // iterate until convergence is reached
+         PointVectorValuePair current = null;
++        int iter = 0;
+         for (boolean converged = false; !converged;) {
+-            incrementIterationCount();
++            ++iter;
+ 
+             // evaluate the objective function and its jacobian
+             PointVectorValuePair previous = current;
+@@ -156,7 +157,7 @@ public class GaussNewtonOptimizer extends AbstractLeastSquaresOptimizer {
+ 
+             // Check convergence.
+             if (previous != null) {
+-                converged = checker.converged(getIterations(), previous, current);
++                converged = checker.converged(iter, previous, current);
+                 if (converged) {
+                     setCost(computeCost(currentResiduals));
+                     return current;
+
+
+
+
+Class 7: commons.math3.optim.nonlinear.vector.jacobian.GaussNewtonOptimizer.java
+
+public class GaussNewtonOptimizer {
+
+    * Simple constructor with default settings.
+         * The normal equations will be solved using LU decomposition.
+         *
+         * @param checker Convergence checker.
+    public GaussNewtonOptimizer(ConvergenceChecker<PointVectorValuePair> checker) {
+            this(true, checker);
+        }
+
+    * @param useLU If {@code true}, the normal equations will be solved
+         * using LU decomposition, otherwise they will be solved using QR
+         * decomposition.
+         * @param checker Convergence checker.
+    public GaussNewtonOptimizer(final boolean useLU,
+                                    ConvergenceChecker<PointVectorValuePair> checker) {
+            super(checker);
+            this.useLU = useLU;
+        }
+
+    {@inheritDoc}
+    @Override
+        public PointVectorValuePair doOptimize() {
+            checkParameters();
+    
+            final ConvergenceChecker<PointVectorValuePair> checker
+                = getConvergenceChecker();
+    
+            // Computation will be useless without a checker (see "for-loop").
+            if (checker == null) {
+                throw new NullArgumentException();
+            }
+    
+            final double[] targetValues = getTarget();
+            final int nR = targetValues.length; // Number of observed data.
+    
+            final RealMatrix weightMatrix = getWeight();
+            // Diagonal of the weight matrix.
+            final double[] residualsWeights = new double[nR];
+            for (int i = 0; i < nR; i++) {
+                residualsWeights[i] = weightMatrix.getEntry(i, i);
+            }
+    
+            final double[] currentPoint = getStartPoint();
+            final int nC = currentPoint.length;
+    
+            // iterate until convergence is reached
+            PointVectorValuePair current = null;
+            int iter = 0;
+            for (boolean converged = false; !converged;) {
+                ++iter;
+    
+                // evaluate the objective function and its jacobian
+                PointVectorValuePair previous = current;
+                // Value of the objective function at "currentPoint".
+                final double[] currentObjective = computeObjectiveValue(currentPoint);
+                final double[] currentResiduals = computeResiduals(currentObjective);
+                final RealMatrix weightedJacobian = computeWeightedJacobian(currentPoint);
+                current = new PointVectorValuePair(currentPoint, currentObjective);
+    
+                // build the linear problem
+                final double[]   b = new double[nC];
+                final double[][] a = new double[nC][nC];
+                for (int i = 0; i < nR; ++i) {
+    
+                    final double[] grad   = weightedJacobian.getRow(i);
+                    final double weight   = residualsWeights[i];
+                    final double residual = currentResiduals[i];
+    
+                    // compute the normal equation
+                    final double wr = weight * residual;
+                    for (int j = 0; j < nC; ++j) {
+                        b[j] += wr * grad[j];
+                    }
+    
+                    // build the contribution matrix for measurement i
+                    for (int k = 0; k < nC; ++k) {
+                        double[] ak = a[k];
+                        double wgk = weight * grad[k];
+                        for (int l = 0; l < nC; ++l) {
+                            ak[l] += wgk * grad[l];
+                        }
+                    }
+                }
+    
+                try {
+                    // solve the linearized least squares problem
+                    RealMatrix mA = new BlockRealMatrix(a);
+                    DecompositionSolver solver = useLU ?
+                            new LUDecomposition(mA).getSolver() :
+                            new QRDecomposition(mA).getSolver();
+                    final double[] dX = solver.solve(new ArrayRealVector(b, false)).toArray();
+                    // update the estimated parameters
+                    for (int i = 0; i < nC; ++i) {
+                        currentPoint[i] += dX[i];
+                    }
+                } catch (SingularMatrixException e) {
+                    throw new ConvergenceException(LocalizedFormats.UNABLE_TO_SOLVE_SINGULAR_PROBLEM);
+                }
+    
+                // Check convergence.
+                if (previous != null) {
+                    converged = checker.converged(iter, previous, current);
+                    if (converged) {
+                        setCost(computeCost(currentResiduals));
+                        return current;
+                    }
+                }
+            }
+            // Must never happen.
+            throw new MathInternalError();
+        }
+
+    * @throws MathUnsupportedOperationException if bounds were passed to the
+         * {@link #optimize(OptimizationData[]) optimize} method.
+    private void checkParameters() {
+            if (getLowerBound() != null ||
+                getUpperBound() != null) {
+                throw new MathUnsupportedOperationException(LocalizedFormats.CONSTRAINT);
+            }
+        }
+
+}
+
+
+
+Patch for class commons.math3.optim.nonlinear.vector.jacobian.GaussNewtonOptimizer.java: 
+diff --git a/src/main/java/org/apache/commons/math3/optim/nonlinear/vector/jacobian/LevenbergMarquardtOptimizer.java b/src/main/java/org/apache/commons/math3/optim/nonlinear/vector/jacobian/LevenbergMarquardtOptimizer.java
+index 4016131..ca2d138 100644
+--- a/src/main/java/org/apache/commons/math3/optim/nonlinear/vector/jacobian/LevenbergMarquardtOptimizer.java
++++ b/src/main/java/org/apache/commons/math3/optim/nonlinear/vector/jacobian/LevenbergMarquardtOptimizer.java
+@@ -319,10 +319,10 @@ public class LevenbergMarquardtOptimizer
+         // Outer loop.
+         lmPar = 0;
+         boolean firstIteration = true;
++        int iter = 0;
+         final ConvergenceChecker<PointVectorValuePair> checker = getConvergenceChecker();
+         while (true) {
+-            incrementIterationCount();
+-
++            ++iter;
+             final PointVectorValuePair previous = current;
+ 
+             // QR decomposition of the jacobian matrix
+@@ -486,7 +486,7 @@ public class LevenbergMarquardtOptimizer
+                     // tests for convergence.
+                     if (checker != null) {
+                         // we use the vectorial convergence checker
+-                        if (checker.converged(getIterations(), previous, current)) {
++                        if (checker.converged(iter, previous, current)) {
+                             setCost(currentCost);
+                             return current;
+                         }
+
+
+
+
+
+
+
+Now, let's start:

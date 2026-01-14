@@ -1,0 +1,36 @@
+### Bug Report
+
+#### 1. Test Case Analysis 
+
+- **Summary of the Failing Test Case**: 
+  The test case `testConstructorEx7_TypeArray_intArray` is designed to verify the constructor of the `Partial` class with arrays of `DateTimeFieldType` and integer values. It ensures that the constructor correctly throws an `IllegalArgumentException` when the provided field types are not in the required order (largest to smallest). 
+
+- **Expected vs. Actual Behavior**: 
+  - **Expected Behavior**: The constructor should throw an `IllegalArgumentException` with a specific error message indicating that the types array must be in order from largest to smallest. 
+  - **Actual Behavior**: The test case fails with a generic `AssertionFailedError` due to the thrown exception not containing the expected error message. The stack trace indicates that the failure occurred within the `testConstructorEx7_TypeArray_intArray` method in the `org.joda.time.TestPartial_Constructors` test class.
+
+- **Key Observations**: 
+  - The failure occurred while constructing the `Partial` object with invalid order types. 
+  - The initial implementation of the `Partial` constructor incorrectly handled unsupported duration fields. This led to the error message not being properly generated, causing a mismatch between expected and actual behaviors.
+
+#### 2. Buggy Class Identification
+
+- **Class and Path Summaries**: 
+  The test case logically points to the `Partial` class (located at `time.Partial.java`) because it directly instantiates the `Partial` object while passing the field type and values. Additionally, the `UnsupportedDurationField` class (located at `time.field.UnsupportedDurationField.java`) is implicated due to its role in defining unsupported duration fields and how they are compared within the `Partial` constructor.
+
+#### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods**:
+  - **Class: Partial (Method: Constructor)**
+    - The constructor of the `Partial` class validates that the field types are in the correct order. The existing validation logic for comparing duration fields was insufficient, particularly when dealing with unsupported duration fields.
+  - **Class: UnsupportedDurationField (Method: compareTo)**
+    - This method’s implementation defaults to returning 1 if the provided duration field is supported, which was creating erroneous comparison results in the `Partial` constructor.
+
+- **Review of Bug Patch**:
+  - In the constructor of the `Partial` class, the validation logic has been updated to correctly check if a field is supported before making comparisons. The patch simplifies and corrects the branching logic that raised inappropriate errors, specifically ensuring that comparisons made only occur when all fields are validly supported.
+  - For the `UnsupportedDurationField`, the patch updated the `compareTo` method to return consistent values when comparing unsupported fields, which prevents incorrect assumptions about the order of duration fields and resolves the `IllegalArgumentException` that lacked a descriptive message.
+
+#### 4. Summary of the Bug
+The bug was caused by improper handling of comparisons involving unsupported duration fields in the `Partial` constructor. This led to generated exceptions not containing the expected messages, resulting in a failure of the `testConstructorEx7_TypeArray_intArray` test. The patches applied to both the `Partial` and `UnsupportedDurationField` classes rectified these comparison issues, ensuring correct error handling and messages when types are not in the proper order. 
+
+The resolution of this issue enhances the robustness and reliability of the `Partial` class, reinforcing type validation integrity within the Joda-Time library.

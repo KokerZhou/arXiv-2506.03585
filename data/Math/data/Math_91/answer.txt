@@ -1,0 +1,62 @@
+# Bug Report: [MATH-252] Fraction.compareTo returns 0 for some different fractions - ASF JIRA
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case:
+The test case `testCompareTo` in `FractionTest` is intended to verify the correct comparison logic of the `compareTo` method in the `Fraction` class. It checks if the `compareTo` method accurately distinguishes between different fractional values, specifically whether it returns the appropriate comparison results (1, -1, or 0) when comparing fractions.
+
+### Expected vs. Actual Behavior:
+- **Expected Behavior:** The `compareTo` method should return:
+  - `0` when comparing equal fractions (e.g., `first.compareTo(third)`).
+  - `1` when the first fraction is greater than the second (e.g., `first.compareTo(second)`).
+  - `-1` when the first fraction is less than the second (e.g., `second.compareTo(first)`).
+  - Additionally, the specific comparison between `pi1` and `pi2` should return `-1` since these fractions are inherently different but can evaluate to similar double values due to limited precision.
+
+- **Actual Behavior:** The method returned `0` when comparing two different fractions (approximately evaluating to PI) instead of `-1`, despite their differing representations.
+
+  **Failure Reason:** The assertion failure was reported as follows:
+  ```
+  junit.framework.AssertionFailedError: expected:<-1> but was:<0>
+  ```
+
+### Key Observations:
+- The output of the comparison indicates that the underlying floating-point arithmetic resulted in both fractions being treated as equal:
+  ```java
+  System.out.println(pi1.doubleValue() - pi2.doubleValue()); // exactly 0.0 due to limited IEEE754 precision
+  ```
+- When checking equivalence of `pi1` and `pi2`, due to precision limitations in IEEE 754 representation, `compareTo` erroneously equated two different fractions.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries:
+The failure points towards the class `commons.math.fraction.Fraction` where the `compareTo` method exists. This method is crucial for comparing `Fraction` objects based on their double value representations.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+- **Method:** `public int compareTo(Fraction object)`
+
+  **Functionality:** 
+  - The method is designed to compare the current fraction to another fraction to determine their relative sizes.
+  - It converts both the current instance and the object being compared to their double representations using the `doubleValue` method.
+  
+  **Identified Bug:**
+  - The comparison logic suffers from precision issues since it relies solely on `doubleValue()`, which can lead to two distinct fractions resulting in the same double value, thus misleading the comparison.
+
+### Review of Bug Patch
+- **Patch Description:**
+  The patch modifies the `compareTo` method, opting for a different approach in calculating the relative values of the two fractions:
+  ```java
+  long nOd = ((long) numerator) * object.denominator;
+  long dOn = ((long) denominator) * object.numerator;
+  ```
+  
+  Instead of `doubleValue()` calls, it resorts to cross-multiplication, which avoids the pitfalls of floating-point precision:
+  - This cross-multiplication method ensures that any discrepancies in actual numeric values are captured accurately without being distorted by double representation.
+
+- **Root Cause Resolution:**
+  - By switching the comparison logic to use integer arithmetic (cross-multiplication), the method robustly compares the size of fractions without the risk of loss of precision that occurs with floating-point arithmetic.
+  - This approach guarantees correct comparison results for fractions with closely approximated double values, thereby fixing the issue that led to incorrect outputs in previous implementations.
+
+## 4. Summary of the Bug
+The `compareTo` method in the `Fraction` class showcased a critical bug which caused inaccuracies when comparing certain fractions due to reliance on floating-point arithmetic. The method incorrectly returned `0` for fractions that were distinct in value, primarily because they approximated to the same double representation due to limited precision in IEEE 754. The subsequent patch rectified the mistake by implementing a cross-multiplication comparison approach, ensuring accurate and reliable comparison of fraction sizes. This enhancement not only resolves the original issue but fortifies the comparison logic for future fraction comparisons.

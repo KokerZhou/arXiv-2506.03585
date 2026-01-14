@@ -1,0 +1,826 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : The given project that you should analyze is Closure, or more specifically compiler for the Closure. 
+This Summary describe what Closure is and the objective of the project ( Closure Compiler )
+
+A Closure in JavaScript is a function that retains access to its outer scope even after the outer function has finished execution. This is made possible by JavaScript's lexical scoping, which allows inner functions to capture and "remember" the variables of their parent functions.
+
+For example:
+
+function outer() {
+  let message = "Hello, World!";
+  function inner() {
+    console.log(message); // Inner function retains access to message
+  }
+  return inner;
+}
+const myClosure = outer();
+myClosure(); // Outputs: "Hello, World!"
+
+Here, myClosure retains access to message even though outer() has already finished execution.
+
+Closures have several practical applications, such as:
+
+1.Emulating private variables
+2.Creating function factories
+3.Handling event listeners and callbacks
+4.Maintaining independent states in loops
+
+Given project you have to debug, the Closure Compiler, is an advanced JavaScript compiler and optimizer. Unlike traditional compilers that translate source code into machine code, Closure Compiler processes JavaScript by:
+
+1.Removing dead code: Eliminates unused code to reduce file size.
+2.Minifying and renaming variables: Optimizes variable names to make JavaScript more efficient.
+3.Checking syntax and types: Performs type checking and warns about potential errors.
+4.Optimizing performance: Applies aggressive optimizations, particularly in its ADVANCED mode.
+
+
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <Config>, summary : Provides configuration settings for AST factory during compilation, including language mode, JSDoc parsing, IDE mode, annotations, and ECMAScript feature support.
+ Class 2 : <UnionTypeBuilder>, summary : Constructs union types with alternate types, handling special cases and duplicates, while providing memoization for built types.
+ Class 3 : <ErrorFunctionType>, summary : Represents a built-in error constructor in JavaScript with a function signature including optional parameters and a return type set to the instance type.
+ Class 4 : <FunctionParamBuilder>, summary : Constructs Rhino `Node` representations for JavaScript function parameters, managing required, optional, and variable-length arguments with order checks and support for copying specifications.
+ Class 5 : <ParserRunner>, summary : Configures and manages JavaScript code parsing with Rhino, handling different language modes, parsing to an AST, and supporting custom annotations and configurations.
+ Class 6 : <ValueType>, summary : Represents basic value types in a type system with methods for type resolution, display name checks, and supports a visitor pattern for type relationships.
+ Class 7 : <DiagnosticType>, summary : Represents compile or analysis error types with severity levels and message formatting, facilitating error management.
+ Class 8 : <JsAst>, summary : Generates and manages an AST for JavaScript code, parsing it with error handling, storing nodes for optimization, and managing source file metadata.
+ Class 9 : <RhinoErrorReporter>, summary : Converts Rhino error messages to a specific format for the compiler, mapping them to `DiagnosticType` objects and handling parsing-related errors and warnings.
+ Class 10 : <InstanceObjectType>, summary : Represents a function constructor, offering methods to access its prototype, reference name, check instance or array types, and override type-checking methods for native objects.
+ Class 11 : <ControlFlowAnalysis>, summary : Builds a control flow graph from JavaScript AST for intra-procedural flow analysis, aiding optimizations and static code checks by tracking execution order and identifying potential dead code.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testInstanceOfThrowsException
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError: Unexpected error(s): JSC_UNREACHABLE_CODE. unreachable code at testcode line 1 expected:<0> but was:<1>
+
+--- Stack Trace ---
+--- com.google.javascript.jscomp.CheckUnreachableCodeTest::testInstanceOfThrowsException
+junit.framework.AssertionFailedError: Unexpected error(s): JSC_UNREACHABLE_CODE. unreachable code at testcode line 1 expected:<0> but was:<1>
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.Assert.failNotEquals(Assert.java:329)
+	at junit.framework.Assert.assertEquals(Assert.java:78)
+	at junit.framework.Assert.assertEquals(Assert.java:234)
+	at junit.framework.TestCase.assertEquals(TestCase.java:401)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:688)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:348)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:278)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:247)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:235)
+	at com.google.javascript.jscomp.CompilerTestCase.testSame(CompilerTestCase.java:462)
+	at com.google.javascript.jscomp.CheckUnreachableCodeTest.testInstanceOfThrowsException(CheckUnreachableCodeTest.java:140)
+
+--- Test Function Code ---
+public void testInstanceOfThrowsException() {
+    testSame("function f() {try { if (value instanceof type) return true; } " +
+
+--- Related Functions ---
+/**
+   * Verifies that the compiler pass's JS output is the same as its input.
+   *
+   * @param js Input and output
+   */
+  public void testSame(String js) {
+    test(js, js);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output.
+   *
+   * @param js Input
+   * @param expected Expected JS output
+   */
+  public void test(String js, String expected) {
+    test(js, expected, (DiagnosticType) null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output,
+   * or that an expected error is encountered.
+   *
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   */
+  public void test(String js, String expected, DiagnosticType error) {
+    test(js, expected, error, null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   */
+  public void test(String js, String expected,
+                   DiagnosticType error, DiagnosticType warning) {
+    test(externsInputs, js, expected, error, warning, null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param externs Externs inputs
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   * @param description The description of the expected warning,
+   *      or null if no warning is expected or if the warning's description
+   *      should not be examined
+   */
+  public void test(JSSourceFile[] externs, String js, String expected,
+                   DiagnosticType error,
+                   DiagnosticType warning, String description) {
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param compiler A compiler that has been initialized via
+   *     {@link Compiler#init}
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   * @param description The description of the expected warning,
+   *      or null if no warning is expected or if the warning's description
+   *      should not be examined
+   */
+  private void test(Compiler compiler, String[] expected,
+                    DiagnosticType error, DiagnosticType warning,
+                    String description) {
+
+===========================
+
+
+
+
+###4. Bug Report : ### Issue Summary ###
+Compiler gives false error with respect to unreachable code
+
+### Discussion ###
+
+##User 1:
+Try compiling the following in the Closure Compiler UI:
+// ==ClosureCompiler==
+// @compilation_level SIMPLE_OPTIMIZATIONS
+// @output_file_name default.js
+// ==/ClosureCompiler==
+function instanceOf(value, type) {
+  try {
+    // first try built-in test -- if it succeeds, we're golden.
+    if (value instanceof type) {
+      return true;
+    }
+  } catch (exception) {
+    if (exception instanceof TypeError) {
+      throw exception; // indicates that &quot;type&quot; is not a type
+    }
+    // Otherwise, assume the exception was caused by 
+    // the Firefox 1.0.3 bug.  Work around it.
+    return (type === Object);
+  }
+}
+The Compiler issues the following warning:
+JSC_UNREACHABLE_CODE: unreachable code at line 7 character 0
+  } catch (exception) {
+This code is from a Firefox extension (Chickenfoot) where (at least
+historically) calling instanceof in this manner could throw a security
+exception (or something else, I forget what -- Chickenfoot has been around
+since Firefox 1.0) which is why the catch blocks is there and is indeed
+reachable.
+
+##User 1:
+If anyone is in a similar situation, I was able to do the following as a workaround:
+// ==ClosureCompiler==
+// @compilation_level SIMPLE_OPTIMIZATIONS
+// @output_file_name default.js
+// ==/ClosureCompiler==
+function instanceOf(value, type) {
+  var result;
+  try {
+    // first try built-in test -- if it succeeds, we're golden.
+    result = value instanceof type;
+  } catch (exception) {
+    if (exception instanceof TypeError) {
+      throw exception; // indicates that "type" is not a type
+    }
+    // Otherwise, assume the exception was caused by 
+    // the Firefox 1.0.3 bug.  Work around it.
+    return (type === Object);
+  }
+  return result;
+}
+
+
+##User 2:
+Alan, you should be able to fix this pretty easily. Mind taking a look?
+
+##User 3:
+Fixed and checked in.
+The fix should be available in the next release.
+
+##User 2:
+This issue was closed by revision r114.
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 2 methods contributing to the bug.
+
+Bug 1: A bug is present in Class javascript.jscomp.DisambiguateProperties.java in method getTypeWithProperty.
+Bug 2: A bug is present in Class javascript.jscomp.ControlFlowAnalysis.java in method mayThrowException.
+
+
+Now, the source code for each buggy class along with its corresponding patch information will be provided.
+
+Class 1: javascript.jscomp.DisambiguateProperties.java
+
+public class DisambiguateProperties {
+
+    Records the given type as one to skip for this property.
+    void addTypeToSkip(T type) {
+          for (T skipType : typeSystem.getTypesToSkipForType(type)) {
+            typesToSkip.add(skipType);
+            getTypes().union(skipType, type);
+          }
+        }
+
+    @Override public void visit(NodeTraversal t, Node n, Node parent) {
+          if (n.getType() == Token.GETPROP) {
+            String field = n.getLastChild().getString();
+            T type = typeSystem.getType(getScope(), n.getFirstChild(), field);
+            Property prop = getProperty(field);
+            if (typeSystem.isInvalidatingType(type)) {
+              prop.invalidate();
+            } else {
+              prop.addTypeToSkip(type);
+    
+              // If this is a prototype property, then we want to skip assignments
+              // to the instance type as well.  These assignments are not usually
+              // seen in the extern code itself, so we must handle them here.
+              if ((type = typeSystem.getInstanceFromPrototype(type)) != null) {
+                prop.getTypes().add(type);
+                prop.typesToSkip.add(type);
+              }
+            }
+          }
+        }
+
+    @Override public ImmutableSet<JSType> getTypesToSkipForType(JSType type) {
+          type = type.restrictByNotNullOrUndefined();
+          if (type instanceof UnionType) {
+            Set<JSType> types = Sets.newHashSet(type);
+            for (JSType alt : ((UnionType) type).getAlternates()) {
+              types.addAll(getTypesToSkipForTypeNonUnion(type));
+            }
+            return ImmutableSet.copyOf(types);
+          }
+          return ImmutableSet.copyOf(getTypesToSkipForTypeNonUnion(type));
+        }
+
+    private Set<JSType> getTypesToSkipForTypeNonUnion(JSType type) {
+          Set<JSType> types = Sets.newHashSet();
+          JSType skipType = type;
+          while (skipType != null) {
+            types.add(skipType);
+    
+            ObjectType objSkipType = skipType.toObjectType();
+            if (objSkipType != null) {
+              skipType = objSkipType.getImplicitPrototype();
+            } else {
+              break;
+            }
+          }
+          return types;
+        }
+
+    @Override public boolean isTypeToSkip(JSType type) {
+          return type.isEnumType() || (type.autoboxesTo() != null);
+        }
+
+    @Override public ObjectType getTypeWithProperty(String field, JSType type) {
+          if (!(type instanceof ObjectType)) {
+            if (type.autoboxesTo() != null) {
+              type = type.autoboxesTo();
+            } else {
+              return null;
+            }
+          }
+    
+          // Ignore the prototype itself at all times.
+          if ("prototype".equals(field)) {
+            return null;
+          }
+    
+          // We look up the prototype chain to find the highest place (if any) that
+          // this appears.  This will make references to overriden properties look
+          // like references to the initial property, so they are renamed alike.
+          ObjectType foundType = null;
+          ObjectType objType = ObjectType.cast(type);
+          while (objType != null && objType.getImplicitPrototype() != objType) {
+            if (objType.hasOwnProperty(field)) {
+              foundType = objType;
+            }
+            objType = objType.getImplicitPrototype();
+          }
+          // If the property does not exist on the referenced type but the original
+          // type is an object type, see if any subtype has the property.
+            // getGreatestSubtypeWithProperty does not guarantee that the property
+            // is defined on the returned type, it just indicates that it might be,
+            // so we have to double check.
+          return foundType;
+        }
+
+    @Override public JSType getInstanceFromPrototype(JSType type) {
+          if (type.isFunctionPrototypeType()) {
+            FunctionPrototypeType prototype = (FunctionPrototypeType) type;
+            FunctionType owner = prototype.getOwnerFunction();
+            if (owner.isConstructor() || owner.isInterface()) {
+              return ((FunctionPrototypeType) type).getOwnerFunction()
+                  .getInstanceType();
+            }
+          }
+          return null;
+        }
+
+    @Override
+        public void recordInterfaces(JSType type, JSType relatedType,
+                                     DisambiguateProperties<JSType>.Property p) {
+          ObjectType objType = ObjectType.cast(type);
+          if (objType != null) {
+            FunctionType constructor;
+            if (objType instanceof FunctionType) {
+              constructor = (FunctionType) objType;
+            } else if (objType instanceof FunctionPrototypeType) {
+              constructor = ((FunctionPrototypeType) objType).getOwnerFunction();
+            } else {
+              constructor = objType.getConstructor();
+            }
+            while (constructor != null) {
+              for (ObjectType itype : constructor.getImplementedInterfaces()) {
+                JSType top = getTypeWithProperty(p.name, itype);
+                if (top != null) {
+                  p.addType(itype, top, relatedType);
+                } else {
+                  recordInterfaces(itype, relatedType, p);
+                }
+    
+                // If this interface invalidated this property, return now.
+                if (p.skipRenaming) return;
+              }
+              if (constructor.isInterface() || constructor.isConstructor()) {
+                constructor = constructor.getSuperClassConstructor();
+              } else {
+                constructor = null;
+              }
+            }
+          }
+        }
+
+}
+
+
+
+Patch for class javascript.jscomp.DisambiguateProperties.java: 
+diff --git a/src/com/google/javascript/jscomp/ControlFlowAnalysis.java b/src/com/google/javascript/jscomp/ControlFlowAnalysis.java
+index 6ef2548..3b67af3 100644
+--- a/src/com/google/javascript/jscomp/ControlFlowAnalysis.java
++++ b/src/com/google/javascript/jscomp/ControlFlowAnalysis.java
+@@ -891,7 +891,6 @@ final class ControlFlowAnalysis implements Callback, CompilerPass {
+       case Token.ASSIGN:
+       case Token.INC:
+       case Token.DEC:
+-      case Token.INSTANCEOF:
+         return true;
+       case Token.FUNCTION:
+         return false;
+
+
+
+
+Class 2: javascript.jscomp.ControlFlowAnalysis.java
+
+public class ControlFlowAnalysis {
+
+    @Override
+      public void process(Node externs, Node root) {
+        this.root = root;
+        astPositionCounter = 0;
+        astPosition = Maps.newHashMap();
+        nodePriorities = Maps.newHashMap();
+        cfg = new AstControlFlowGraph(computeFallThrough(root), nodePriorities);
+        NodeTraversal.traverse(compiler, root, this);
+        astPosition.put(null, ++astPositionCounter); // the implicit return is last.
+    
+        // Now, generate the priority of nodes by doing a depth-first
+        // search on the CFG.
+        priorityCounter = 0;
+        DiGraphNode<Node, Branch> entry = cfg.getEntry();
+        prioritizeFromEntryNode(entry);
+    
+        if (shouldTraverseFunctions) {
+          // If we're traversing inner functions, we need to rank the
+          // priority of them too.
+          for (DiGraphNode<Node, Branch> candidate : cfg.getDirectedGraphNodes()) {
+            Node value = candidate.getValue();
+            if (value != null && value.getType() == Token.FUNCTION) {
+              Preconditions.checkState(
+                  !nodePriorities.containsKey(candidate) || candidate == entry);
+              prioritizeFromEntryNode(candidate);
+            }
+          }
+        }
+    
+        // At this point, all reachable nodes have been given a priority, but
+        // unreachable nodes have not been given a priority. Put them last.
+        // Presumably, it doesn't really matter what priority they get, since
+        // this shouldn't happen in real code.
+        for (DiGraphNode<Node, Branch> candidate : cfg.getDirectedGraphNodes()) {
+          if (!nodePriorities.containsKey(candidate)) {
+            nodePriorities.put(candidate, ++priorityCounter);
+          }
+        }
+    
+        // Again, the implicit return node is always last.
+        nodePriorities.put(cfg.getImplicitReturn(), ++priorityCounter);
+      }
+
+    @Override
+      public boolean shouldTraverse(
+          NodeTraversal nodeTraversal, Node n, Node parent) {
+        astPosition.put(n, astPositionCounter++);
+    
+        switch (n.getType()) {
+          case Token.FUNCTION:
+            if (shouldTraverseFunctions || n == cfg.getEntry().getValue()) {
+              exceptionHandler.push(n);
+              return true;
+            }
+            return false;
+          case Token.TRY:
+            exceptionHandler.push(n);
+            return true;
+        }
+    
+        /*
+         * We are going to stop the traversal depending on what the node's parent
+         * is.
+         *
+         * We are only interested in adding edges between nodes that change control
+         * flow. The most obvious ones are loops and IF-ELSE's. A statement
+         * transfers control to its next sibling.
+         *
+         * In case of an expression tree, there is no control flow within the tree
+         * even when there are short circuited operators and conditionals. When we
+         * are doing data flow analysis, we will simply synthesize lattices up the
+         * expression tree by finding the meet at each expression node.
+         *
+         * For example: within a Token.SWITCH, the expression in question does not
+         * change the control flow and need not to be considered.
+         */
+        if (parent != null) {
+          switch (parent.getType()) {
+            case Token.FOR:
+              // Only traverse the body of the for loop.
+              return n == parent.getLastChild();
+    
+            // Skip the conditions.
+            case Token.IF:
+            case Token.WHILE:
+            case Token.WITH:
+              return n != parent.getFirstChild();
+            case Token.DO:
+              return n != parent.getFirstChild().getNext();
+            // Only traverse the body of the cases
+            case Token.SWITCH:
+            case Token.CASE:
+            case Token.CATCH:
+            case Token.LABEL:
+              return n != parent.getFirstChild();
+            case Token.FUNCTION:
+              return n == parent.getFirstChild().getNext().getNext();
+            case Token.CONTINUE:
+            case Token.BREAK:
+            case Token.EXPR_RESULT:
+            case Token.VAR:
+            case Token.RETURN:
+            case Token.THROW:
+              return false;
+            case Token.TRY:
+              /* Just before we are about to visit the second child of the TRY node,
+               * we know that we will be visiting either the CATCH or the FINALLY.
+               * In other words, we know that the post order traversal of the TRY
+               * block has been finished, no more exceptions can be caught by the
+               * handler at this TRY block and should be taken out of the stack.
+               */
+              if (n == parent.getFirstChild().getNext()) {
+                Preconditions.checkState(exceptionHandler.peek() == parent);
+                exceptionHandler.pop();
+              }
+          }
+        }
+        return true;
+      }
+
+    @Override
+      public void visit(NodeTraversal t, Node n, Node parent) {
+        switch (n.getType()) {
+          case Token.IF:
+            handleIf(n);
+            return;
+          case Token.WHILE:
+            handleWhile(n);
+            return;
+          case Token.DO:
+            handleDo(n);
+            return;
+          case Token.FOR:
+            handleFor(n);
+            return;
+          case Token.SWITCH:
+            handleSwitch(n);
+            return;
+          case Token.CASE:
+            handleCase(n);
+            return;
+          case Token.DEFAULT:
+            handleDefault(n);
+            return;
+          case Token.BLOCK:
+          case Token.SCRIPT:
+            handleStmtList(n);
+            return;
+          case Token.FUNCTION:
+            handleFunction(n);
+            return;
+          case Token.EXPR_RESULT:
+            handleExpr(n);
+            return;
+          case Token.THROW:
+            handleThrow(n);
+            return;
+          case Token.TRY:
+            handleTry(n);
+            return;
+          case Token.CATCH:
+            handleCatch(n);
+            return;
+          case Token.BREAK:
+            handleBreak(n);
+            return;
+          case Token.CONTINUE:
+            handleContinue(n);
+            return;
+          case Token.RETURN:
+            handleReturn(n);
+            return;
+          case Token.WITH:
+            handleWith(n);
+            return;
+          case Token.LABEL:
+            return;
+          default:
+            handleStmt(n);
+            return;
+        }
+      }
+
+    private void handleTry(Node node) {
+        createEdge(node, Branch.UNCOND, node.getFirstChild());
+      }
+
+    private void handleCatch(Node node) {
+        createEdge(node, Branch.UNCOND, node.getLastChild());
+      }
+
+    private void handleReturn(Node node) {
+        Node lastJump = null;
+        for (Iterator<Node> iter = exceptionHandler.iterator(); iter.hasNext();) {
+          Node curHandler = iter.next();
+          if (NodeUtil.isFunction(curHandler)) {
+            break;
+          }
+          if (NodeUtil.hasFinally(curHandler)) {
+            if (lastJump == null) {
+              createEdge(node, Branch.UNCOND, curHandler.getLastChild());
+            } else {
+              finallyMap.put(lastJump,
+                  computeFallThrough(curHandler.getLastChild()));
+            }
+            lastJump = curHandler;
+          }
+        }
+    
+        if (node.hasChildren()) {
+          connectToPossibleExceptionHandler(node, node.getFirstChild());
+        }
+    
+        if (lastJump == null) {
+          createEdge(node, Branch.UNCOND, null);
+        } else {
+          finallyMap.put(lastJump, null);
+        }
+      }
+
+    * Computes the follow() node of a given node and its parent. There is a side
+       * effect when calling this function. If this function computed an edge that
+       * exists a FINALLY, it'll attempt to connect the fromNode to the outer
+       * FINALLY according to the finallyMap.
+       *
+       * @param fromNode The original source node since {@code node} is changed
+       *        during recursion.
+       * @param node The node that follow() should compute.
+    private Node computeFollowNode(Node fromNode, Node node) {
+        /*
+         * This is the case where:
+         *
+         * 1. Parent is null implies that we are transferring control to the end of
+         * the script.
+         *
+         * 2. Parent is a function implies that we are transferring control back to
+         * the caller of the function.
+         *
+         * 3. If the node is a return statement, we should also transfer control
+         * back to the caller of the function.
+         *
+         * 4. If the node is root then we have reached the end of what we have been
+         * asked to traverse.
+         *
+         * In all cases we should transfer control to a "symbolic return" node.
+         * This will make life easier for DFAs.
+         */
+        Node parent = node.getParent();
+        if (parent == null || parent.getType() == Token.FUNCTION || node == root) {
+          return null;
+        }
+    
+        // If we are just before a IF/WHILE/DO/FOR:
+        switch (parent.getType()) {
+          // The follow() of any of the path from IF would be what follows IF.
+          case Token.IF:
+            return computeFollowNode(fromNode, parent);
+          case Token.CASE:
+          case Token.DEFAULT:
+            // After the body of a CASE, the control goes to the body of the next
+            // case, without having to go to the case condition.
+            if (parent.getNext() != null) {
+              if (parent.getNext().getType() == Token.CASE) {
+                return parent.getNext().getFirstChild().getNext();
+              } else if (parent.getNext().getType() == Token.DEFAULT) {
+                return parent.getNext().getFirstChild();
+              } else {
+                Preconditions.checkState(false, "Not reachable");
+              }
+            } else {
+              return computeFollowNode(fromNode, parent);
+            }
+            break;
+          case Token.FOR:
+            if (NodeUtil.isForIn(parent)) {
+              return parent;
+            } else {
+              return parent.getFirstChild().getNext().getNext();
+            }
+          case Token.WHILE:
+          case Token.DO:
+            return parent;
+          case Token.TRY:
+            // If we are coming out of the TRY block...
+            if (parent.getFirstChild() == node) {
+              if (NodeUtil.hasFinally(parent)) { // and have FINALLY block.
+                return computeFallThrough(parent.getLastChild());
+              } else { // and have no FINALLY.
+                return computeFollowNode(fromNode, parent);
+              }
+            // CATCH block.
+            } else if (NodeUtil.getCatchBlock(parent) == node){
+              if (NodeUtil.hasFinally(parent)) { // and have FINALLY block.
+                return computeFallThrough(node.getNext());
+              } else {
+                return computeFollowNode(fromNode, parent);
+              }
+            // If we are coming out of the FINALLY block...
+            } else if (parent.getLastChild() == node){
+              for (Node finallyNode : finallyMap.get(parent)) {
+                createEdge(fromNode, Branch.UNCOND, finallyNode);
+              }
+              return computeFollowNode(fromNode, parent);
+            }
+        }
+    
+        // Now that we are done with the special cases follow should be its
+        // immediate sibling, unless its sibling is a function
+        Node nextSibling = node.getNext();
+    
+        // Skip function declarations because control doesn't get pass into it.
+        while (nextSibling != null && nextSibling.getType() == Token.FUNCTION) {
+          nextSibling = nextSibling.getNext();
+        }
+    
+        if (nextSibling != null) {
+          return computeFallThrough(nextSibling);
+        } else {
+          // If there are no more siblings, control is transfered up the AST.
+          return computeFollowNode(fromNode, parent);
+        }
+      }
+
+    * Determines if the subtree might throw an exception.
+    private static boolean mayThrowException(Node n) {
+        switch (n.getType()) {
+          case Token.CALL:
+          case Token.GETPROP:
+          case Token.GETELEM:
+          case Token.THROW:
+          case Token.NEW:
+          case Token.ASSIGN:
+          case Token.INC:
+          case Token.DEC:
+            return true;
+          case Token.FUNCTION:
+            return false;
+        }
+        for (Node c = n.getFirstChild(); c != null; c = c.getNext()) {
+          if (!ControlFlowGraph.isEnteringNewCfgNode(c) && mayThrowException(c)) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+}
+
+
+
+Patch for class javascript.jscomp.ControlFlowAnalysis.java: 
+diff --git a/src/com/google/javascript/jscomp/DisambiguateProperties.java b/src/com/google/javascript/jscomp/DisambiguateProperties.java
+index ca5edbd..4937879 100644
+--- a/src/com/google/javascript/jscomp/DisambiguateProperties.java
++++ b/src/com/google/javascript/jscomp/DisambiguateProperties.java
+@@ -760,16 +760,9 @@ class DisambiguateProperties<T> implements CompilerPass {
+       }
+       // If the property does not exist on the referenced type but the original
+       // type is an object type, see if any subtype has the property.
+-      if (foundType == null) {
+-        ObjectType maybeType = ObjectType.cast(
+-            registry.getGreatestSubtypeWithProperty(type, field));
+         // getGreatestSubtypeWithProperty does not guarantee that the property
+         // is defined on the returned type, it just indicates that it might be,
+         // so we have to double check.
+-        if (maybeType != null && maybeType.hasOwnProperty(field)) {
+-          foundType = maybeType;
+-        }
+-      }
+       return foundType;
+     }
+ 
+
+
+
+
+
+
+
+Now, let's start:

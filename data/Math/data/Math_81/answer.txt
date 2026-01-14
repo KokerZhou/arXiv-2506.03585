@@ -1,0 +1,64 @@
+## Bug Report
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**
+  The failing test case, `testMath308`, aims to verify the eigen decomposition functionality of the `EigenDecompositionImpl` class when applied to a specific 5x5 symmetric tridiagonal matrix. The test checks if the computed eigenvalues and eigenvectors match the expected values derived from the LAPACK library routines.
+
+- **Expected vs. Actual Behavior:**
+  The expected behavior upon running the test is that the `EigenDecompositionImpl` class correctly computes both the eigenvalues and eigenvectors of the provided tridiagonal matrix without throwing any exceptions. However, the actual behavior witnessed is an `ArrayIndexOutOfBoundsException` occurring in the `computeShiftIncrement` method (line 1544 of `EigenDecompositionImpl.java`), indicating an attempt to access an index that is out of bounds.
+
+  **Key Aspects:**
+  - **Exception:** `java.lang.ArrayIndexOutOfBoundsException: -1`
+  - **Stack Trace:** 
+    ```
+    at org.apache.commons.math.linear.EigenDecompositionImpl.computeShiftIncrement(EigenDecompositionImpl.java:1544)
+    at org.apache.commons.math.linear.EigenDecompositionImpl.goodStep(EigenDecompositionImpl.java:1071)
+    at org.apache.commons.math.linear.EigenDecompositionImpl.processGeneralBlock(EigenDecompositionImpl.java:893)
+    at org.apache.commons.math.linear.EigenDecompositionImpl.findEigenvalues(EigenDecompositionImpl.java:657)
+    at org.apache.commons.math.linear.EigenDecompositionImpl.decompose(EigenDecompositionImpl.java:246)
+    at org.apache.commons.math.linear.EigenDecompositionImpl.<init>(EigenDecompositionImpl.java:205)
+    at org.apache.commons.math.linear.EigenDecompositionImplTest.testMath308(EigenDecompositionImpl.java:134)
+    ```
+  - **Test Function Code Snippet:**
+    ```java
+    EigenDecomposition decomposition = new EigenDecompositionImpl(mainTridiagonal, secondaryTridiagonal, MathUtils.SAFE_MIN);
+    double[] eigenValues = decomposition.getRealEigenvalues();
+    ```
+
+- **Key Observations:**
+  - The exception's root cause is found during the eigenvalue computation process, which might indicate improper handling of array size or variable boundaries within the methods being invoked (`computeShiftIncrement`, `goodStep`, etc.).
+  - The method `computeShiftIncrement` attempts to read from an invalid index, hinting at flawed index management or bounds checking.
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**
+  The test case points to the `EigenDecompositionImpl` class as the source of the bug since it relates directly to the computation of eigenvalues from a symmetric tridiagonal matrix. The stack trace indicates multiple method calls within this class, particularly focusing on methods such as `computeShiftIncrement`, `goodStep`, and `processGeneralBlock`.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+    1. **Method:** `computeShiftIncrement`
+       - **Functionality:** Estimates the smallest eigenvalue for the shift based on the state of other computed values. The exception occurs when certain arrays are accessed without adequate bounds checking.
+       
+    2. **Method:** `processGeneralBlock`
+       - **Functionality:** Handles segments of the decomposed matrix and is responsible for managing shifts to compute eigenvalues.
+       
+    3. **Method:** `computeGershgorinCircles`
+       - **Functionality:** Computes Gershgorin circles for convergence checks, critical for ensuring valid eigenvalue calculations.
+
+- **Review of Bug Patch:**
+  The patch modifies the critical bounds and checks in the identified buggy methods:
+  - In `computeGershgorinCircles`, it removes a line that was incorrectly updating the `upperSpectra` value which likely contributed to an invalid index state.
+  - In `processGeneralBlock`, the upper limit within a loop is adjusted to prevent accessing out of bounds.
+  - The checks in the `computeShiftIncrement` method were also revised to ensure proper handling based on array size relative to indices being accessed.
+  
+  These changes ensure that the logic respects the boundaries of the arrays used throughout the methods, preventing potential underflows or incorrect calculations that lead to `ArrayIndexOutOfBoundsException`.
+
+### 4. Summary of the Bug
+
+The test case `testMath308` experiences an `ArrayIndexOutOfBoundsException` when executing the eigenvalue decomposition of a tridiagonal symmetric matrix via the `EigenDecompositionImpl` class. The root cause of this bug stems from inadequate array indexing and boundary checks in multiple methods within the class. The applied patch enhances these checks, correcting the logic to avoid accessing invalid indices and ensuring stable execution of the class's core functionality. The issue exemplifies the significance of robust inputs and stringent boundary management in numerical computation libraries.
+
+---
+
+This bug report captures the necessary details and analysis required to inform developers of the issue and the corresponding resolution through the applied patch.

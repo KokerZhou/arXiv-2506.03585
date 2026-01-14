@@ -1,0 +1,1233 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : The given project that you should analyze is Closure, or more specifically compiler for the Closure. 
+This Summary describe what Closure is and the objective of the project ( Closure Compiler )
+
+A Closure in JavaScript is a function that retains access to its outer scope even after the outer function has finished execution. This is made possible by JavaScript's lexical scoping, which allows inner functions to capture and "remember" the variables of their parent functions.
+
+For example:
+
+function outer() {
+  let message = "Hello, World!";
+  function inner() {
+    console.log(message); // Inner function retains access to message
+  }
+  return inner;
+}
+const myClosure = outer();
+myClosure(); // Outputs: "Hello, World!"
+
+Here, myClosure retains access to message even though outer() has already finished execution.
+
+Closures have several practical applications, such as:
+
+1.Emulating private variables
+2.Creating function factories
+3.Handling event listeners and callbacks
+4.Maintaining independent states in loops
+
+Given project you have to debug, the Closure Compiler, is an advanced JavaScript compiler and optimizer. Unlike traditional compilers that translate source code into machine code, Closure Compiler processes JavaScript by:
+
+1.Removing dead code: Eliminates unused code to reduce file size.
+2.Minifying and renaming variables: Optimizes variable names to make JavaScript more efficient.
+3.Checking syntax and types: Performs type checking and warns about potential errors.
+4.Optimizing performance: Applies aggressive optimizations, particularly in its ADVANCED mode.
+
+
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <ErrorFunctionType>, summary : Represents a built-in error constructor in JavaScript with a function signature including optional parameters and a return type set to the instance type.
+ Class 2 : <Config>, summary : Provides configuration settings for AST factory during compilation, including language mode, JSDoc parsing, IDE mode, annotations, and ECMAScript feature support.
+ Class 3 : <UnionTypeBuilder>, summary : Constructs union types with alternate types, handling special cases and duplicates, while providing memoization for built types.
+ Class 4 : <JsDocTokenStream>, summary : Tokenizes JsDoc comments into individual tokens, handling spaces, line breaks, and symbols for meaningful extraction.
+ Class 5 : <FunctionParamBuilder>, summary : Constructs Rhino `Node` representations for JavaScript function parameters, managing required, optional, and variable-length arguments with order checks and support for copying specifications.
+ Class 6 : <ParserRunner>, summary : Configures and manages JavaScript code parsing with Rhino, handling different language modes, parsing to an AST, and supporting custom annotations and configurations.
+ Class 7 : <InstanceObjectType>, summary : Represents a function constructor, offering methods to access its prototype, reference name, check instance or array types, and override type-checking methods for native objects.
+ Class 8 : <PrototypeObjectType>, summary : Represents JavaScript object instances with prototype chains, enabling inheritance and property management to support type inference and optimization.
+ Class 9 : <ValueType>, summary : Represents basic value types in a type system with methods for type resolution, display name checks, and supports a visitor pattern for type relationships.
+ Class 10 : <SimpleSourceFile>, summary : Implements `StaticSourceFile` for testing, storing a file name and external status, with methods to retrieve these properties and dummy line/column offset methods.
+ Class 11 : <JsDocInfoParser>, summary : Parses JSDoc comments to extract structured metadata for type checking, optimization, and documentation; builds JSDocInfo objects; validates syntax; integrates with the Closure type system.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testIssue701
+
+--- Failure Reason ---
+junit.framework.ComparisonFailure: expected:</*
+
+--- Stack Trace ---
+--- com.google.javascript.jscomp.IntegrationTest::testIssue701
+junit.framework.ComparisonFailure: expected:</*
+ [  This
+     is
+      ] ASCII    ART
+*/
+> but was:</*
+ [This
+ is
+] ASCII    ART
+*/
+>
+	at junit.framework.Assert.assertEquals(Assert.java:100)
+	at junit.framework.Assert.assertEquals(Assert.java:107)
+	at junit.framework.TestCase.assertEquals(TestCase.java:269)
+	at com.google.javascript.jscomp.IntegrationTest.testIssue701(IntegrationTest.java:1674)
+
+--- Test Function Code ---
+public void testIssue701() {
+    // Check ASCII art in license comments.
+    String ascii = "/**\n" +
+        " * @preserve\n" +
+        "   This\n" +
+        "     is\n" +
+        "       ASCII    ART\n" +
+        "*/";
+    String result = "/*\n\n" +
+        "   This\n" +
+        "     is\n" +
+        "       ASCII    ART\n" +
+        "*/\n";
+    testSame(createCompilerOptions(), ascii);
+    assertEquals(result, lastCompiler.toSource());
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : ### Issue Summary ###
+Preserve doesn't preserve whitespace at start of line
+
+### Discussion ###
+
+##User 1:
+<b>What steps will reproduce the problem?</b>
+
+Code such as:
+/**
+ * @preserve
+This
+  was
+    ASCII
+       Art
+*/
+<b>What is the expected output? What do you see instead?</b>
+
+The words line up on the left:
+/*
+This
+was
+ASCII
+Art
+*/
+
+<b>What version of the product are you using? On what operating system?</b>
+
+Live web verison.
+
+<b>Please provide any additional information below.</b>
+
+
+##User 2:
+
+
+##User 2:
+This issue was closed by revision r1869.
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class javascript.jscomp.parsing.JsDocInfoParser.java in method extractMultilineTextualBlock.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: javascript.jscomp.parsing.JsDocInfoParser.java
+
+public class JsDocInfoParser {
+
+    * Sets the JsDocBuilder for the file-level (root) node of this parse. The
+       * parser uses the builder to append any preserve annotations it encounters
+       * in jsdoc comments.
+       *
+       * @param fileLevelJsDocBuilder
+    void setFileLevelJsDocBuilder(
+          Node.FileLevelJsDocBuilder fileLevelJsDocBuilder) {
+        this.fileLevelJsDocBuilder = fileLevelJsDocBuilder;
+      }
+
+    * Parses a {@link JSDocInfo} object. This parsing method reads all tokens
+       * returned by the {@link JsDocTokenStream#getJsDocToken()} method until the
+       * {@link JsDocToken#EOC} is returned.
+       *
+       * @return {@code true} if JSDoc information was correctly parsed,
+       *     {@code false} otherwise
+    boolean parse() {
+        int lineno;
+        int charno;
+    
+        // JSTypes are represented as Rhino AST nodes, and then resolved later.
+        JSTypeExpression type;
+    
+        state = State.SEARCHING_ANNOTATION;
+        skipEOLs();
+    
+        JsDocToken token = next();
+    
+        List<ExtendedTypeInfo> extendedTypes = Lists.newArrayList();
+    
+        // Always record that we have a comment.
+        if (jsdocBuilder.shouldParseDocumentation()) {
+          ExtractionInfo blockInfo = extractBlockComment(token);
+          token = blockInfo.token;
+          if (!blockInfo.string.isEmpty()) {
+            jsdocBuilder.recordBlockDescription(blockInfo.string);
+          }
+        } else {
+          if (token != JsDocToken.ANNOTATION &&
+              token != JsDocToken.EOC) {
+            // Mark that there was a description, but don't bother marking
+            // what it was.
+            jsdocBuilder.recordBlockDescription("");
+          }
+        }
+    
+        // Parse the actual JsDoc.
+        retry: for (;;) {
+          switch (token) {
+            case ANNOTATION:
+              if (state == State.SEARCHING_ANNOTATION) {
+                state = State.SEARCHING_NEWLINE;
+                lineno = stream.getLineno();
+                charno = stream.getCharno();
+    
+                String annotationName = stream.getString();
+                Annotation annotation = annotationNames.get(annotationName);
+                if (annotation == null) {
+                  parser.addParserWarning("msg.bad.jsdoc.tag", annotationName,
+                      stream.getLineno(), stream.getCharno());
+                } else {
+                  // Mark the beginning of the annotation.
+                  jsdocBuilder.markAnnotation(annotationName, lineno, charno);
+    
+                  switch (annotation) {
+                    case AUTHOR:
+                      if (jsdocBuilder.shouldParseDocumentation()) {
+                        ExtractionInfo authorInfo = extractSingleLineBlock();
+                        String author = authorInfo.string;
+    
+                        if (author.length() == 0) {
+                          parser.addParserWarning("msg.jsdoc.authormissing",
+                              stream.getLineno(), stream.getCharno());
+                        } else {
+                          jsdocBuilder.addAuthor(author);
+                        }
+                        token = authorInfo.token;
+                      } else {
+                        token = eatTokensUntilEOL(token);
+                      }
+                      continue retry;
+    
+                    case CONSISTENTIDGENERATOR:
+                      if (!jsdocBuilder.recordConsistentIdGenerator()) {
+                        parser.addParserWarning("msg.jsdoc.consistidgen",
+                          stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case CONSTANT:
+                      if (!jsdocBuilder.recordConstancy()) {
+                        parser.addParserWarning("msg.jsdoc.const",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case CONSTRUCTOR:
+                      if (!jsdocBuilder.recordConstructor()) {
+                        if (jsdocBuilder.isInterfaceRecorded()) {
+                          parser.addTypeWarning("msg.jsdoc.interface.constructor",
+                              stream.getLineno(), stream.getCharno());
+                        } else {
+                          parser.addTypeWarning("msg.jsdoc.incompat.type",
+                              stream.getLineno(), stream.getCharno());
+                        }
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case DEPRECATED:
+                      if (!jsdocBuilder.recordDeprecated()) {
+                        parser.addParserWarning("msg.jsdoc.deprecated",
+                            stream.getLineno(), stream.getCharno());
+                      }
+    
+                      // Find the reason/description, if any.
+                      ExtractionInfo reasonInfo =
+                          extractMultilineTextualBlock(token);
+    
+                      String reason = reasonInfo.string;
+    
+                      if (reason.length() > 0) {
+                        jsdocBuilder.recordDeprecationReason(reason);
+                      }
+    
+                      token = reasonInfo.token;
+                      continue retry;
+    
+                    case INTERFACE:
+                      if (!jsdocBuilder.recordInterface()) {
+                        if (jsdocBuilder.isConstructorRecorded()) {
+                          parser.addTypeWarning("msg.jsdoc.interface.constructor",
+                              stream.getLineno(), stream.getCharno());
+                        } else {
+                          parser.addTypeWarning("msg.jsdoc.incompat.type",
+                              stream.getLineno(), stream.getCharno());
+                        }
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case DESC:
+                      if (jsdocBuilder.isDescriptionRecorded()) {
+                        parser.addParserWarning("msg.jsdoc.desc.extra",
+                            stream.getLineno(), stream.getCharno());
+                        token = eatTokensUntilEOL();
+                        continue retry;
+                      } else {
+                        ExtractionInfo descriptionInfo =
+                            extractMultilineTextualBlock(token);
+    
+                        String description = descriptionInfo.string;
+    
+                        jsdocBuilder.recordDescription(description);
+                        token = descriptionInfo.token;
+                        continue retry;
+                      }
+    
+                    case FILE_OVERVIEW:
+                      String fileOverview = "";
+                      if (jsdocBuilder.shouldParseDocumentation()) {
+                        ExtractionInfo fileOverviewInfo =
+                            extractMultilineTextualBlock(token,
+                                WhitespaceOption.TRIM);
+    
+                        fileOverview = fileOverviewInfo.string;
+    
+                        token = fileOverviewInfo.token;
+                      } else {
+                        token = eatTokensUntilEOL(token);
+                      }
+    
+                      if (!jsdocBuilder.recordFileOverview(fileOverview) ||
+                          fileOverviewJSDocInfo != null) {
+                        parser.addParserWarning("msg.jsdoc.fileoverview.extra",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      continue retry;
+    
+                    case LICENSE:
+                    case PRESERVE:
+                      ExtractionInfo preserveInfo =
+                          extractMultilineTextualBlock(token,
+                                                       WhitespaceOption.PRESERVE);
+    
+                      String preserve = preserveInfo.string;
+    
+                      if (preserve.length() > 0) {
+                        if (fileLevelJsDocBuilder != null) {
+                          fileLevelJsDocBuilder.append(preserve);
+                        }
+                      }
+    
+                      token = preserveInfo.token;
+                      continue retry;
+    
+                    case ENUM:
+                      token = next();
+                      lineno = stream.getLineno();
+                      charno = stream.getCharno();
+    
+                      type = null;
+                      if (token != JsDocToken.EOL && token != JsDocToken.EOC) {
+                        type = createJSTypeExpression(
+                            parseAndRecordTypeNode(token));
+                      }
+    
+                      if (type == null) {
+                        type = createJSTypeExpression(newStringNode("number"));
+                      }
+                      if (!jsdocBuilder.recordEnumParameterType(type)) {
+                        parser.addTypeWarning(
+                            "msg.jsdoc.incompat.type", lineno, charno);
+                      }
+                      token = eatTokensUntilEOL(token);
+                      continue retry;
+    
+                    case EXPORT:
+                      if (!jsdocBuilder.recordExport()) {
+                        parser.addParserWarning("msg.jsdoc.export",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case EXPOSE:
+                      if (!jsdocBuilder.recordExpose()) {
+                        parser.addParserWarning("msg.jsdoc.expose",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case EXTERNS:
+                      if (!jsdocBuilder.recordExterns()) {
+                        parser.addParserWarning("msg.jsdoc.externs",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case JAVA_DISPATCH:
+                      if (!jsdocBuilder.recordJavaDispatch()) {
+                        parser.addParserWarning("msg.jsdoc.javadispatch",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case EXTENDS:
+                    case IMPLEMENTS:
+                      skipEOLs();
+                      token = next();
+                      lineno = stream.getLineno();
+                      charno = stream.getCharno();
+                      boolean matchingRc = false;
+    
+                      if (token == JsDocToken.LC) {
+                        token = next();
+                        matchingRc = true;
+                      }
+    
+                      if (token == JsDocToken.STRING) {
+                        Node typeNode = parseAndRecordTypeNameNode(
+                            token, lineno, charno, matchingRc);
+    
+                        lineno = stream.getLineno();
+                        charno = stream.getCharno();
+    
+                        typeNode = wrapNode(Token.BANG, typeNode);
+                        if (typeNode != null && !matchingRc) {
+                          typeNode.putBooleanProp(Node.BRACELESS_TYPE, true);
+                        }
+                        type = createJSTypeExpression(typeNode);
+    
+                        if (annotation == Annotation.EXTENDS) {
+                          // record the extended type, check later
+                          extendedTypes.add(new ExtendedTypeInfo(
+                              type, stream.getLineno(), stream.getCharno()));
+                        } else {
+                          Preconditions.checkState(
+                              annotation == Annotation.IMPLEMENTS);
+                          if (!jsdocBuilder.recordImplementedInterface(type)) {
+                            parser.addTypeWarning("msg.jsdoc.implements.duplicate",
+                                lineno, charno);
+                          }
+                        }
+                        token = next();
+                        if (matchingRc) {
+                          if (token != JsDocToken.RC) {
+                            parser.addTypeWarning("msg.jsdoc.missing.rc",
+                                stream.getLineno(), stream.getCharno());
+                          }
+                        } else if (token != JsDocToken.EOL &&
+                            token != JsDocToken.EOF && token != JsDocToken.EOC) {
+                          parser.addTypeWarning("msg.end.annotation.expected",
+                              stream.getLineno(), stream.getCharno());
+                        }
+                      } else {
+                        parser.addTypeWarning("msg.no.type.name", lineno, charno);
+                      }
+                      token = eatTokensUntilEOL(token);
+                      continue retry;
+    
+                    case HIDDEN:
+                      if (!jsdocBuilder.recordHiddenness()) {
+                        parser.addParserWarning("msg.jsdoc.hidden",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case LENDS:
+                      skipEOLs();
+    
+                      matchingRc = false;
+                      if (match(JsDocToken.LC)) {
+                        token = next();
+                        matchingRc = true;
+                      }
+    
+                      if (match(JsDocToken.STRING)) {
+                        token = next();
+                        if (!jsdocBuilder.recordLends(stream.getString())) {
+                          parser.addTypeWarning("msg.jsdoc.lends.incompatible",
+                              stream.getLineno(), stream.getCharno());
+                        }
+                      } else {
+                        parser.addTypeWarning("msg.jsdoc.lends.missing",
+                            stream.getLineno(), stream.getCharno());
+                      }
+    
+                      if (matchingRc && !match(JsDocToken.RC)) {
+                        parser.addTypeWarning("msg.jsdoc.missing.rc",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case MEANING:
+                      ExtractionInfo meaningInfo =
+                          extractMultilineTextualBlock(token);
+                      String meaning = meaningInfo.string;
+                      token = meaningInfo.token;
+                      if (!jsdocBuilder.recordMeaning(meaning)) {
+                        parser.addParserWarning("msg.jsdoc.meaning.extra",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      continue retry;
+    
+                    case NO_ALIAS:
+                      if (!jsdocBuilder.recordNoAlias()) {
+                        parser.addParserWarning("msg.jsdoc.noalias",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case NO_COMPILE:
+                      if (!jsdocBuilder.recordNoCompile()) {
+                        parser.addParserWarning("msg.jsdoc.nocompile",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case NO_TYPE_CHECK:
+                      if (!jsdocBuilder.recordNoTypeCheck()) {
+                        parser.addParserWarning("msg.jsdoc.nocheck",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case NOT_IMPLEMENTED:
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case INHERIT_DOC:
+                    case OVERRIDE:
+                      if (!jsdocBuilder.recordOverride()) {
+                        parser.addTypeWarning("msg.jsdoc.override",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case THROWS:
+                      skipEOLs();
+                      token = next();
+                      lineno = stream.getLineno();
+                      charno = stream.getCharno();
+                      type = null;
+    
+                      if (token == JsDocToken.LC) {
+                        type = createJSTypeExpression(
+                            parseAndRecordTypeNode(token));
+    
+                        if (type == null) {
+                          // parsing error reported during recursive descent
+                          // recovering parsing
+                          token = eatTokensUntilEOL();
+                          continue retry;
+                        }
+                      }
+    
+                      // *Update* the token to that after the type annotation.
+                      token = current();
+    
+                      // Save the throw type.
+                      jsdocBuilder.recordThrowType(type);
+    
+                      // Find the throw's description (if applicable).
+                      if (jsdocBuilder.shouldParseDocumentation()) {
+                        ExtractionInfo descriptionInfo =
+                            extractMultilineTextualBlock(token);
+    
+                        String description = descriptionInfo.string;
+    
+                        if (description.length() > 0) {
+                          jsdocBuilder.recordThrowDescription(type, description);
+                        }
+    
+                        token = descriptionInfo.token;
+                      } else {
+                        token = eatTokensUntilEOL(token);
+                      }
+                      continue retry;
+    
+                    case PARAM:
+                      skipEOLs();
+                      token = next();
+                      lineno = stream.getLineno();
+                      charno = stream.getCharno();
+                      type = null;
+    
+                      if (token == JsDocToken.LC) {
+                        type = createJSTypeExpression(
+                            parseAndRecordParamTypeNode(token));
+    
+                        if (type == null) {
+                          // parsing error reported during recursive descent
+                          // recovering parsing
+                          token = eatTokensUntilEOL();
+                          continue retry;
+                        }
+                        skipEOLs();
+                        token = next();
+                        lineno = stream.getLineno();
+                        charno = stream.getCharno();
+                      }
+    
+                      String name = null;
+                      boolean isBracketedParam = JsDocToken.LB == token;
+                      if (isBracketedParam) {
+                        token = next();
+                      }
+    
+                      if (JsDocToken.STRING != token) {
+                        parser.addTypeWarning("msg.missing.variable.name",
+                            lineno, charno);
+                      } else {
+                        name = stream.getString();
+    
+                        if (isBracketedParam) {
+                          token = next();
+    
+                          // Throw out JsDocToolkit's "default" parameter
+                          // annotation.  It makes no sense under our type
+                          // system.
+                          if (JsDocToken.EQUALS == token) {
+                            token = next();
+                            if (JsDocToken.STRING == token) {
+                              token = next();
+                            }
+                          }
+    
+                          if (JsDocToken.RB != token) {
+                            reportTypeSyntaxWarning("msg.jsdoc.missing.rb");
+                          } else if (type != null) {
+                            // Make the type expression optional, if it isn't
+                            // already.
+                            type = JSTypeExpression.makeOptionalArg(type);
+                          }
+                        }
+    
+                        // If the param name has a DOT in it, just throw it out
+                        // quietly. We do not handle the JsDocToolkit method
+                        // for handling properties of params.
+                        if (name.indexOf('.') > -1) {
+                          name = null;
+                        } else if (!jsdocBuilder.recordParameter(name, type)) {
+                          if (jsdocBuilder.hasParameter(name)) {
+                            parser.addTypeWarning("msg.dup.variable.name", name,
+                                lineno, charno);
+                          } else {
+                            parser.addTypeWarning("msg.jsdoc.incompat.type", name,
+                                lineno, charno);
+                          }
+                        }
+                      }
+    
+                      if (name == null) {
+                        token = eatTokensUntilEOL(token);
+                        continue retry;
+                      }
+    
+                      jsdocBuilder.markName(name, sourceFile, lineno, charno);
+    
+                      // Find the parameter's description (if applicable).
+                      if (jsdocBuilder.shouldParseDocumentation()) {
+                        ExtractionInfo paramDescriptionInfo =
+                            extractMultilineTextualBlock(token);
+    
+                        String paramDescription = paramDescriptionInfo.string;
+    
+                        if (paramDescription.length() > 0) {
+                          jsdocBuilder.recordParameterDescription(name,
+                              paramDescription);
+                        }
+    
+                        token = paramDescriptionInfo.token;
+                      } else {
+                        token = eatTokensUntilEOL(token);
+                      }
+                      continue retry;
+    
+                    case PRESERVE_TRY:
+                      if (!jsdocBuilder.recordPreserveTry()) {
+                        parser.addParserWarning("msg.jsdoc.preservertry",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case PRIVATE:
+                      if (!jsdocBuilder.recordVisibility(Visibility.PRIVATE)) {
+                        parser.addParserWarning("msg.jsdoc.visibility.private",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case PROTECTED:
+                      if (!jsdocBuilder.recordVisibility(Visibility.PROTECTED)) {
+                        parser.addParserWarning("msg.jsdoc.visibility.protected",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case PUBLIC:
+                      if (!jsdocBuilder.recordVisibility(Visibility.PUBLIC)) {
+                        parser.addParserWarning("msg.jsdoc.visibility.public",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case NO_SHADOW:
+                      if (!jsdocBuilder.recordNoShadow()) {
+                        parser.addParserWarning("msg.jsdoc.noshadow",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case NO_SIDE_EFFECTS:
+                      if (!jsdocBuilder.recordNoSideEffects()) {
+                        parser.addParserWarning("msg.jsdoc.nosideeffects",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case MODIFIES:
+                      token = parseModifiesTag(next());
+                      continue retry;
+    
+                    case IMPLICIT_CAST:
+                      if (!jsdocBuilder.recordImplicitCast()) {
+                        parser.addTypeWarning("msg.jsdoc.implicitcast",
+                            stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case SEE:
+                      if (jsdocBuilder.shouldParseDocumentation()) {
+                        ExtractionInfo referenceInfo = extractSingleLineBlock();
+                        String reference = referenceInfo.string;
+    
+                        if (reference.length() == 0) {
+                          parser.addParserWarning("msg.jsdoc.seemissing",
+                              stream.getLineno(), stream.getCharno());
+                        } else {
+                          jsdocBuilder.addReference(reference);
+                        }
+    
+                        token = referenceInfo.token;
+                      } else {
+                        token = eatTokensUntilEOL(token);
+                      }
+                      continue retry;
+    
+                    case SUPPRESS:
+                      token = parseSuppressTag(next());
+                      continue retry;
+    
+                    case TEMPLATE:
+                      ExtractionInfo templateInfo = extractSingleLineBlock();
+                      String templateTypeName = templateInfo.string;
+    
+                      if (templateTypeName.length() == 0) {
+                        parser.addTypeWarning("msg.jsdoc.templatemissing",
+                              stream.getLineno(), stream.getCharno());
+                      } else if (!jsdocBuilder.recordTemplateTypeName(
+                          templateTypeName)) {
+                        parser.addTypeWarning("msg.jsdoc.template.at.most.once",
+                            stream.getLineno(), stream.getCharno());
+                      }
+    
+                      token = templateInfo.token;
+                      continue retry;
+    
+                    case IDGENERATOR:
+                      if (!jsdocBuilder.recordIdGenerator()) {
+                        parser.addParserWarning("msg.jsdoc.idgen",
+                          stream.getLineno(), stream.getCharno());
+                      }
+                      token = eatTokensUntilEOL();
+                      continue retry;
+    
+                    case VERSION:
+                      ExtractionInfo versionInfo = extractSingleLineBlock();
+                      String version = versionInfo.string;
+    
+                      if (version.length() == 0) {
+                        parser.addParserWarning("msg.jsdoc.versionmissing",
+                              stream.getLineno(), stream.getCharno());
+                      } else {
+                        if (!jsdocBuilder.recordVersion(version)) {
+                           parser.addParserWarning("msg.jsdoc.extraversion",
+                              stream.getLineno(), stream.getCharno());
+                        }
+                      }
+    
+                      token = versionInfo.token;
+                      continue retry;
+    
+                    case DEFINE:
+                    case RETURN:
+                    case THIS:
+                    case TYPE:
+                    case TYPEDEF:
+                      lineno = stream.getLineno();
+                      charno = stream.getCharno();
+    
+                      Node typeNode = null;
+                      if (!lookAheadForTypeAnnotation() &&
+                          annotation == Annotation.RETURN) {
+                        // If RETURN doesn't have a type annotation, record
+                        // it as the unknown type.
+                        typeNode = newNode(Token.QMARK);
+                      } else {
+                        skipEOLs();
+                        token = next();
+                        typeNode = parseAndRecordTypeNode(token);
+                      }
+    
+                      if (annotation == Annotation.THIS) {
+                        typeNode = wrapNode(Token.BANG, typeNode);
+                        if (typeNode != null && token != JsDocToken.LC) {
+                          typeNode.putBooleanProp(Node.BRACELESS_TYPE, true);
+                        }
+                      }
+                      type = createJSTypeExpression(typeNode);
+    
+                      if (type == null) {
+                        // error reported during recursive descent
+                        // recovering parsing
+                      } else {
+                        switch (annotation) {
+                          case DEFINE:
+                            if (!jsdocBuilder.recordDefineType(type)) {
+                              parser.addParserWarning("msg.jsdoc.define",
+                                  lineno, charno);
+                            }
+                            break;
+    
+                          case RETURN:
+                            if (!jsdocBuilder.recordReturnType(type)) {
+                              parser.addTypeWarning(
+                                  "msg.jsdoc.incompat.type", lineno, charno);
+                              break;
+                            }
+    
+                            // Find the return's description (if applicable).
+                            if (jsdocBuilder.shouldParseDocumentation()) {
+                              ExtractionInfo returnDescriptionInfo =
+                                  extractMultilineTextualBlock(token);
+    
+                              String returnDescription =
+                                  returnDescriptionInfo.string;
+    
+                              if (returnDescription.length() > 0) {
+                                jsdocBuilder.recordReturnDescription(
+                                    returnDescription);
+                              }
+    
+                              token = returnDescriptionInfo.token;
+                            } else {
+                              token = eatTokensUntilEOL(token);
+                            }
+                            continue retry;
+    
+                          case THIS:
+                            if (!jsdocBuilder.recordThisType(type)) {
+                              parser.addTypeWarning(
+                                  "msg.jsdoc.incompat.type", lineno, charno);
+                            }
+                            break;
+    
+                          case TYPE:
+                            if (!jsdocBuilder.recordType(type)) {
+                              parser.addTypeWarning(
+                                  "msg.jsdoc.incompat.type", lineno, charno);
+                            }
+                            break;
+    
+                          case TYPEDEF:
+                            if (!jsdocBuilder.recordTypedef(type)) {
+                              parser.addTypeWarning(
+                                  "msg.jsdoc.incompat.type", lineno, charno);
+                            }
+                            break;
+                        }
+                      }
+    
+                      token = eatTokensUntilEOL();
+                      continue retry;
+                  }
+                }
+              }
+              break;
+    
+            case EOC:
+              if (hasParsedFileOverviewDocInfo()) {
+                fileOverviewJSDocInfo = retrieveAndResetParsedJSDocInfo();
+              }
+              checkExtendedTypes(extendedTypes);
+              return true;
+    
+            case EOF:
+              // discard any accumulated information
+              jsdocBuilder.build(null);
+              parser.addParserWarning("msg.unexpected.eof",
+                  stream.getLineno(), stream.getCharno());
+              checkExtendedTypes(extendedTypes);
+              return false;
+    
+            case EOL:
+              if (state == State.SEARCHING_NEWLINE) {
+                state = State.SEARCHING_ANNOTATION;
+              }
+              token = next();
+              continue retry;
+    
+            default:
+              if (token == JsDocToken.STAR && state == State.SEARCHING_ANNOTATION) {
+                token = next();
+                continue retry;
+              } else {
+                state = State.SEARCHING_NEWLINE;
+                token = eatTokensUntilEOL();
+                continue retry;
+              }
+          }
+    
+          // next token
+          token = next();
+        }
+      }
+
+    * Converts a JSDoc token to its string representation.
+    private String toString(JsDocToken token) {
+        switch (token) {
+          case ANNOTATION:
+            return "@" + stream.getString();
+    
+          case BANG:
+            return "!";
+    
+          case COMMA:
+            return ",";
+    
+          case COLON:
+            return ":";
+    
+          case GT:
+            return ">";
+    
+          case LB:
+            return "[";
+    
+          case LC:
+            return "{";
+    
+          case LP:
+            return "(";
+    
+          case LT:
+            return ".<";
+    
+          case QMARK:
+            return "?";
+    
+          case PIPE:
+            return "|";
+    
+          case RB:
+            return "]";
+    
+          case RC:
+            return "}";
+    
+          case RP:
+            return ")";
+    
+          case STAR:
+            return "*";
+    
+          case ELLIPSIS:
+            return "...";
+    
+          case EQUALS:
+            return "=";
+    
+          case STRING:
+            return stream.getString();
+    
+          default:
+            throw new IllegalStateException(token.toString());
+        }
+      }
+
+    public ExtractionInfo(String string, JsDocToken token) {
+          this.string = string;
+          this.token = token;
+        }
+
+    * Extracts the text found on the current line and all subsequent
+       * until either an annotation, end of comment or end of file is reached.
+       * Note that if this method detects an end of line as the first token, it
+       * will quit immediately (indicating that there is no text where it was
+       * expected).  Note that token = info.token; should be called after this
+       * method is used to update the token properly in the parser.
+       *
+       * @param token The start token.
+       * @param option How to handle whitespace.
+       *
+       * @return The extraction information.
+    @SuppressWarnings("fallthrough")
+      private ExtractionInfo extractMultilineTextualBlock(JsDocToken token,
+                                                          WhitespaceOption option) {
+    
+        if (token == JsDocToken.EOC || token == JsDocToken.EOL ||
+            token == JsDocToken.EOF) {
+          return new ExtractionInfo("", token);
+        }
+    
+        stream.update();
+        int startLineno = stream.getLineno();
+        int startCharno = stream.getCharno() + 1;
+    
+        // Read the content from the first line.
+        String line = stream.getRemainingJSDocLine();
+        if (option != WhitespaceOption.PRESERVE) {
+          line = line.trim();
+        }
+    
+        StringBuilder builder = new StringBuilder();
+        builder.append(line);
+    
+        state = State.SEARCHING_ANNOTATION;
+        token = next();
+    
+        boolean ignoreStar = false;
+    
+        // Track the start of the line to count whitespace that
+        // the tokenizer skipped. Because this case is rare, it's easier
+        // to do this here than in the tokenizer.
+    
+        do {
+          switch (token) {
+            case STAR:
+              if (ignoreStar) {
+                // Mark the position after the star as the new start of the line.
+              } else {
+                // The star is part of the comment.
+                if (builder.length() > 0) {
+                  builder.append(' ');
+                }
+    
+                builder.append('*');
+              }
+    
+              token = next();
+              continue;
+    
+            case EOL:
+              if (option != WhitespaceOption.SINGLE_LINE) {
+                builder.append("\n");
+              }
+    
+              ignoreStar = true;
+              token = next();
+              continue;
+    
+            default:
+              ignoreStar = false;
+              state = State.SEARCHING_ANNOTATION;
+    
+                  // All tokens must be separated by a space.
+    
+              if (token == JsDocToken.EOC ||
+                  token == JsDocToken.EOF ||
+                  // When we're capturing a license block, annotations
+                  // in the block are ok.
+                  (token == JsDocToken.ANNOTATION &&
+                   option != WhitespaceOption.PRESERVE)) {
+                String multilineText = builder.toString();
+    
+                if (option != WhitespaceOption.PRESERVE) {
+                  multilineText = multilineText.trim();
+                }
+    
+                int endLineno = stream.getLineno();
+                int endCharno = stream.getCharno();
+    
+                if (multilineText.length() > 0) {
+                  jsdocBuilder.markText(multilineText, startLineno, startCharno,
+                      endLineno, endCharno);
+                }
+    
+                return new ExtractionInfo(multilineText, token);
+              }
+    
+              if (builder.length() > 0) {
+                builder.append(' ');
+              }
+              builder.append(toString(token));
+    
+              line = stream.getRemainingJSDocLine();
+    
+              if (option != WhitespaceOption.PRESERVE) {
+                line = trimEnd(line);
+              }
+    
+              builder.append(line);
+              token = next();
+          }
+        } while (true);
+      }
+
+    * Determines whether the parser has been populated with docinfo with a
+       * fileoverview tag.
+    private boolean hasParsedFileOverviewDocInfo() {
+        return jsdocBuilder.isPopulatedWithFileOverview();
+      }
+
+    JSDocInfo retrieveAndResetParsedJSDocInfo() {
+        return jsdocBuilder.build(associatedNode);
+      }
+
+}
+
+
+
+Patch for class javascript.jscomp.parsing.JsDocInfoParser.java: 
+diff --git a/src/com/google/javascript/jscomp/parsing/JsDocInfoParser.java b/src/com/google/javascript/jscomp/parsing/JsDocInfoParser.java
+index cfdccbe..f6a6400 100644
+--- a/src/com/google/javascript/jscomp/parsing/JsDocInfoParser.java
++++ b/src/com/google/javascript/jscomp/parsing/JsDocInfoParser.java
+@@ -1355,14 +1355,12 @@ public final class JsDocInfoParser {
+     // Track the start of the line to count whitespace that
+     // the tokenizer skipped. Because this case is rare, it's easier
+     // to do this here than in the tokenizer.
+-    int lineStartChar = -1;
+ 
+     do {
+       switch (token) {
+         case STAR:
+           if (ignoreStar) {
+             // Mark the position after the star as the new start of the line.
+-            lineStartChar = stream.getCharno() + 1;
+           } else {
+             // The star is part of the comment.
+             if (builder.length() > 0) {
+@@ -1381,7 +1379,6 @@ public final class JsDocInfoParser {
+           }
+ 
+           ignoreStar = true;
+-          lineStartChar = 0;
+           token = next();
+           continue;
+ 
+@@ -1389,19 +1386,7 @@ public final class JsDocInfoParser {
+           ignoreStar = false;
+           state = State.SEARCHING_ANNOTATION;
+ 
+-          boolean isEOC = token == JsDocToken.EOC;
+-          if (!isEOC) {
+-            if (lineStartChar != -1 && option == WhitespaceOption.PRESERVE) {
+-              int numSpaces = stream.getCharno() - lineStartChar;
+-              for (int i = 0; i < numSpaces; i++) {
+-                builder.append(' ');
+-              }
+-              lineStartChar = -1;
+-            } else if (builder.length() > 0) {
+               // All tokens must be separated by a space.
+-              builder.append(' ');
+-            }
+-          }
+ 
+           if (token == JsDocToken.EOC ||
+               token == JsDocToken.EOF ||
+@@ -1426,6 +1411,9 @@ public final class JsDocInfoParser {
+             return new ExtractionInfo(multilineText, token);
+           }
+ 
++          if (builder.length() > 0) {
++            builder.append(' ');
++          }
+           builder.append(toString(token));
+ 
+           line = stream.getRemainingJSDocLine();
+
+
+
+
+
+
+
+Now, let's start:

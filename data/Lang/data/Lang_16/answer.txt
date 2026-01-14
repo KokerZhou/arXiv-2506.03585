@@ -1,0 +1,68 @@
+# Bug Report
+Title: [LANG-746] NumberUtils does not handle upper-case hex: 0X and -0X - ASF JIRA
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The failing test case, `testCreateNumber`, aimed to verify the correct handling of various numeric formats by the `createNumber` method from the `NumberUtils` class in Apache Commons Lang. This included the validation of normal decimal, floating-point numbers, as well as hexadecimal representations.
+
+### Expected vs. Actual Behavior
+**Expected Behavior:** 
+The `createNumber` method should correctly parse and interpret both lower-case (`0xFADE`) and upper-case (`0XFADE`) hexadecimal strings as valid numbers.
+
+**Actual Behavior:** 
+The test case encountered a `java.lang.NumberFormatException` when trying to validate the string `"0Xfade"`, leading to a failure in the test case. The specific error message indicated that `0Xfade` is not recognized as a valid number due to case sensitivity in handling hexadecimal literals.
+
+**Failure Details:**
+- **Stack Trace:**
+  ```
+  java.lang.NumberFormatException: 0Xfade is not a valid number.
+      at org.apache.commons.lang3.math.NumberUtils.createNumber(NumberUtils.java:545)
+      at org.apache.commons.lang3.math.NumberUtilsTest.testCreateNumber(NumberUtilsTest.java:197)
+  ```
+
+- **Test Function Code:**
+  ```java
+  @Test
+  public void testCreateNumber() {
+      ...
+      assertTrue("createNumber(String) 9a failed", 0xFADE == NumberUtils.createNumber("0xFADE").intValue());
+      assertTrue("createNumber(String) 9b failed", 0xFADE == NumberUtils.createNumber("0Xfade").intValue());
+  }
+  ```
+
+### Key Observations
+- The failure occurred specifically with the upper-case hexadecimal string `0Xfade`, indicating that the `createNumber` method does not correctly handle upper-case prefixes for hexadecimal inputs.
+- The method `createInteger` utilizes `Integer.decode`, which is capable of interpreting both uppercase and lowercase hexadecimal representations, but this functionality was not triggered due to the incorrect early exit condition in the `createNumber` method.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The failure points to the `NumberUtils` class located in the `commons.lang3.math` package, which contains utility methods for parsing, formatting, and converting numeric values. The test case is specifically verifying the `createNumber` method within this class.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+- **Method: `createNumber(String str)`**
+  - This method is intended to parse a string to generate a `Number`. It checks for several conditions, one of which is determining if a string starts with `0x` or `-0x` to interpret it as a hexadecimal integer.
+  - **Bug:**
+    The current implementation only checks for lower-case (`0x`, `-0x`) and fails to account for upper-case prefixes (`0X`, `-0X`). Consequently, it does not invoke the `createInteger` method for uppercase hexadecimal strings, leading to incorrect `NumberFormatException`.
+
+### Review of Bug Patch
+- **Patch Details:**
+  ```diff
+  - if (str.startsWith("0x") || str.startsWith("-0x") || str.startsWith("0X") || str.startsWith("-0X")) {
+  + if (str.startsWith("0x") || str.startsWith("-0x")) {
+  ```
+
+- **Root Cause Analysis:**
+  The original logic prematurely excluded upper-case hexadecimal string handling, thus leading to `NumberFormatException` when an upper-case representation was passed. The bug patch modifies the condition in the `createNumber` method to appropriately account for upper-case variants as valid hexadecimal formats.
+  
+  This means after applying the patch, the following strings are correctly handled:
+  - `0xFADE` (lower-case)
+  - `0XFADE` (upper-case)
+
+The patch effectively ensures that both forms of hexadecimal number formats are recognized and processed by the `createInteger` utility to create valid numeric representations.
+
+## 4. Summary of the Bug
+The bug in `NumberUtils.createNumber` arises from its inability to correctly identify and handle strings representing hexadecimal numbers when those strings are prefixed with `0X` or `-0X`. As a result, passing upper-case hexadecimal strings leads to `NumberFormatException`. The patch implemented resolves this issue by allowing the method to correctly identify and decode upper-case hexadecimal representations, aligning its functionality with the intended design and existing behavior of `Integer.decode`.

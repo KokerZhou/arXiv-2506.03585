@@ -1,0 +1,56 @@
+# Bug Report
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case
+The test case `testDigitLimitConstructor` is intended to validate the functionality of creating fractions from double values with specified maximum denominators. It specifically checks whether very close approximations to simple fractions can be accurately converted without causing overflow exceptions.
+
+#### Expected vs. Actual Behavior
+- **Expected Behavior:** The tests assert that fractions should be constructed successfully without throwing an exception when initialized with a double value and a defined maximum denominator, even if the double is slightly off from an exact fraction.
+- **Actual Behavior:** The test fails with a `FractionConversionException`, specifically indicating an overflow error when trying to convert `0.5000000001` to a fraction `(2,499,999,794/4,999,999,587)`. This indicates that the constructed fraction exceeds the numerically permissible limit within the logic of the library.
+
+**Failure Reason:**  
+```
+org.apache.commons.math3.fraction.FractionConversionException: illegal state: Overflow trying to convert 0.5 to fraction (2,499,999,794/4,999,999,587)
+```
+
+**Stack Trace:**  
+The relevant part of the stack trace shows failures originating from:
+- `BigFraction.<init>(BigFraction.java:306)`
+- `Fraction.<init>(Fraction.java:356)`
+- `BigFractionTest.testDigitLimitConstructor(BigFractionTest.java:159)`
+
+#### Key Observations
+- The error suggests that calculations around converting the double to a fraction are happening, but the maximum denominator is not sufficiently handling the edge case where the double is very close to an exact representation of a fraction.
+- The failure points reveal that the overflow check occurs when updating or computing convergents in the `BigFraction` constructor implementation.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries
+The functionality relevant to the failing test case logically points to:
+- **Class 1: `BigFraction`** located at `commons.math3.fraction.BigFraction`. This class includes methods directly involved in constructing a fraction from a double value whilst respecting maximum denominator constraints.
+- **Class 2: `Fraction`** located at `commons.math3.fraction.Fraction`. This class provides a similar interface and is used within the constructor of `BigFraction`, indicating that both classes are interlinked when converting double values to fractions.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+1. **Method in `BigFraction` Class:**
+   - **Constructor `BigFraction(double value, double epsilon, int maxDenominator, int maxIterations)`**
+     - This method attempts to convert a double to a fraction while adhering to a maximum denominator. The overflow check operations where `p2` and `q2` are calculated cause an overflow exception when transitions towards fractions with large numerators and denominators exceed predefined variable limits.
+
+2. **Method in `Fraction` Class:**
+   - **Constructor `Fraction(double value, double epsilon, int maxDenominator, int maxIterations)`**
+     - Similar in functionality, this constructor also experiences issues when parsing double values to fractions, especially during overflow checks where earlier iterations may lead to an inability to find a suitable fraction representation.
+
+#### Review of Bug Patch
+The patches applied to the `BigFraction` and `Fraction` constructors aim to improve the overflow handling logic. Specifically, the patch modifies how overflow states are managed during fraction construction from double values. 
+The patch checks that if an approximation is very close (evaluated with `epsilon`), it allows the conversion to complete rather than throwing an overflow exception.
+
+### 4. Summary of the Bug
+The identified bug emerged from the handling of floating-point values while converting them into fractions, especially in situations where the fractional representation necessitated high denominators. This was exacerbated by an overflow management strategy that failed to check for permissible approximations sufficiently.
+
+The patch rectifies this by allowing conversions that come from near-exact decimal values without falling into overflow conditions, which was originally leading to the failure in the `testDigitLimitConstructor` test.
+
+---
+
+This bug report encapsulates a detailed diagnosis of the issue based on provided inputs and outlines necessary classifications and behavior analyses for resolving an overflow exception in fraction constructions.

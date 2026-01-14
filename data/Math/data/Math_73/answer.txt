@@ -1,0 +1,46 @@
+# Bug Report
+
+## 1. Test Case Analysis 
+
+### Summary of the Failing Test Case
+The failing test case, `testBadEndpoints`, is designed to verify that the `BrentSolver` correctly raises an `IllegalArgumentException` when the endpoints provided to the `solve` method do not form a valid bracketing interval. Specifically, it checks two conditions: 
+1. Whether the function values at the endpoints (minimum and maximum) are of the same sign (non-bracketing case).
+2. If the provided initial guess does not lie within the supplied interval.
+
+### Expected vs. Actual Behavior
+- **Expected Behavior:** The test case expects to catch an `IllegalArgumentException` indicating a non-bracketing condition when the endpoints share the same function value sign. 
+- **Actual Behavior:** Instead of throwing the expected exception, the function executes without raising a proper error, leading to an assertion failure. The stack trace shows that the test at line `334` of `BrentSolverTest` fails because the exception wasn't thrown as expected:
+  ```
+  junit.framework.AssertionFailedError: Expecting IllegalArgumentException - non-bracketing
+  ```
+
+### Key Observations
+From the test case and associated output, the following critical points are observed:
+- The functionality of the `BrentSolver` does not include a check that ensures the maximum and minimum values of the function are of opposite signs, which is crucial for bracketing.
+- The documentation claims that the function should throw an `IllegalArgumentException`, yet this behavior does not occur.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries 
+- The buggy class identified is `BrentSolver` located in the path `commons.math.analysis.solvers.BrentSolver.java`.
+- Based on the functionality outlined in the project paths, the `BrentSolver` is expected to adhere to the conditions for valid bracketing methods for root-finding algorithms. However, it fails to properly validate these conditions before proceeding with operations.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+The method contributing to the bug is:
+- `solve(final UnivariateRealFunction f, final double min, final double max, final double initial)`.
+  - The method is intended to find the root in the given interval but currently lacks a proper validation check for bracketing conditions, resulting in unhandled cases where inputs that do not meet the requirements are accepted.
+
+### Review of Bug Patch
+The provided patch corrects the bug by adding a check for bracketing conditions. Specifically:
+```java
+-        if (yMin * yMax > 0) {
+-            throw MathRuntimeException.createIllegalArgumentException(
+-                  NON_BRACKETING_MESSAGE, min, max, yMin, yMax);
+-        }
+```
+This addition ensures that an `IllegalArgumentException` is thrown when the function values at the interval endpoints do not bracket a root. The root cause of the bug was that this condition was missing, which resulted in no validation of the signs of the function at the endpoints; hence, the approach effectively validates the inputs according to the expected algorithm behavior outlined in the class documentation.
+
+## 4. Summary of the Bug
+The bug in the `BrentSolver` class arises from the absence of key validations in the `solve` method concerning the bracketing nature of the endpoints provided by the user. The method should ensure that the values at these endpoints are of opposite signs before proceeding with further calculations. The recent patch addresses this issue by implementing a conditional check that throws an `IllegalArgumentException` when this requirement is not met, thus ensuring compliance with the expected functionality documented in the class.

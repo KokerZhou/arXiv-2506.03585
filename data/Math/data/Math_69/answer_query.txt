@@ -1,0 +1,307 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Apache Commons Math: Functional Review
+
+Apache Commons Math is a powerful Java library designed to provide a broad range of mathematical tools, making it ideal for scientific computing, engineering applications, and financial modeling. The library covers various mathematical domains, offering efficient implementations of commonly used algorithms.
+Key Functionalities
+
+    Linear Algebra & Matrix Computations
+        Supports matrix operations such as addition, multiplication, inversion, and decomposition.
+        Provides efficient eigenvalue and singular value decomposition (SVD) algorithms.
+        Handles vector and matrix transformations for numerical computing applications.
+
+    Complex Number Operations
+        Offers built-in support for complex arithmetic, including addition, subtraction, multiplication, and division.
+        Supports trigonometric and exponential functions in the complex plane.
+
+    Statistics & Probability Distributions
+        Implements descriptive statistics like mean, variance, skewness, and kurtosis.
+        Includes regression models (linear and multiple regression).
+        Provides a wide range of probability distributions (normal, binomial, Poisson, etc.) for statistical modeling.
+
+    Optimization & Root-Finding
+        Contains solvers for nonlinear optimization problems.
+        Includes root-finding algorithms such as Newton-Raphson and Brent’s method.
+        Provides support for constrained and unconstrained optimization.
+
+    Random Number Generation
+        Offers multiple random number generators (RNGs) for simulations.
+        Supports various sampling techniques and statistical tests.
+
+    Fractional Arithmetic & Precision Handling
+        Allows operations on fractions to maintain higher precision than floating-point arithmetic.
+        Supports exact arithmetic for rational numbers.
+
+    Numerical Analysis & Calculus
+        Implements numerical differentiation and integration methods.
+        Provides interpolation techniques, including polynomial and spline interpolation.
+
+    Differential Equations Solvers
+        Supports solving ordinary differential equations (ODEs).
+        Implements adaptive step-size methods for stability.
+
+    Robust Exception Handling & Localization
+        Offers well-defined exception classes for handling numerical errors.
+        Provides support for localized error messages.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <Beta>, summary : Utility class for high-precision computational methods of Beta functions, with static methods and a private constructor to prevent instantiation.
+ Class 2 : <AbstractDistribution>, summary : Base class for probability distributions, implementing `Distribution` interface and supporting numerical mean and serialization, designed for extension by specific distributions.
+ Class 3 : <PearsonsCorrelation>, summary : Calculates Pearson's correlation coefficients for arrays or matrix columns, supporting various data formats and providing methods for correlation matrices, standard errors, and p-values.
+ Class 4 : <TDistributionImpl>, summary : Implements the T-distribution with statistical calculations and serialization support.
+ Class 5 : <SimpleRegression>, summary : Implements simple linear regression, allowing addition of data points, prediction of y values, retrieval of regression parameters, and access to related statistics without storing data in memory.
+ Class 6 : <ContinuedFraction>, summary : Abstract base for evaluating continued fractions, enabling subclasses to define coefficients and ensuring precision with a maximum error constant.
+ Class 7 : <BlockRealMatrix>, summary : Efficiently manages matrix data in fixed-size blocks to optimize cache performance, enhancing computational efficiency for larger matrices while minimizing overhead for smaller ones.
+ Class 8 : <AbstractContinuousDistribution>, summary : Base class for continuous probability distributions with default method implementations, extensibility for specific behaviors, and random sample generation.
+ Class 9 : <Gamma>, summary : Utility class for calculating the Gamma function and related values, including logGamma, regularizedGammaP, regularizedGammaQ, digamma, and trigamma, using efficient algorithms for accuracy.
+ Class 10 : <MatrixUtils>, summary : Provides static methods for robust matrix operations, handling exceptions for null arguments and dimension mismatches.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testPValueNearZero
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError
+
+--- Stack Trace ---
+--- org.apache.commons.math.stat.correlation.PearsonsCorrelationTest::testPValueNearZero
+junit.framework.AssertionFailedError
+	at junit.framework.Assert.fail(Assert.java:55)
+	at junit.framework.Assert.assertTrue(Assert.java:22)
+	at junit.framework.Assert.assertTrue(Assert.java:31)
+	at junit.framework.TestCase.assertTrue(TestCase.java:201)
+	at org.apache.commons.math.stat.correlation.PearsonsCorrelationTest.testPValueNearZero(PearsonsCorrelationTest.java:181)
+
+--- Test Function Code ---
+public void testPValueNearZero() throws Exception {
+         /*
+          * Create a dataset that has r -> 1, p -> 0 as dimension increases.
+          * Prior to the fix for MATH-371, p vanished for dimension >= 14.
+          * Post fix, p-values diminish smoothly, vanishing at dimension = 12    7.
+          * Tested value is ~1E-303.
+          */
+         int dimension = 120; 
+         double[][] data = new double[dimension][2];
+         for (int i = 0; i < dimension; i++) {
+             data[i][0] = i;
+             data[i][1] = i + 1/((double)i + 1);
+         }
+         PearsonsCorrelation corrInstance = new PearsonsCorrelation(data);
+         assertTrue(corrInstance.getCorrelationPValues().getEntry(0, 1) > 0);
+     }
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[MATH-371] PearsonsCorrelation.getCorrelationPValues() precision limited by machine epsilon - ASF JIRA
+Description:
+Similar to the issue described in 
+MATH-201
+, using PearsonsCorrelation.getCorrelationPValues() with many treatments results in p-values that are continuous down to 2.2e-16 but that drop to 0 after that.
+In 
+MATH-201
+, the problem was described as such:
+> So in essence, the p-value returned by TTestImpl.tTest() is:
+> 
+> 1.0 - (cumulativeProbability(t) - cumulativeProbabily(-t))
+> 
+> For large-ish t-statistics, cumulativeProbabilty(-t) can get quite small, and cumulativeProbabilty(t) can get very close to 1.0. When 
+> cumulativeProbability(-t) is less than the machine epsilon, we get p-values equal to zero because:
+> 
+> 1.0 - 1.0 + 0.0 = 0.0
+The solution in 
+MATH-201
+ was to modify the p-value calculation to this:
+> p = 2.0 * cumulativeProbability(-t)
+Here, the problem is similar.  From PearsonsCorrelation.getCorrelationPValues():
+  p = 2 * (1 - tDistribution.cumulativeProbability(t));
+Directly calculating the p-value using identical code as PearsonsCorrelation.getCorrelationPValues(), but with the following change seems to solve the problem:
+  p = 2 * (tDistribution.cumulativeProbability(-t));
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.math.stat.correlation.PearsonsCorrelation.java in method getCorrelationPValues.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: commons.math.stat.correlation.PearsonsCorrelation.java
+
+public class PearsonsCorrelation {
+
+    * Create a PearsonsCorrelation from a rectangular array
+         * whose columns represent values of variables to be correlated.
+         *
+         * @param data rectangular array with columns representing variables
+         * @throws IllegalArgumentException if the input data array is not
+         * rectangular with at least two rows and two columns.
+    public PearsonsCorrelation(double[][] data) {
+            this(new BlockRealMatrix(data));
+        }
+
+    * Create a PearsonsCorrelation from a RealMatrix whose columns
+         * represent variables to be correlated.
+         *
+         * @param matrix matrix with columns representing variables to correlate
+    public PearsonsCorrelation(RealMatrix matrix) {
+            checkSufficientData(matrix);
+            nObs = matrix.getRowDimension();
+            correlationMatrix = computeCorrelationMatrix(matrix);
+        }
+
+    * Returns a matrix of p-values associated with the (two-sided) null
+         * hypothesis that the corresponding correlation coefficient is zero.
+         * <p><code>getCorrelationPValues().getEntry(i,j)</code> is the probability
+         * that a random variable distributed as <code>t<sub>n-2</sub></code> takes
+         * a value with absolute value greater than or equal to <br>
+         * <code>|r|((n - 2) / (1 - r<sup>2</sup>))<sup>1/2</sup></code></p>
+         * <p>The values in the matrix are sometimes referred to as the
+         * <i>significance</i> of the corresponding correlation coefficients.</p>
+         *
+         * @return matrix of p-values
+         * @throws MathException if an error occurs estimating probabilities
+    public RealMatrix getCorrelationPValues() throws MathException {
+            TDistribution tDistribution = new TDistributionImpl(nObs - 2);
+            int nVars = correlationMatrix.getColumnDimension();
+            double[][] out = new double[nVars][nVars];
+            for (int i = 0; i < nVars; i++) {
+                for (int j = 0; j < nVars; j++) {
+                    if (i == j) {
+                        out[i][j] = 0d;
+                    } else {
+                        double r = correlationMatrix.getEntry(i, j);
+                        double t = Math.abs(r * Math.sqrt((nObs - 2)/(1 - r * r)));
+                        out[i][j] = 2 * (1 - tDistribution.cumulativeProbability(t));
+                    }
+                }
+            }
+            return new BlockRealMatrix(out);
+        }
+
+    * Computes the correlation matrix for the columns of the
+         * input matrix.
+         *
+         * @param matrix matrix with columns representing variables to correlate
+         * @return correlation matrix
+    public RealMatrix computeCorrelationMatrix(RealMatrix matrix) {
+            int nVars = matrix.getColumnDimension();
+            RealMatrix outMatrix = new BlockRealMatrix(nVars, nVars);
+            for (int i = 0; i < nVars; i++) {
+                for (int j = 0; j < i; j++) {
+                  double corr = correlation(matrix.getColumn(i), matrix.getColumn(j));
+                  outMatrix.setEntry(i, j, corr);
+                  outMatrix.setEntry(j, i, corr);
+                }
+                outMatrix.setEntry(i, i, 1d);
+            }
+            return outMatrix;
+        }
+
+    * Computes the Pearson's product-moment correlation coefficient between the two arrays.
+         *
+         * </p>Throws IllegalArgumentException if the arrays do not have the same length
+         * or their common length is less than 2</p>
+         *
+         * @param xArray first data array
+         * @param yArray second data array
+         * @return Returns Pearson's correlation coefficient for the two arrays
+         * @throws  IllegalArgumentException if the arrays lengths do not match or
+         * there is insufficient data
+    public double correlation(final double[] xArray, final double[] yArray) throws IllegalArgumentException {
+            SimpleRegression regression = new SimpleRegression();
+            if(xArray.length == yArray.length && xArray.length > 1) {
+                for(int i=0; i<xArray.length; i++) {
+                    regression.addData(xArray[i], yArray[i]);
+                }
+                return regression.getR();
+            }
+            else {
+                throw MathRuntimeException.createIllegalArgumentException(
+                        "invalid array dimensions. xArray has size {0}; yArray has {1} elements",
+                        xArray.length, yArray.length);
+            }
+        }
+
+    * Throws IllegalArgumentException of the matrix does not have at least
+         * two columns and two rows
+         *
+         * @param matrix matrix to check for sufficiency
+    private void checkSufficientData(final RealMatrix matrix) {
+            int nRows = matrix.getRowDimension();
+            int nCols = matrix.getColumnDimension();
+            if (nRows < 2 || nCols < 2) {
+                throw MathRuntimeException.createIllegalArgumentException(
+                        "insufficient data: only {0} rows and {1} columns.",
+                        nRows, nCols);
+            }
+        }
+
+}
+
+
+
+Patch for class commons.math.stat.correlation.PearsonsCorrelation.java: 
+diff --git a/src/main/java/org/apache/commons/math/stat/correlation/PearsonsCorrelation.java b/src/main/java/org/apache/commons/math/stat/correlation/PearsonsCorrelation.java
+index dc83314..83b4c41 100644
+--- a/src/main/java/org/apache/commons/math/stat/correlation/PearsonsCorrelation.java
++++ b/src/main/java/org/apache/commons/math/stat/correlation/PearsonsCorrelation.java
+@@ -168,7 +168,7 @@ public class PearsonsCorrelation {
+                 } else {
+                     double r = correlationMatrix.getEntry(i, j);
+                     double t = Math.abs(r * Math.sqrt((nObs - 2)/(1 - r * r)));
+-                    out[i][j] = 2 * tDistribution.cumulativeProbability(-t);
++                    out[i][j] = 2 * (1 - tDistribution.cumulativeProbability(t));
+                 }
+             }
+         }
+
+
+
+
+
+
+
+Now, let's start:

@@ -1,0 +1,216 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Apache Commons Math: Functional Review
+
+Apache Commons Math is a powerful Java library designed to provide a broad range of mathematical tools, making it ideal for scientific computing, engineering applications, and financial modeling. The library covers various mathematical domains, offering efficient implementations of commonly used algorithms.
+Key Functionalities
+
+    Linear Algebra & Matrix Computations
+        Supports matrix operations such as addition, multiplication, inversion, and decomposition.
+        Provides efficient eigenvalue and singular value decomposition (SVD) algorithms.
+        Handles vector and matrix transformations for numerical computing applications.
+
+    Complex Number Operations
+        Offers built-in support for complex arithmetic, including addition, subtraction, multiplication, and division.
+        Supports trigonometric and exponential functions in the complex plane.
+
+    Statistics & Probability Distributions
+        Implements descriptive statistics like mean, variance, skewness, and kurtosis.
+        Includes regression models (linear and multiple regression).
+        Provides a wide range of probability distributions (normal, binomial, Poisson, etc.) for statistical modeling.
+
+    Optimization & Root-Finding
+        Contains solvers for nonlinear optimization problems.
+        Includes root-finding algorithms such as Newton-Raphson and Brent’s method.
+        Provides support for constrained and unconstrained optimization.
+
+    Random Number Generation
+        Offers multiple random number generators (RNGs) for simulations.
+        Supports various sampling techniques and statistical tests.
+
+    Fractional Arithmetic & Precision Handling
+        Allows operations on fractions to maintain higher precision than floating-point arithmetic.
+        Supports exact arithmetic for rational numbers.
+
+    Numerical Analysis & Calculus
+        Implements numerical differentiation and integration methods.
+        Provides interpolation techniques, including polynomial and spline interpolation.
+
+    Differential Equations Solvers
+        Supports solving ordinary differential equations (ODEs).
+        Implements adaptive step-size methods for stability.
+
+    Robust Exception Handling & Localization
+        Offers well-defined exception classes for handling numerical errors.
+        Provides support for localized error messages.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <AbstractDistribution>, summary : Base class for probability distributions, implementing `Distribution` interface and supporting numerical mean and serialization, designed for extension by specific distributions.
+ Class 2 : <NormalDistributionImpl>, summary : Implements Gaussian distribution with methods for PDF, CDF, inverse CDF, and generating random samples.
+ Class 3 : <FastMath>, summary : Provides faster and more accurate mathematical functions for large-scale computation using optimized algorithms and lookup tables.
+ Class 4 : <PoissonDistributionImpl>, summary : Implements methods for calculating probabilities, properties, and generating random samples of the Poisson distribution.
+ Class 5 : <AbstractContinuousDistribution>, summary : Base class for continuous probability distributions with default method implementations, extensibility for specific behaviors, and random sample generation.
+ Class 6 : <AbstractIntegerDistribution>, summary : Base class for creating integer-valued discrete distributions, enabling random sample generation and requiring subclasses to define specific behaviors.
+ Class 7 : <MathRuntimeException>, summary : Base class for unchecked exceptions in the commons-math library, marked as deprecated and slated for removal.
+ Class 8 : <RandomDataImpl>, summary : Generates random data with reseeding methods for non-secure and secure random number generators, allowing concurrent use without locking.
+ Class 9 : <LocalizedFormats>, summary : Provides constants for localized exception message formats, supporting internationalization through properties files and including English descriptions for clarity.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testMean
+
+--- Failure Reason ---
+org.apache.commons.math.MathRuntimeException$4: the Poisson mean must be positive (-1)
+
+--- Stack Trace ---
+--- org.apache.commons.math.distribution.PoissonDistributionTest::testMean
+org.apache.commons.math.MathRuntimeException$4: the Poisson mean must be positive (-1)
+	at org.apache.commons.math.MathRuntimeException.createIllegalArgumentException(MathRuntimeException.java:387)
+	at org.apache.commons.math.distribution.PoissonDistributionImpl.<init>(PoissonDistributionImpl.java:94)
+	at org.apache.commons.math.distribution.PoissonDistributionImpl.<init>(PoissonDistributionImpl.java:80)
+	at org.apache.commons.math.distribution.PoissonDistributionTest.testMean(PoissonDistributionTest.java:140)
+
+--- Test Function Code ---
+public void testMean() {
+        PoissonDistribution dist;
+        try {
+            dist = new PoissonDistributionImpl(-1);
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[MATH-349] Dangerous code in "PoissonDistributionImpl" - ASF JIRA
+Description:
+In the following excerpt from class "PoissonDistributionImpl":
+PoissonDistributionImpl.java
+    
+public
+ PoissonDistributionImpl(
+double
+ p, NormalDistribution z) {
+        
+super
+();
+        setNormal(z);
+        setMean(p);
+    }
+(1) Overridable methods are called within the constructor.
+(2) The reference "z" is stored and modified within the class.
+I've encountered problem (1) in several classes while working on issue 348. In those cases, in order to remove potential problems, I copied/pasted the body of the "setter" methods inside the constructor but I think that a more elegant solution would be to remove the "setters" altogether (i.e. make the classes immutable).
+Problem (2) can also create unexpected behaviour. Is it really necessary to pass the "NormalDistribution" object; can't it be always created within the class?
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.math.distribution.PoissonDistributionImpl.java in method PoissonDistributionImpl.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: commons.math.distribution.PoissonDistributionImpl.java
+
+public class PoissonDistributionImpl {
+
+    * Create a new Poisson distribution with the given the mean. The mean value
+         * must be positive; otherwise an <code>IllegalArgument</code> is thrown.
+         *
+         * @param p the Poisson mean
+         * @throws IllegalArgumentException if p &le; 0
+    public PoissonDistributionImpl(double p) {
+            this(p, DEFAULT_EPSILON, DEFAULT_MAX_ITERATIONS);
+        }
+
+    * Create a new Poisson distribution with the given mean, convergence criterion
+         * and maximum number of iterations.
+         *
+         * @param p the Poisson mean
+         * @param epsilon the convergence criteria for cumulative probabilites
+         * @param maxIterations the maximum number of iterations for cumulative probabilites
+         * @since 2.1
+    public PoissonDistributionImpl(double p, double epsilon, int maxIterations) {
+            if (p <= 0) {
+                throw MathRuntimeException.createIllegalArgumentException(LocalizedFormats.NOT_POSITIVE_POISSON_MEAN, p);
+            }
+            mean = p;
+            normal = new NormalDistributionImpl(p, FastMath.sqrt(p));
+            this.epsilon = epsilon;
+            this.maxIterations = maxIterations;
+        }
+
+}
+
+
+
+Patch for class commons.math.distribution.PoissonDistributionImpl.java: 
+diff --git a/src/main/java/org/apache/commons/math/distribution/PoissonDistributionImpl.java b/src/main/java/org/apache/commons/math/distribution/PoissonDistributionImpl.java
+index 0a81233..148daad 100644
+--- a/src/main/java/org/apache/commons/math/distribution/PoissonDistributionImpl.java
++++ b/src/main/java/org/apache/commons/math/distribution/PoissonDistributionImpl.java
+@@ -19,7 +19,7 @@ package org.apache.commons.math.distribution;
+ import java.io.Serializable;
+ 
+ import org.apache.commons.math.MathException;
+-import org.apache.commons.math.exception.NotStrictlyPositiveException;
++import org.apache.commons.math.MathRuntimeException;
+ import org.apache.commons.math.exception.util.LocalizedFormats;
+ import org.apache.commons.math.special.Gamma;
+ import org.apache.commons.math.util.MathUtils;
+@@ -91,7 +91,7 @@ public class PoissonDistributionImpl extends AbstractIntegerDistribution
+      */
+     public PoissonDistributionImpl(double p, double epsilon, int maxIterations) {
+         if (p <= 0) {
+-            throw new NotStrictlyPositiveException(LocalizedFormats.MEAN, p);
++            throw MathRuntimeException.createIllegalArgumentException(LocalizedFormats.NOT_POSITIVE_POISSON_MEAN, p);
+         }
+         mean = p;
+         normal = new NormalDistributionImpl(p, FastMath.sqrt(p));
+
+
+
+
+
+
+
+Now, let's start:

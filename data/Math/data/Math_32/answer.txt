@@ -1,0 +1,61 @@
+# Bug Report: ClassCastException in PolygonsSet
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The test case `testIssue780` is designed to verify the correct geometry and properties of a 3D polyhedrons set constructed from a cube defined by specific coordinates and indices. The test aims to assert that the calculated size of the polyhedrons set is equal to `8.0` within a certain tolerance.
+
+### Expected vs. Actual Behavior
+- **Expected Behavior**: The test expects the method `getSize()` to return a size of approximately `8.0` for the `PolyhedronsSet` constructed from the specified coordinates.
+- **Actual Behavior**: The test fails with a `ClassCastException` indicating that `BoundaryAttribute` cannot be cast to `Boolean`. The problem occurs in the `computeGeometricalProperties` method of the `PolygonsSet` class when trying to cast the attribute of the BSP tree node erroneously.
+  
+#### Stack Trace:
+```java
+java.lang.ClassCastException: org.apache.commons.math3.geometry.partitioning.BoundaryAttribute cannot be cast to java.lang.Boolean
+	at org.apache.commons.math3.geometry.euclidean.twod.PolygonsSet.computeGeometricalProperties(PolygonsSet.java:136)
+```
+
+### Key Observations
+- The failure indicates that when the code tries to retrieve the attribute from the BSP tree, it assumes this attribute is of type `Boolean`. Instead, it is actually of type `BoundaryAttribute`.
+- The stack trace indicates that the issue arises from line 136 inside `PolygonsSet`, specifically when trying to evaluate the properties of a polygon set constructed from a 2D BSP tree.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The following class is identified as buggy based on the test case’s failure context:
+- **Class**: `PolygonsSet`
+- **Path**: `org.apache.commons.math3.geometry.euclidean.twod`
+
+This class is responsible for representing a 2D region defined by polygons and handling the geometric computations associated with that region. 
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+The buggy method identified is `computeGeometricalProperties()`. 
+- This method attempts to calculate geometrical properties based on the vertices of the polygons within a `PolygonsSet`.
+- Here lies the crux of the issue: it assumes that the attribute associated with the BSP tree node can be cast directly to a Boolean, when, in fact, it is an instance of `BoundaryAttribute`.
+
+### Review of Bug Patch
+**Bug Patch Review:**
+The patch to `PolygonsSet` modifies how the code interacts with the` tree.getCut()` and `tree.getAttribute()`:
+
+**Previous Line:**
+```java
+if (tree.getCut() == null && (Boolean) tree.getAttribute()) {
+```
+
+**Patched Line:**
+```java
+if ((Boolean) tree.getAttribute()) {
+```
+
+**Root Cause Analysis**:
+- The original code incorrectly checks whether the `cut` is `null` and immediately tries to cast the attribute as a `Boolean`, causing the `ClassCastException` during runtime.
+- The patch corrects this by removing the erroneous `null` check for `getCut()` and simply relies on checking the attribute directly, which will be handled appropriately if it is indeed of type `BoundaryAttribute`.
+
+This fix addresses the casting issue directly ensuring that the program logic stays intact while respecting the data types being used within the BSP tree's attributes.
+
+## 4. Summary of the Bug
+The bug identified in the Apache Commons Math library arises when an assumption made about the type of attribute held in a BSP tree node leads to a `ClassCastException`. The faulty line in the `computeGeometricalProperties` method of `PolygonsSet` incorrectly attempts to treat a `BoundaryAttribute` as a `Boolean`. The applied patch mitigates this by revising the condition to properly handle the attribute type, thus preventing the casting issue and allowing for the correct computation of geometrical properties.
+
+This issue's resolution ensures that the functionality of handling geometric sets in the library adheres to the correct types, paving the way for reliable computational outcomes in users' applications reliant on this library for mathematical computations.

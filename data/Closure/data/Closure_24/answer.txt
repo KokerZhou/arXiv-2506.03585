@@ -1,0 +1,34 @@
+## Bug Report: Closure Compiler Bug
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case:
+The test case `testNonAliasLocal` is intended to verify that the `goog.scope` does not allow certain local declarations which should prevent it from being unboxed, specifically declarations within a `goog.scope` that are incorrectly treated as aliases.
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior:** The test expects an error (`GOOG_SCOPE_NON_ALIAS_LOCAL`) when non-alias local variables (such as function declarations) are declared within a `goog.scope` block.
+- **Actual Behavior:** The test fails because an expected error is not reported. The test expects one error but receives zero, suggesting that the compiler did not catch the improper use of `goog.scope`.
+
+#### Key Observations:
+- The error message, "There should be one error. expected:<1> but was:<0>," indicates a failure in the detection mechanism.
+- The failure relates to detecting improper declarations within `goog.scope` blocks, pointing to issues in alias identification.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries:
+- **ScopedAliases:** This class processes `goog.scope` blocks, handling alias replacements and ensuring proper use. Since the test failure directly involves alias handling, this class is the focus.
+- The test case logic and the functionality of `ScopedAliases` suggest that the issue stems from how the class processes function declarations within `goog.scope`.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods:
+- **Method:** `findAliases` in `ScopedAliases`
+  - **Functionality:** This method identifies alias variables in a `goog.scope` block, ensuring that only valid aliases are marked. It was not correctly identifying scenarios where functions inside `goog.scope` were misclassified or not validated correctly.
+
+#### Review of Bug Patch:
+- **Root Cause:** The `findAliases` method had logic encapsulated incorrectly. It only verified nodes with a parent marked `VAR`, and failed to check for function declarations as intended.
+- **Bug Patch Fix:** The patch refines the conditions under which nodes are checked for validation, specifically ensuring checks for function and parameter types handling (`bleeding/functions` and `scope function parameters`). This ensures that improper declarations are properly flagged as errors.
+
+### 4. Summary of the Bug
+
+The issue was identified in the `ScopedAliases` class, specifically within the `findAliases` method. The bug was in the classification and validation logic of nodes within a `goog.scope`. The original logic failed to detect and report improper non-alias local declarations due to an incomplete check framework in place. The patch refines these checks, extending the logic to accurately detect and thus report error conditions where necessary, allowing the Closure Compiler to enforce proper aliasing use and restrictions within `goog.scope` blocks.

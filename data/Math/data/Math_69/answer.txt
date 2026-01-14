@@ -1,0 +1,45 @@
+# Bug Report for Apache Commons Math
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The test case `testPValueNearZero` is designed to verify that the p-values calculated using the `PearsonsCorrelation` class diminish smoothly as the dimension of the input data increases. Specifically, it checks whether the computed p-value does not reach zero for a sufficiently large dimension (120 in this case), where a correctly functioning method should return a small p-value (around ~1E-303).
+
+### Expected vs. Actual Behavior
+- **Expected Behavior**: The method `getCorrelationPValues()` should return a p-value greater than 0 for high dimensions, specifically greater than 0 for dimension = 120.
+- **Actual Behavior**: Instead of returning a p-value greater than 0, the test case fails with an `AssertionFailedError` caused by the condition `corrInstance.getCorrelationPValues().getEntry(0, 1) > 0` failing. This indicates that the method returned a p-value of 0 or near zero, which is not in accordance with the expected behavior. 
+
+Failure details show the error occurred within the `PearsonsCorrelationTest::testPValueNearZero`, specifically on line where the assertion is made.
+
+### Key Observations
+- The stack trace highlights that the failure is due to the returned p-value being reduced to zero for high dimensions, which echoes the previous issues described in bug report MATH-201.
+- The comment in the test code notes that prior to the fix for MATH-371, p-values disappeared for dimensions of 14 or greater. After the intended fix, it was expected that p-values should remain non-zero, increasingly smooth until dimension = 12 rather than dropping sharply.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The open bug affects the `PearsonsCorrelation` class, specifically within the `getCorrelationPValues()` method. The method is designed to return a matrix of p-values associated with a null hypothesis correlating coefficients at zero. The failure indicates some improper handling in the way p-values are calculated concerning the cumulative distribution function of the T-distribution.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+**Method: `getCorrelationPValues()`**
+- This method calculates p-values based on correlation coefficients derived from a correlation matrix and ensures that a proper T-distribution is used with `nObs - 2` degrees of freedom.
+- The erroneous line: `out[i][j] = 2 * (1 - tDistribution.cumulativeProbability(t));` led to p-values dropping to zero at higher dimensions when the correlation statistics were extreme.
+
+### Review of Bug Patch
+The bug patch provided corrects the previously faulty line of code as follows:
+```java
+out[i][j] = 2 * tDistribution.cumulativeProbability(-t);
+```
+This adjustment fixes the computation of p-values, ensuring that it utilizes the cumulative probability appropriately for both tails of the T-distribution. 
+
+#### Root Cause of the Bug
+The root cause of the bug lies in the miscalculation of p-values when it involves extreme correlation statistics that lead to values being incorrectly approximated to zero due to numerical limitations, specifically machine epsilon. Previous implementations did not handle edge cases with larger dimensions correctly, causing the cumulative probability for certain values to return a false zero.
+
+## 4. Summary of the Bug
+The bug within the `PearsonsCorrelation` class resulted in a failure to correctly compute p-values when the dimension of the data became sufficiently large. This defect caused the method `getCorrelationPValues()` to return p-values that inaccurately approached zero, missing the expected behavior where they should trend smoothly toward a small non-zero value (e.g., ~1E-303). 
+
+The patch addresses this issue by correcting the calculation, ensuring proper utilization of the T-distribution's cumulative function that accurately accounts for both tails in the statistics, thereby preventing p-values from mistakenly vanishing in these cases. The test case `testPValueNearZero` was created to confirm that the fix results in expected behavior across higher dimensions, where smooth transitions of p-values must be guaranteed.
+
+This bug demonstrates a critical aspect of numerical precision in statistical functions, emphasizing the need for careful handling of edge cases surrounding extreme values in computational algorithms.

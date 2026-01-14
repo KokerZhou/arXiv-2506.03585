@@ -1,0 +1,49 @@
+# Bug Report: SimpleRegression `getSumSquaredErrors` Produces Negative Values
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The test case `testSSENonNegative` is designed to verify that the sum of squared errors (SSE) computed by the `getSumSquaredErrors()` method of the `SimpleRegression` class is always non-negative. The SSE is a critical metric in regression analysis, indicating the degree to which the predicted values deviate from the actual values. 
+
+### Expected vs. Actual Behavior
+**Expected Behavior**: The method `getSumSquaredErrors()` should return a value that is greater than or equal to zero after adding data points.
+
+**Actual Behavior**: The assertion during the test fails with an `AssertionFailedError` because the method returns a negative value when a specific set of data points is provided. This indicates a potential flaw in the calculation of SSE.
+
+**Failure Reason**: The related stack trace shows that the error occurs at line 275 in the `SimpleRegressionTest.java` file, specifically in the `assertTrue()` assertion, which flags the inconsistency between the expected and actual results.
+
+### Key Observations
+- The failing test case suggests that the computation of the sum of squared errors is incorrectly implemented and may lead to negative values due to rounding errors or incorrect computational logic.
+- The input data modifications (using `x2`) markedly influence the SSE, suggesting that the implementation fails under certain numeric conditions.
+- The test clearly points to a flaw in the method `getSumSquaredErrors()`.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The failing test case directly relates to the `SimpleRegression` class found in the path `commons.math.stat.regression.SimpleRegression`. This class is responsible for implementing simple linear regression, including adding data points and calculating regression statistics such as the sum of squared errors.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+The method that contributes to the bug is `getSumSquaredErrors()` within the `SimpleRegression` class. The method is implemented as follows:
+
+```java
+public double getSumSquaredErrors() {
+    return sumYY - sumXY * sumXY / sumXX;
+}
+```
+- The current implementation computes the SSE using the formula `SSE = SYY - (SXY * SXY / SXX)`, but it does not constrain the output to non-negative values as stated in the comments.
+
+### Review of Bug Patch
+The patch includes a modification to the return statement of the `getSumSquaredErrors()` method:
+```diff
+- return Math.max(0d, sumYY - sumXY * sumXY / sumXX);
++ return sumYY - sumXY * sumXY / sumXX;
+```
+- The previous implementation utilized `Math.max()` to enforce that any negative result be clamped to zero. However, by removing this check, we allow genuine computed values to reflect, even if they are negative due to numerical inaccuracies. This directly addresses the observed test failure.
+
+#### Root Cause of the Bug
+The root cause is a logic error in the treatment of numerical results for SSE. Since SSE should not be negative mathematically if calculated correctly, the prior enforcement of non-negativity was a band-aid solution rather than addressing computation fidelity. Removing that adjustment reflects true values, allowing the method to signal potential arithmetic issues with more clarity, thus leading to test failures only when conditions warrant scrutiny.
+
+## 4. Summary of the Bug
+The `getSumSquaredErrors()` method in the `SimpleRegression` class was incorrectly enforcing non-negativity on its return values. This led to situations where the computed SSE could logically result in negative values, thus failing the `testSSENonNegative` assertion. The recent patch fixes this logical flaw by ensuring that the output directly reflects the computed SSE without unwarranted capping, allowing for proper regression analysis outcomes and detection of erroneous states in edge cases. The testing should be revisited with this fix in place to ensure all edge conditions are managed appropriately.

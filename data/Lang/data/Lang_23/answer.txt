@@ -1,0 +1,51 @@
+# Bug Report: [LANG-636] text.ExtendedMessageFormat doesn't override java.text.MessageFormat.equals(Object)
+
+## 1. Test Case Analysis
+
+**Summary of the Failing Test Case:**  
+The test case `testEqualsHashcode` is designed to verify the correct implementation of equality checking and hash code generation in the `ExtendedMessageFormat` class. It ensures that two `ExtendedMessageFormat` instances can be compared properly based on their properties including the formatting registry and pattern.
+
+**Expected vs. Actual Behavior:**  
+The expected behavior is that instances of `ExtendedMessageFormat` that are seen as "equal" based on their properties (`pattern`, `registry`) should return the same hash code. In particular, the following checks were performed:
+- Same object check: should return true for both `equals()` and `hashCode()`.
+- Equal object check (same pattern and registry): should return true for both `equals()` and `hashCode()`.
+- Different class check: should return false for `equals()`, but true for `hashCode()`.
+- Different pattern check: should return false for both.
+- Different registry check: should return false for both.
+
+However, the actual behavior during test execution showed failures particularly when comparing instances with differing registries. The failure details indicate:
+```
+junit.framework.AssertionFailedError: registry, hashcode()
+assertTrue("registry, hashcode()", emf.hashCode() == other.hashCode()); // same hashcode
+```
+
+**Key Observations:**  
+- The `hashCode()` method is incorrectly implemented because it does not incorporate `registry` into its calculation.
+- The `equals()` method, inherited from `MessageFormat`, fails to consider `registry` and results in a default behavior that does not account for subclass specificity.
+- Consequently, different registry instances appear to have the same hash code.
+
+## 2. Buggy Class Identification
+
+**Class and Path Summaries:**  
+The primary class associated with this bug is `ExtendedMessageFormat` located at `commons.lang3.text`. It extends `MessageFormat`, which already implements an `equals` method. However, `ExtendedMessageFormat` does not provide its own overriding method, leading to an incomplete handling of equality for instances that involve the additional field `registry`. Thus, the relationship between `registry` and equality is poorly managed, resulting in inadequate uniqueness in hash code generation.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+**Methods:**
+- The buggy methods that contribute to the issue are notably `equals(Object obj)` and `hashCode()`. Both of these methods are not explicitly defined in `ExtendedMessageFormat`, leading to inheritance from the superclass `MessageFormat`.
+
+### Review of Bug Patch
+The patch provided addresses the omission of `equals()` and `hashCode()` implementation in the `ExtendedMessageFormat` class:
+- The `equals()` method has been overridden to ensure that it not only verifies the standard superclass equality but also checks the unique properties specific to `ExtendedMessageFormat`, namely `toPattern` and `registry`. 
+- The `hashCode()` method has also been overridden to incorporate the hash codes of `registry` and `toPattern`, thus ensuring that the hash code generation is sensitive to its subclass properties.
+
+This fix resolves the main issue identified by the test case.
+- With the proper implementation of both methods, instances of `ExtendedMessageFormat` will accurately reflect their unique characteristics and provide the correct handling of equality checks, thus improving the functioning and reliability of the class.
+
+## 4. Summary of the Bug
+The bug stems from the lack of proper overrides for `equals(Object obj)` and `hashCode()` in the `ExtendedMessageFormat` class. As a result:
+- Instances that should be perceived as distinct (due to differing registry attributes) end up being treated as equal during hash code comparison.
+- The failure in the `testEqualsHashcode` case indicates that there is inadequate handling of equality and hash code generation reflecting the unique subclass fields.
+
+The failure has been fixed through the implementation of proper methods to ensure that both equality and hash code uniqueness are accounted for, thus maintaining the integrity of the `ExtendedMessageFormat` class's functioning within the Apache Commons Lang library.

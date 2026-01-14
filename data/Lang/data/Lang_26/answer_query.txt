@@ -1,0 +1,401 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Review of Apache Commons Lang
+
+Overview
+Apache Commons Lang is a Java library that enhances the core functionality of the java.lang package by providing utility classes for various programming needs. It is designed to simplify and optimize Java development by reducing boilerplate code and offering convenient methods for common tasks.
+
+Core Functionality
+Apache Commons Lang offers a broad range of utilities that improve code efficiency and maintainability. The library provides enhanced support for text processing, system utilities, date and time manipulation, object handling, and reflection.
+
+Text and String Manipulation
+
+Provides advanced string handling methods such as trimming, padding, splitting, joining, and escaping.
+
+Offers utilities for case conversion, abbreviations, and word-wrapping to facilitate text processing.
+
+System and Environment Utilities
+
+Facilitates access to system properties, Java version detection, and environment variables.
+
+Includes utilities for handling process-related operations and checking runtime conditions.
+
+Date and Time Utilities
+
+Enhances date formatting and parsing with caching mechanisms to optimize performance.
+
+Provides convenient methods for working with durations and date calculations.
+
+Object and Reflection Utilities
+
+Offers safe comparison methods, null handling, and object serialization.
+
+Supports deep cloning, hash code generation, and reflection-based property manipulation.
+
+Enhancing Code Maintainability
+
+Reduces repetitive code by offering common utility methods.
+
+Improves readability and maintainability through standardized solutions for common problems.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <FastDateFormat>, summary : Provides thread-safe, high-performance date formatting and parsing with locale support, custom time zones, and caching.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testLang645
+
+--- Failure Reason ---
+junit.framework.ComparisonFailure: expected:<fredag, week [53]> but was:<fredag, week [01]>
+
+--- Stack Trace ---
+--- org.apache.commons.lang3.time.FastDateFormatTest::testLang645
+junit.framework.ComparisonFailure: expected:<fredag, week [53]> but was:<fredag, week [01]>
+	at junit.framework.Assert.assertEquals(Assert.java:100)
+	at junit.framework.Assert.assertEquals(Assert.java:107)
+	at junit.framework.TestCase.assertEquals(TestCase.java:269)
+	at org.apache.commons.lang3.time.FastDateFormatTest.testLang645(FastDateFormatTest.java:337)
+
+--- Test Function Code ---
+public void testLang645() {
+        Locale locale = new Locale("sv", "SE");
+
+        Calendar cal = Calendar.getInstance();
+        cal.set(2010, 0, 1, 12, 0, 0);
+        Date d = cal.getTime();
+
+        FastDateFormat fdf = FastDateFormat.getInstance("EEEE', week 'ww", locale);
+
+        assertEquals("fredag, week 53", fdf.format(d));
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[LANG-645] FastDateFormat.format() outputs incorrect week of year because locale isn't respected - ASF JIRA
+Description:
+FastDateFormat apparently doesn't respect the locale it was sent on creation when outputting week in year (e.g. "ww") in format(). It seems to use the settings of the system locale for firstDayOfWeek and minimalDaysInFirstWeek, which (depending on the year) may result in the incorrect week number being output.
+Here is a simple test program to demonstrate the problem by comparing with SimpleDateFormat, which gets the week number right:
+import
+ java.util.Calendar;
+import
+ java.util.Date;
+import
+ java.util.Locale;
+import
+ java.text.SimpleDateFormat;
+import
+ org.apache.commons.lang.time.FastDateFormat;
+public
+ 
+class 
+FastDateFormatWeekBugDemo {
+    
+public
+ 
+static
+ void main(
+String
+[] args) {
+        Locale.setDefault(
+new
+ Locale(
+"en"
+, 
+"US"
+));
+        Locale locale = 
+new
+ Locale(
+"sv"
+, 
+"SE"
+);
+        Calendar cal = Calendar.getInstance(); 
+// setting locale here doesn't change outcome
+        cal.set(2010, 0, 1, 12, 0, 0);
+        Date d = cal.getTime();
+        
+System
+.out.println(
+"Target date: "
+ + d);
+        FastDateFormat fdf = FastDateFormat.getInstance(
+"EEEE
+', week '
+ww"
+, locale);
+        SimpleDateFormat sdf = 
+new
+ SimpleDateFormat(
+"EEEE
+', week '
+ww"
+, locale);
+        
+System
+.out.println(
+"FastDateFormat:   "
+ + fdf.format(d)); 
+// will output 
+"FastDateFormat:   fredag, week 01"
+        
+System
+.out.println(
+"SimpleDateFormat: "
+ + sdf.format(d)); 
+// will output 
+"SimpleDateFormat: fredag, week 53"
+    }
+}
+If sv/SE is passed to Locale.setDefault() instead of en/US, both FastDateFormat and SimpleDateFormat output the correct week number.
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.lang3.time.FastDateFormat.java in method format.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: commons.lang3.time.FastDateFormat.java
+
+public class FastDateFormat {
+
+    * <p>Returns a list of Rules given a pattern.</p>
+         * 
+         * @return a <code>List</code> of Rule objects
+         * @throws IllegalArgumentException if pattern is invalid
+    protected List<Rule> parsePattern() {
+            DateFormatSymbols symbols = new DateFormatSymbols(mLocale);
+            List<Rule> rules = new ArrayList<Rule>();
+    
+            String[] ERAs = symbols.getEras();
+            String[] months = symbols.getMonths();
+            String[] shortMonths = symbols.getShortMonths();
+            String[] weekdays = symbols.getWeekdays();
+            String[] shortWeekdays = symbols.getShortWeekdays();
+            String[] AmPmStrings = symbols.getAmPmStrings();
+    
+            int length = mPattern.length();
+            int[] indexRef = new int[1];
+    
+            for (int i = 0; i < length; i++) {
+                indexRef[0] = i;
+                String token = parseToken(mPattern, indexRef);
+                i = indexRef[0];
+    
+                int tokenLen = token.length();
+                if (tokenLen == 0) {
+                    break;
+                }
+    
+                Rule rule;
+                char c = token.charAt(0);
+    
+                switch (c) {
+                case 'G': // era designator (text)
+                    rule = new TextField(Calendar.ERA, ERAs);
+                    break;
+                case 'y': // year (number)
+                    if (tokenLen >= 4) {
+                        rule = selectNumberRule(Calendar.YEAR, tokenLen);
+                    } else {
+                        rule = TwoDigitYearField.INSTANCE;
+                    }
+                    break;
+                case 'M': // month in year (text and number)
+                    if (tokenLen >= 4) {
+                        rule = new TextField(Calendar.MONTH, months);
+                    } else if (tokenLen == 3) {
+                        rule = new TextField(Calendar.MONTH, shortMonths);
+                    } else if (tokenLen == 2) {
+                        rule = TwoDigitMonthField.INSTANCE;
+                    } else {
+                        rule = UnpaddedMonthField.INSTANCE;
+                    }
+                    break;
+                case 'd': // day in month (number)
+                    rule = selectNumberRule(Calendar.DAY_OF_MONTH, tokenLen);
+                    break;
+                case 'h': // hour in am/pm (number, 1..12)
+                    rule = new TwelveHourField(selectNumberRule(Calendar.HOUR, tokenLen));
+                    break;
+                case 'H': // hour in day (number, 0..23)
+                    rule = selectNumberRule(Calendar.HOUR_OF_DAY, tokenLen);
+                    break;
+                case 'm': // minute in hour (number)
+                    rule = selectNumberRule(Calendar.MINUTE, tokenLen);
+                    break;
+                case 's': // second in minute (number)
+                    rule = selectNumberRule(Calendar.SECOND, tokenLen);
+                    break;
+                case 'S': // millisecond (number)
+                    rule = selectNumberRule(Calendar.MILLISECOND, tokenLen);
+                    break;
+                case 'E': // day in week (text)
+                    rule = new TextField(Calendar.DAY_OF_WEEK, tokenLen < 4 ? shortWeekdays : weekdays);
+                    break;
+                case 'D': // day in year (number)
+                    rule = selectNumberRule(Calendar.DAY_OF_YEAR, tokenLen);
+                    break;
+                case 'F': // day of week in month (number)
+                    rule = selectNumberRule(Calendar.DAY_OF_WEEK_IN_MONTH, tokenLen);
+                    break;
+                case 'w': // week in year (number)
+                    rule = selectNumberRule(Calendar.WEEK_OF_YEAR, tokenLen);
+                    break;
+                case 'W': // week in month (number)
+                    rule = selectNumberRule(Calendar.WEEK_OF_MONTH, tokenLen);
+                    break;
+                case 'a': // am/pm marker (text)
+                    rule = new TextField(Calendar.AM_PM, AmPmStrings);
+                    break;
+                case 'k': // hour in day (1..24)
+                    rule = new TwentyFourHourField(selectNumberRule(Calendar.HOUR_OF_DAY, tokenLen));
+                    break;
+                case 'K': // hour in am/pm (0..11)
+                    rule = selectNumberRule(Calendar.HOUR, tokenLen);
+                    break;
+                case 'z': // time zone (text)
+                    if (tokenLen >= 4) {
+                        rule = new TimeZoneNameRule(mTimeZone, mTimeZoneForced, mLocale, TimeZone.LONG);
+                    } else {
+                        rule = new TimeZoneNameRule(mTimeZone, mTimeZoneForced, mLocale, TimeZone.SHORT);
+                    }
+                    break;
+                case 'Z': // time zone (value)
+                    if (tokenLen == 1) {
+                        rule = TimeZoneNumberRule.INSTANCE_NO_COLON;
+                    } else {
+                        rule = TimeZoneNumberRule.INSTANCE_COLON;
+                    }
+                    break;
+                case '\'': // literal text
+                    String sub = token.substring(1);
+                    if (sub.length() == 1) {
+                        rule = new CharacterLiteral(sub.charAt(0));
+                    } else {
+                        rule = new StringLiteral(sub);
+                    }
+                    break;
+                default:
+                    throw new IllegalArgumentException("Illegal pattern component: " + token);
+                }
+    
+                rules.add(rule);
+            }
+    
+            return rules;
+        }
+
+    * <p>Formats a <code>Date</code> object.</p>
+         * 
+         * @param date  the date to format
+         * @return the formatted string
+    public String format(Date date) {
+            Calendar c = new GregorianCalendar(mTimeZone);
+            c.setTime(date);
+            return applyRules(c, new StringBuffer(mMaxLengthEstimate)).toString();
+        }
+
+    * Constructs a new instance of <code>StringLiteral</code>
+             * to hold the specified value.
+             * 
+             * @param value the string literal
+    StringLiteral(String value) {
+                mValue = value;
+            }
+
+    * {@inheritDoc}
+    public void appendTo(StringBuffer buffer, Calendar calendar) {
+                buffer.append(mValue);
+            }
+
+    * {@inheritDoc}
+    public void appendTo(StringBuffer buffer, Calendar calendar) {
+                buffer.append(mValues[calendar.get(mField)]);
+            }
+
+    * {@inheritDoc}
+    public void appendTo(StringBuffer buffer, Calendar calendar) {
+                appendTo(buffer, calendar.get(mField));
+            }
+
+    * {@inheritDoc}
+    public final void appendTo(StringBuffer buffer, int value) {
+                if (value < 100) {
+                    buffer.append((char)(value / 10 + '0'));
+                    buffer.append((char)(value % 10 + '0'));
+                } else {
+                    buffer.append(Integer.toString(value));
+                }
+            }
+
+}
+
+
+
+Patch for class commons.lang3.time.FastDateFormat.java: 
+diff --git a/src/main/java/org/apache/commons/lang3/time/FastDateFormat.java b/src/main/java/org/apache/commons/lang3/time/FastDateFormat.java
+index 95925fc..e30da2a 100644
+--- a/src/main/java/org/apache/commons/lang3/time/FastDateFormat.java
++++ b/src/main/java/org/apache/commons/lang3/time/FastDateFormat.java
+@@ -817,7 +817,7 @@ public class FastDateFormat extends Format {
+      * @return the formatted string
+      */
+     public String format(Date date) {
+-        Calendar c = new GregorianCalendar(mTimeZone, mLocale);
++        Calendar c = new GregorianCalendar(mTimeZone);
+         c.setTime(date);
+         return applyRules(c, new StringBuffer(mMaxLengthEstimate)).toString();
+     }
+
+
+
+
+
+
+
+Now, let's start:

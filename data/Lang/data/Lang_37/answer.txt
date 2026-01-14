@@ -1,0 +1,69 @@
+# Bug Report
+
+## 1. Test Case Analysis 
+
+### Summary of the Failing Test Case:
+The test case `testJira567` is designed to verify the behavior of the `ArrayUtils.addAll()` method when two arrays of potentially mixed types are provided. The test specifically checks the ability to combine an `Integer` array with a `Long` array into a `Number` array.
+
+### Expected vs. Actual Behavior:
+- **Expected Behavior**: The method `ArrayUtils.addAll()` should successfully add the elements of the two arrays (`Integer` and `Long`), resulting in a `Number[]` array containing both. The expected assertions include:
+  - Length of the combined array should equal 2.
+  - The component type of the resulting array should be `Number.class`.
+  
+- **Actual Behavior**: The test fails with a `java.lang.ArrayStoreException`, thrown during the call to `System.arraycopy()` within the `addAll()` method when attempting to store a `Long` in an array designated for `Integer`. The relevant stack trace indicates the method processing flow leading to the exception:
+  ```
+  java.lang.ArrayStoreException
+      at java.lang.System.arraycopy(Native Method)
+      at org.apache.commons.lang3.ArrayUtils.addAll(ArrayUtils.java:2962)
+      at org.apache.commons.lang3.ArrayUtilsAddTest.testJira567(ArrayUtilsAddTest.java:40)
+  ```
+
+### Key Observations:
+The root of the issue lies in the fact that `System.arraycopy` attempts to copy the `Long` values into an `Integer` array, which is illegal in Java. This type mismatch leads to an `ArrayStoreException`, instead of a clear indication of the problem through a more descriptive exception such as `IllegalArgumentException`.
+
+---
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries:
+The failing test case logically points to the `ArrayUtils` class located in `org.apache.commons.lang3.ArrayUtils`. This class is responsible for utility methods concerning array operations, including `addAll()`, which is directly implicated in the test failure.
+
+---
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods:
+- **Method**: `addAll(T[] array1, T... array2)`
+- **Functionality**: This method aims to concatenate two arrays into a new one, ensuring the first argument's type is preserved. It uses `System.arraycopy()` to perform the copying.
+  
+### Review of Bug Patch:
+The following patch made to `addAll()` addresses the issue:
+
+- The original code was allowing `System.arraycopy()` to throw an `ArrayStoreException` when incompatible types were encountered without proper handling:
+  ```java
+  try {
+      System.arraycopy(array2, 0, joinedArray, array1.length, array2.length);
+  } catch (ArrayStoreException ase) {
+      ...
+  }
+  ```
+
+- The revised code handles the potential type mismatch before attempting the copy:
+  ```java
+  System.arraycopy(array2, 0, joinedArray, array1.length, array2.length);
+  ```
+  
+Instead of allowing the exception to propagate, it now checks if the class types are compatible, raising an `IllegalArgumentException` instead:
+  ```java
+  final Class<?> type2 = array2.getClass().getComponentType();
+  if (!type1.isAssignableFrom(type2)){
+      throw new IllegalArgumentException("Cannot store "+type2.getName()+" in an array of "+type1.getName());
+  }
+  ```
+
+This change clarifies the reason for the failure, providing clearer feedback to the user when the method is used incorrectly.
+
+---
+
+## 4. Summary of the Bug
+The bug, identified under JIRA ticket number [LANG-567], is rooted in the `ArrayUtils.addAll()` method's failure to adequately handle type mismatches when adding elements of different types into the resulting array. The original behavior resulted in an obscure `ArrayStoreException`, which the patch resolves by checking the types before attempting the array copy and throwing a more descriptive `IllegalArgumentException` if mismatched types are detected. This enhancement not only fixes the problem but also improves the overall usability and comprehensibility of the `ArrayUtils` utilities.

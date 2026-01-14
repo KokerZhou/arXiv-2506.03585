@@ -1,0 +1,42 @@
+## Bug Report for Closure Compiler
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**
+  The test case `testIssue772` is designed to verify the behavior of the Closure Compiler regarding its warning and error output. Specifically, it checks that there are no warnings or errors when specific JavaScript code, which uses typed aliases within `goog.scope`, is compiled.
+
+- **Expected vs. Actual Behavior:**
+  - **Expected Behavior:** The test case expects that the provided JavaScript code, which includes typedefs within a `goog.scope` block, compiles without producing any warnings or errors.
+  - **Actual Behavior:** The test fails with the expectation of "no warnings or errors," but a `JSC_TYPE_PARSE_ERROR` occurs, indicating an unknown type `b.c.MyType`. This results in a failure because the compiler produces a warning where none were expected.
+
+- **Key Observations:**
+  - The error message specifically points to an unknown type, suggesting that the compiler fails to resolve the type alias `c.MyType` within the `goog.scope`.
+  - The problem is likely related to how alias definitions and usages are handled within the scope, hinting at an issue with the `ScopedAliases` component.
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**
+  Based on the project path summaries, the issue logically points to the `ScopedAliases` class. This class processes `goog.scope` blocks to handle alias expansions and is directly related to handling scoped typedefs.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+  1. **`fixTypeNode` Method:**
+     - This method is responsible for processing type nodes and ensuring they are correctly aliased.
+     - The method recursively attempts to resolve aliases and register aliased type nodes for later application.
+
+  2. **`AliasedTypeNode` Class:**
+     - This represents a type usage that should be replaced with its expanded alias definition.
+     - The method `applyAlias` was incorrectly implementing alias replacement, which caused issues during type resolution.
+
+  3. **`applyAlias` Method:**
+     - The incorrect use in `AliasedTypeNode` as `applyAlias` tried to expand alias names inadequately, leading to an inability to recognize typedefs.
+
+- **Review of Bug Patch:**
+  - The patch removes the flawed alias replacement logic that combined type references with the alias definition using regular expressions.
+  - Instead, it directly sets `typeReference` with the aliased type name, ensuring that `fixTypeNode` correctly resolves all necessary alias information.
+  - This fix allows the Closure Compiler to properly recognize typedefs within scoped blocks, addressing the root cause of the `JSC_TYPE_PARSE_ERROR`.
+
+### 4. Summary of the Bug
+
+The bug was rooted in the incorrect handling of type aliasing within `goog.scope` blocks. Specifically, the method `fixTypeNode` and the class `AliasedTypeNode` did not properly manage the transformation of typedefs when they were scoped, causing unresolved references and compile errors. The patch corrected this by simplifying the alias application logic, ensuring that typedef expansions resolve correctly even when scoped. This essential fix allows the `jscomp.ScopedAliases` class to correctly identify and replace aliased types, aligning the compiler's behavior with expected outcomes for test cases requiring no warnings or errors.

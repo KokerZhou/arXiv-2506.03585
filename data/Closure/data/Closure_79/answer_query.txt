@@ -1,0 +1,750 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : The given project that you should analyze is Closure, or more specifically compiler for the Closure. 
+This Summary describe what Closure is and the objective of the project ( Closure Compiler )
+
+A Closure in JavaScript is a function that retains access to its outer scope even after the outer function has finished execution. This is made possible by JavaScript's lexical scoping, which allows inner functions to capture and "remember" the variables of their parent functions.
+
+For example:
+
+function outer() {
+  let message = "Hello, World!";
+  function inner() {
+    console.log(message); // Inner function retains access to message
+  }
+  return inner;
+}
+const myClosure = outer();
+myClosure(); // Outputs: "Hello, World!"
+
+Here, myClosure retains access to message even though outer() has already finished execution.
+
+Closures have several practical applications, such as:
+
+1.Emulating private variables
+2.Creating function factories
+3.Handling event listeners and callbacks
+4.Maintaining independent states in loops
+
+Given project you have to debug, the Closure Compiler, is an advanced JavaScript compiler and optimizer. Unlike traditional compilers that translate source code into machine code, Closure Compiler processes JavaScript by:
+
+1.Removing dead code: Eliminates unused code to reduce file size.
+2.Minifying and renaming variables: Optimizes variable names to make JavaScript more efficient.
+3.Checking syntax and types: Performs type checking and warns about potential errors.
+4.Optimizing performance: Applies aggressive optimizations, particularly in its ADVANCED mode.
+
+
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <ErrorFunctionType>, summary : Represents a built-in error constructor in JavaScript with a function signature including optional parameters and a return type set to the instance type.
+ Class 2 : <Config>, summary : Provides configuration settings for AST factory during compilation, including language mode, JSDoc parsing, IDE mode, annotations, and ECMAScript feature support.
+ Class 3 : <SuppressDocWarningsGuard>, summary : Filters out JavaScript warnings based on `@suppress` annotations in JSDoc, allowing developers to selectively suppress warnings.
+ Class 4 : <FunctionParamBuilder>, summary : Constructs Rhino `Node` representations for JavaScript function parameters, managing required, optional, and variable-length arguments with order checks and support for copying specifications.
+ Class 5 : <UnionTypeBuilder>, summary : Constructs union types with alternate types, handling special cases and duplicates, while providing memoization for built types.
+ Class 6 : <SyntacticScopeCreator>, summary : Analyzes JavaScript parse tree to build Scope objects, manage variable visibility, scope hierarchy, and enforce unique declarations for optimization and error detection.
+ Class 7 : <VarCheck>, summary : Ensures proper variable declaration and scope usage, verifies module dependencies, detects undeclared variables, and synthesizes missing externs for improved static analysis and code integrity.
+ Class 8 : <ComposeWarningsGuard>, summary : Chains multiple `WarningsGuard` instances to manage warnings and errors, processing them in order and allowing error demotion to warnings.
+ Class 9 : <LineNumberCheck>, summary : Ensures all AST nodes have monotonic line numbers and reports errors for missing source locations during traversal.
+ Class 10 : <DiagnosticType>, summary : Represents compile or analysis error types with severity levels and message formatting, facilitating error management.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testIssue
+
+--- Failure Reason ---
+java.lang.RuntimeException: INTERNAL COMPILER ERROR.
+
+--- Stack Trace ---
+--- com.google.javascript.jscomp.NormalizeTest::testIssue
+java.lang.RuntimeException: INTERNAL COMPILER ERROR.
+Please report this problem.
+null
+	at com.google.common.base.Preconditions.checkState(Preconditions.java:129)
+	at com.google.javascript.jscomp.Normalize$DuplicateDeclarationHandler.onRedeclaration(Normalize.java:698)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.declareVar(SyntacticScopeCreator.java:238)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.scanVars(SyntacticScopeCreator.java:124)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.scanVars(SyntacticScopeCreator.java:166)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.scanVars(SyntacticScopeCreator.java:166)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.scanVars(SyntacticScopeCreator.java:166)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.scanRoot(SyntacticScopeCreator.java:110)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.createScope(SyntacticScopeCreator.java:74)
+	at com.google.javascript.jscomp.NodeTraversal.getScope(NodeTraversal.java:563)
+	at com.google.javascript.jscomp.Normalize$ScopeTicklingCallback.enterScope(Normalize.java:760)
+	at com.google.javascript.jscomp.NodeTraversal.pushScope(NodeTraversal.java:527)
+	at com.google.javascript.jscomp.NodeTraversal.traverseRoots(NodeTraversal.java:271)
+	at com.google.javascript.jscomp.NodeTraversal.traverseRoots(NodeTraversal.java:257)
+	at com.google.javascript.jscomp.Normalize.removeDuplicateDeclarations(Normalize.java:633)
+	at com.google.javascript.jscomp.Normalize.process(Normalize.java:142)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:749)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:410)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:374)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:351)
+	at com.google.javascript.jscomp.NormalizeTest.testIssue(NormalizeTest.java:386)
+
+--- Test Function Code ---
+public void testIssue() {
+    super.allowExternsChanges(true);
+    test("var a,b,c; var a,b", "a(), b()", "a(), b()", null, null);
+
+--- Related Functions ---
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param externs Externs input
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   */
+  public void test(String externs, String js, String expected,
+                   DiagnosticType error, DiagnosticType warning) {
+    test(externs, js, expected, error, warning, null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param externs Externs input
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   * @param description The description of the expected warning,
+   *      or null if no warning is expected or if the warning's description
+   *      should not be examined
+   */
+  public void test(String externs, String js, String expected,
+                   DiagnosticType error, DiagnosticType warning,
+                   String description) {
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param externs Externs inputs
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   * @param description The description of the expected warning,
+   *      or null if no warning is expected or if the warning's description
+   *      should not be examined
+   */
+  public void test(JSSourceFile[] externs, String js, String expected,
+                   DiagnosticType error,
+                   DiagnosticType warning, String description) {
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param compiler A compiler that has been initialized via
+   *     {@link Compiler#init}
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   * @param description The description of the expected warning,
+   *      or null if no warning is expected or if the warning's description
+   *      should not be examined
+   */
+  private void test(Compiler compiler, String[] expected,
+                    DiagnosticType error, DiagnosticType warning,
+                    String description) {
+
+===========================
+
+
+
+
+###4. Bug Report : ### Issue Summary ###
+RuntimeException when compiling with extern prototype
+
+### Discussion ###
+
+##User 1:
+<b>What steps will reproduce the problem?</b>
+
+1. java -jar compiler.jar --compilation_level ADVANCED_OPTIMIZATIONS --externs prototype.js --js bootloader.js
+<b>What is the expected output? What do you see instead?</b>
+
+java.lang.RuntimeException: java.lang.RuntimeException: INTERNAL COMPILER ERROR.
+Please report this problem.
+null
+  Node(FUNCTION ): prototype.js:213:11
+  function Str(key, holder, stack) {
+  Parent(BLOCK): prototype.js:160:12
+(function() {
+	at com.google.javascript.jscomp.Compiler.runCallable(Unknown Source)
+	at com.google.javascript.jscomp.Compiler.runInCompilerThread(Unknown Source)
+	at com.google.javascript.jscomp.Compiler.compile(Unknown Source)
+	at com.google.javascript.jscomp.Compiler.compile(Unknown Source)
+	at com.google.javascript.jscomp.AbstractCommandLineRunner.doRun(Unknown Source)
+	at com.google.javascript.jscomp.AbstractCommandLineRunner.run(Unknown Source)
+	at com.google.javascript.jscomp.CommandLineRunner.main(Unknown Source)
+Caused by: java.lang.RuntimeException: INTERNAL COMPILER ERROR.
+Please report this problem.
+null
+  Node(FUNCTION ): prototype.js:213:11
+  function Str(key, holder, stack) {
+  Parent(BLOCK): prototype.js:160:12
+(function() {
+	at com.google.common.base.Preconditions.checkState(Preconditions.java:129)
+	at com.google.javascript.jscomp.Normalize$DuplicateDeclarationHandler.onRedeclaration(Unknown Source)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.declareVar(Unknown Source)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.scanVars(Unknown Source)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.scanVars(Unknown Source)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.scanVars(Unknown Source)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.scanVars(Unknown Source)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.scanVars(Unknown Source)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.scanVars(Unknown Source)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.scanVars(Unknown Source)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.scanVars(Unknown Source)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.scanRoot(Unknown Source)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.createScope(Unknown Source)
+	at com.google.javascript.jscomp.NodeTraversal.getScope(Unknown Source)
+
+<b>What version of the product are you using? On what operating system?</b>
+Version: 706
+Built on: 2011/01/19 19:53
+Mac OS X 10.6.0
+
+
+##User 2:
+John, mind taking a look?
+
+##User 3:
+
+
+##User 4:
+Comment deleted
+
+##User 4:
+I have the same problem using prototype 1.6.1 (using prototype 1.7 the error is the same as the first report)
+The problem appears only when prototype.js is used as --externs parameter
+java -jar compiler.jar --js source.js --js_output_file output.js --externs prototype-1.6.1.js --compilation_level ADVANCED_OPTIMIZATIONS 
+0 error(s), 3369 warning(s)
+java.lang.RuntimeException: java.lang.RuntimeException: INTERNAL COMPILER ERROR.
+Please report this problem.
+null
+  Node(FUNCTION ): prototype-1.6.1.js:3310:17
+  match: function(element) {
+  Parent(STRING match): prototype-1.6.1.js:3310:2
+  match: function(element) {
+	at com.google.javascript.jscomp.Compiler.runCallable(Unknown Source)
+	at com.google.javascript.jscomp.Compiler.runInCompilerThread(Unknown Source)
+	at com.google.javascript.jscomp.Compiler.compile(Unknown Source)
+	at com.google.javascript.jscomp.Compiler.compile(Unknown Source)
+	at com.google.javascript.jscomp.AbstractCommandLineRunner.doRun(Unknown Source)
+	at com.google.javascript.jscomp.AbstractCommandLineRunner.run(Unknown Source)
+	at com.google.javascript.jscomp.CommandLineRunner.main(Unknown Source)
+Caused by: java.lang.RuntimeException: INTERNAL COMPILER ERROR.
+Please report this problem.
+null
+  Node(FUNCTION ): prototype-1.6.1.js:3310:17
+  match: function(element) {
+  Parent(STRING match): prototype-1.6.1.js:3310:2
+  match: function(element) {
+	at com.google.common.base.Preconditions.checkState(Preconditions.java:129)
+	at com.google.javascript.jscomp.Normalize$DuplicateDeclarationHandler.onRedeclaration(Unknown Source)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.declareVar(Unknown Source)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.scanVars(Unknown Source)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.scanVars(Unknown Source)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.scanRoot(Unknown Source)
+	at com.google.javascript.jscomp.SyntacticScopeCreator.createScope(Unknown Source)
+	at com.google.javascript.jscomp.NodeTraversal.getScope(Unknown Source)
+	at com.google.javascript.jscomp.Normalize$ScopeTicklingCallback.enterScope(Unknown Source)
+	at com.google.javascript.jscomp.NodeTraversal.pushScope(Unknown Source)
+	at com.google.javascript.jscomp.NodeTraversal.traverseFunction(Unknown Source)
+	at com.google.javascript.jscomp.NodeTraversal.traverseBranch(Unknown Source)
+	at com.google.javascript.jscomp.NodeTraversal.traverseBranch(Unknown Source)
+	at com.google.javascript.jscomp.NodeTraversal.traverseBranch(Unknown Source)
+	at com.google.javascript.jscomp.NodeTraversal.traverseBranch(Unknown Source)
+	at com.google.javascript.jscomp.NodeTraversal.traverseBranch(Unknown Source)
+	at com.google.javascript.jscomp.NodeTraversal.traverseBranch(Unknown Source)
+	at com.google.javascript.jscomp.NodeTraversal.traverseBranch(Unknown Source)
+	at com.google.javascript.jscomp.NodeTraversal.traverseBranch(Unknown Source)
+	at com.google.javascript.jscomp.NodeTraversal.traverseRoots(Unknown Source)
+	at com.google.javascript.jscomp.NodeTraversal.traverseRoots(Unknown Source)
+	at com.google.javascript.jscomp.Normalize.removeDuplicateDeclarations(Unknown Source)
+	at com.google.javascript.jscomp.Normalize.process(Unknown Source)
+	at com.google.javascript.jscomp.Compiler.process(Unknown Source)
+	at com.google.javascript.jscomp.Compiler.normalize(Unknown Source)
+	at com.google.javascript.jscomp.Compiler.optimize(Unknown Source)
+	at com.google.javascript.jscomp.Compiler.compileInternal(Unknown Source)
+	at com.google.javascript.jscomp.Compiler.access$000(Unknown Source)
+	at com.google.javascript.jscomp.Compiler$1.call(Unknown Source)
+	at com.google.javascript.jscomp.Compiler$1.call(Unknown Source)
+	at com.google.javascript.jscomp.Compiler$2.run(Unknown Source)
+	at java.lang.Thread.run(Unknown Source)
+Caused by: java.lang.IllegalStateException
+	... 32 more
+
+##User 5:
+I have a fix pending for this.
+
+##User 6:
+This issue was closed by revision r844.
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 2 methods contributing to the bug.
+
+Bug 1: A bug is present in Class javascript.jscomp.VarCheck.java in method createSynthesizedExternVar.
+Bug 2: A bug is present in Class javascript.jscomp.Normalize.java in method process.
+
+
+Now, the source code for each buggy class along with its corresponding patch information will be provided.
+
+Class 1: javascript.jscomp.VarCheck.java
+
+public class VarCheck {
+
+    VarCheck(AbstractCompiler compiler, boolean sanityCheck) {
+        this.compiler = compiler;
+        this.strictExternCheck = compiler.getErrorLevel(
+            JSError.make("", 0, 0, UNDEFINED_EXTERN_VAR_ERROR)) == CheckLevel.ERROR;
+        this.sanityCheck = sanityCheck;
+      }
+
+    @Override
+      public void process(Node externs, Node root) {
+        // Don't run externs-checking in sanity check mode. Normalization will
+        // remove duplicate VAR declarations, which will make
+        // externs look like they have assigns.
+        if (!sanityCheck) {
+          NodeTraversal.traverse(compiler, externs, new NameRefInExternsCheck());
+        }
+    
+        NodeTraversal.traverseRoots(
+            compiler, Lists.newArrayList(externs, root), this);
+        for (String varName : varsToDeclareInExterns) {
+          createSynthesizedExternVar(varName);
+        }
+      }
+
+    @Override
+      public void visit(NodeTraversal t, Node n, Node parent) {
+        if (n.getType() != Token.NAME) {
+          return;
+        }
+    
+        String varName = n.getString();
+    
+        // Only a function can have an empty name.
+        if (varName.isEmpty()) {
+          Preconditions.checkState(NodeUtil.isFunction(parent));
+    
+          // A function declaration with an empty name passes Rhino,
+          // but is supposed to be a syntax error according to the spec.
+          if (!NodeUtil.isFunctionExpression(parent)) {
+            t.report(n, INVALID_FUNCTION_DECL);
+          }
+          return;
+        }
+    
+        // Check if this is a declaration for a var that has been declared
+        // elsewhere. If so, mark it as a duplicate.
+        if ((parent.getType() == Token.VAR ||
+             NodeUtil.isFunctionDeclaration(parent)) &&
+            varsToDeclareInExterns.contains(varName)) {
+          createSynthesizedExternVar(varName);
+    
+          n.addSuppression("duplicate");
+        }
+    
+        // Check that the var has been declared.
+        Scope scope = t.getScope();
+        Scope.Var var = scope.getVar(varName);
+        if (var == null) {
+          if (NodeUtil.isFunctionExpression(parent)) {
+            // e.g. [ function foo() {} ], it's okay if "foo" isn't defined in the
+            // current scope.
+          } else {
+            // The extern checks are stricter, don't report a second error.
+            if (!strictExternCheck || !t.getInput().isExtern()) {
+              t.report(n, UNDEFINED_VAR_ERROR, varName);
+            }
+    
+            if (sanityCheck) {
+              throw new IllegalStateException("Unexpected variable " + varName);
+            } else {
+              createSynthesizedExternVar(varName);
+              scope.getGlobalScope().declare(varName, n,
+                  null, getSynthesizedExternsInput());
+            }
+          }
+          return;
+        }
+    
+        CompilerInput currInput = t.getInput();
+        CompilerInput varInput = var.input;
+        if (currInput == varInput || currInput == null || varInput == null) {
+          // The variable was defined in the same file. This is fine.
+          return;
+        }
+    
+        // Check module dependencies.
+        JSModule currModule = currInput.getModule();
+        JSModule varModule = varInput.getModule();
+        JSModuleGraph moduleGraph = compiler.getModuleGraph();
+        if (varModule != currModule && varModule != null && currModule != null) {
+          if (moduleGraph.dependsOn(currModule, varModule)) {
+            // The module dependency was properly declared.
+          } else {
+            if (!sanityCheck && scope.isGlobal()) {
+              if (moduleGraph.dependsOn(varModule, currModule)) {
+                // The variable reference violates a declared module dependency.
+                t.report(n, VIOLATED_MODULE_DEP_ERROR,
+                         currModule.getName(), varModule.getName(), varName);
+              } else {
+                // The variable reference is between two modules that have no
+                // dependency relationship. This should probably be considered an
+                // error, but just issue a warning for now.
+                t.report(n, MISSING_MODULE_DEP_ERROR,
+                         currModule.getName(), varModule.getName(), varName);
+              }
+            } else {
+              t.report(n, STRICT_MODULE_DEP_ERROR,
+                       currModule.getName(), varModule.getName(), varName);
+            }
+          }
+        }
+      }
+
+    * Create a new variable in a synthetic script. This will prevent
+       * subsequent compiler passes from crashing.
+    private void createSynthesizedExternVar(String varName) {
+        Node nameNode = Node.newString(Token.NAME, varName);
+    
+        // Mark the variable as constant if it matches the coding convention
+        // for constant vars.
+        // NOTE(nicksantos): honestly, i'm not sure how much this matters.
+        // AFAIK, all people who use the CONST coding convention also
+        // compile with undeclaredVars as errors. We have some test
+        // cases for this configuration though, and it makes them happier.
+        if (compiler.getCodingConvention().isConstant(varName)) {
+          nameNode.putBooleanProp(Node.IS_CONSTANT_NAME, true);
+        }
+    
+        getSynthesizedExternsRoot().addChildToBack(
+            new Node(Token.VAR, nameNode));
+        varsToDeclareInExterns.remove(varName);
+      }
+
+    public void visit(NodeTraversal t, Node n, Node parent) {
+          if (n.getType() == Token.NAME) {
+            switch (parent.getType()) {
+              case Token.VAR:
+              case Token.FUNCTION:
+              case Token.LP:
+                // These are okay.
+                break;
+              case Token.GETPROP:
+                if (n == parent.getFirstChild()) {
+                  Scope scope = t.getScope();
+                  Scope.Var var = scope.getVar(n.getString());
+                  if (var == null) {
+                    t.report(n, UNDEFINED_EXTERN_VAR_ERROR, n.getString());
+                    varsToDeclareInExterns.add(n.getString());
+                  }
+                }
+                break;
+              default:
+                t.report(n, NAME_REFERENCE_IN_EXTERNS_ERROR, n.getString());
+    
+                Scope scope = t.getScope();
+                Scope.Var var = scope.getVar(n.getString());
+                if (var == null) {
+                  varsToDeclareInExterns.add(n.getString());
+                }
+                break;
+            }
+          }
+        }
+
+    Lazily create a "new" externs input for undeclared variables.
+    private CompilerInput getSynthesizedExternsInput() {
+        if (synthesizedExternsInput == null) {
+          synthesizedExternsInput =
+              compiler.newExternInput("{SyntheticVarsDeclar}");
+        }
+        return synthesizedExternsInput;
+      }
+
+    Lazily create a "new" externs root for undeclared variables.
+    private Node getSynthesizedExternsRoot() {
+        if (synthesizedExternsRoot == null) {
+          CompilerInput synthesizedExterns = getSynthesizedExternsInput();
+          synthesizedExternsRoot = synthesizedExterns.getAstRoot(compiler);
+        }
+        return synthesizedExternsRoot;
+      }
+
+}
+
+
+
+Patch for class javascript.jscomp.VarCheck.java: 
+diff --git a/src/com/google/javascript/jscomp/Normalize.java b/src/com/google/javascript/jscomp/Normalize.java
+index 8bee886..6738b10 100644
+--- a/src/com/google/javascript/jscomp/Normalize.java
++++ b/src/com/google/javascript/jscomp/Normalize.java
+@@ -119,7 +119,7 @@ class Normalize implements CompilerPass {
+   public void process(Node externs, Node root) {
+     new NodeTraversal(
+         compiler, new NormalizeStatements(compiler, assertOnChange))
+-        .traverseRoots(externs, root);
++        .traverse(root);
+     if (MAKE_LOCAL_NAMES_UNIQUE) {
+       MakeDeclaredNamesUnique renamer = new MakeDeclaredNamesUnique();
+       NodeTraversal t = new NodeTraversal(compiler, renamer);
+
+
+
+
+Class 2: javascript.jscomp.Normalize.java
+
+public class Normalize {
+
+    Normalize(AbstractCompiler compiler, boolean assertOnChange) {
+        this.compiler = compiler;
+        this.assertOnChange = assertOnChange;
+    
+        // TODO(nicksantos): assertOnChange should only be true if the tree
+        // is normalized.
+      }
+
+    @Override
+      public void process(Node externs, Node root) {
+        new NodeTraversal(
+            compiler, new NormalizeStatements(compiler, assertOnChange))
+            .traverse(root);
+        if (MAKE_LOCAL_NAMES_UNIQUE) {
+          MakeDeclaredNamesUnique renamer = new MakeDeclaredNamesUnique();
+          NodeTraversal t = new NodeTraversal(compiler, renamer);
+          t.traverseRoots(externs, root);
+        }
+        // It is important that removeDuplicateDeclarations runs after
+        // MakeDeclaredNamesUnique in order for catch block exception names to be
+        // handled properly. Specifically, catch block exception names are
+        // only valid within the catch block, but our currect Scope logic
+        // has no concept of this and includes it in the containing function
+        // (or global scope). MakeDeclaredNamesUnique makes the catch exception
+        // names unique so that removeDuplicateDeclarations() will properly handle
+        // cases where a function scope variable conflict with a exception name:
+        //   function f() {
+        //      try {throw 0;} catch(e) {e; /* catch scope 'e'*/}
+        //      var e = 1; // f scope 'e'
+        //   }
+        // otherwise 'var e = 1' would be rewritten as 'e = 1'.
+        // TODO(johnlenz): Introduce a seperate scope for catch nodes.
+        removeDuplicateDeclarations(externs, root);
+        new PropagateConstantAnnotationsOverVars(compiler, assertOnChange)
+            .process(externs, root);
+    
+        if (!compiler.getLifeCycleStage().isNormalized()) {
+          compiler.setLifeCycleStage(LifeCycleStage.NORMALIZED);
+        }
+      }
+
+    @Override
+        public void visit(NodeTraversal t, Node n, Node parent) {
+          switch (n.getType()) {
+            case Token.WHILE:
+              if (CONVERT_WHILE_TO_FOR) {
+                Node expr = n.getFirstChild();
+                n.setType(Token.FOR);
+                Node empty = new Node(Token.EMPTY);
+                empty.copyInformationFrom(n);
+                n.addChildBefore(empty, expr);
+                n.addChildAfter(empty.cloneNode(), expr);
+                reportCodeChange("WHILE node");
+              }
+              break;
+    
+            case Token.FUNCTION:
+              normalizeFunctionDeclaration(n);
+              break;
+    
+            case Token.NAME:
+            case Token.STRING:
+            case Token.GET:
+            case Token.SET:
+              if (!compiler.getLifeCycleStage().isNormalizedObfuscated()) {
+                annotateConstantsByConvention(n, parent);
+              }
+              break;
+          }
+        }
+
+    * Mark names and properties that are constants by convention.
+    private void annotateConstantsByConvention(Node n, Node parent) {
+          Preconditions.checkState(
+              n.getType() == Token.NAME
+              || n.getType() == Token.STRING
+              || n.getType() == Token.GET
+              || n.getType() == Token.SET);
+    
+          // There are only two cases where a string token
+          // may be a variable reference: The right side of a GETPROP
+          // or an OBJECTLIT key.
+          boolean isObjLitKey = NodeUtil.isObjectLitKey(n, parent);
+          boolean isProperty = isObjLitKey ||
+              (parent.getType() == Token.GETPROP &&
+               parent.getLastChild() == n);
+          if (n.getType() == Token.NAME || isProperty) {
+            boolean isMarkedConstant = n.getBooleanProp(Node.IS_CONSTANT_NAME);
+            if (!isMarkedConstant &&
+                NodeUtil.isConstantByConvention(
+                    compiler.getCodingConvention(), n, parent)) {
+              if (assertOnChange) {
+                String name = n.getString();
+                throw new IllegalStateException(
+                    "Unexpected const change.\n" +
+                    "  name: "+ name + "\n" +
+                    "  parent:" + n.getParent().toStringTree());
+              }
+              n.putBooleanProp(Node.IS_CONSTANT_NAME, true);
+            }
+          }
+        }
+
+    * Remove duplicate VAR declarations.
+    private void removeDuplicateDeclarations(Node externs, Node root) {
+        Callback tickler = new ScopeTicklingCallback();
+        ScopeCreator scopeCreator =  new SyntacticScopeCreator(
+            compiler, new DuplicateDeclarationHandler());
+        NodeTraversal t = new NodeTraversal(compiler, tickler, scopeCreator);
+        t.traverseRoots(externs, root);
+      }
+
+    * Remove duplicate VAR declarations encountered discovered during
+         * scope creation.
+    @Override
+        public void onRedeclaration(
+            Scope s, String name, Node n, CompilerInput input) {
+          Preconditions.checkState(n.getType() == Token.NAME);
+          Node parent = n.getParent();
+          Var v = s.getVar(name);
+    
+          if (v != null && s.isGlobal()) {
+            // We allow variables to be duplicate declared if one
+            // declaration appears in source and the other in externs.
+            // This deals with issues where a browser built-in is declared
+            // in one browser but not in another.
+            if (v.isExtern() && !input.isExtern()) {
+              if (hasOkDuplicateDeclaration.add(v)) {
+                return;
+              }
+            }
+          }
+    
+          // If name is "arguments", Var maybe null.
+          if (v != null && v.getParentNode().getType() == Token.CATCH) {
+            // Redeclaration of a catch expression variable is hard to model
+            // without support for "with" expressions.
+            // The EcmaScript spec (section 12.14), declares that a catch
+            // "catch (e) {}" is handled like "with ({'e': e}) {}" so that
+            // "var e" would refer to the scope variable, but any following
+            // reference would still refer to "e" of the catch expression.
+            // Until we have support for this disallow it.
+            // Currently the Scope object adds the catch expression to the
+            // function scope, which is technically not true but a good
+            // approximation for most uses.
+    
+            // TODO(johnlenz): Consider improving how scope handles catch
+            // expression.
+    
+            // Use the name of the var before it was made unique.
+            name = MakeDeclaredNamesUnique.ContextualRenameInverter.getOrginalName(
+                name);
+            compiler.report(
+                JSError.make(
+                    input.getName(), n,
+                    CATCH_BLOCK_VAR_ERROR, name));
+          } else if (v != null && parent.getType() == Token.FUNCTION) {
+            if (v.getParentNode().getType() == Token.VAR) {
+              s.undeclare(v);
+              s.declare(name, n, n.getJSType(), v.input);
+              replaceVarWithAssignment(v.getNameNode(), v.getParentNode(),
+                  v.getParentNode().getParent());
+            }
+          } else if (parent.getType() == Token.VAR) {
+            Preconditions.checkState(parent.hasOneChild());
+    
+            replaceVarWithAssignment(n, parent, parent.getParent());
+          }
+        }
+
+    @Override
+        public void enterScope(NodeTraversal t) {
+          // Cause the scope to be created, which will cause duplicate
+          // to be found.
+          t.getScope();
+        }
+
+}
+
+
+
+Patch for class javascript.jscomp.Normalize.java: 
+diff --git a/src/com/google/javascript/jscomp/VarCheck.java b/src/com/google/javascript/jscomp/VarCheck.java
+index f8ebfa3..c8196b1 100644
+--- a/src/com/google/javascript/jscomp/VarCheck.java
++++ b/src/com/google/javascript/jscomp/VarCheck.java
+@@ -218,7 +218,6 @@ class VarCheck extends AbstractPostOrderCallback implements CompilerPass {
+     getSynthesizedExternsRoot().addChildToBack(
+         new Node(Token.VAR, nameNode));
+     varsToDeclareInExterns.remove(varName);
+-    compiler.reportCodeChange();
+   }
+ 
+   /**
+
+
+
+
+
+
+
+Now, let's start:

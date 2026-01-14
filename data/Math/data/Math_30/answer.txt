@@ -1,0 +1,62 @@
+# Bug Report: [MATH-790] Integer Overflow in Mann-Whitney U Test
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case
+The failing test case, `testBigDataSet`, is designed to validate the functionality of the Mann-Whitney U Test implementation when applied to large data sets. Specifically, it tests whether the calculated U statistic from two large sample arrays meets a certain logical condition (i.e., expects the result to be greater than 0.1).
+
+#### Expected vs. Actual Behavior
+- **Expected Behavior:** When `testBigDataSet` runs, it is expected to compute a valid Mann-Whitney U statistic and subsequently return a p-value that is greater than 0.1.
+- **Actual Behavior:** The test fails with a `junit.framework.AssertionFailedError`. The specific issue arises from the intermediate calculations in the `calculateAsymptoticPValue` method, where the integer values used for the sizes of the sample can overflow due to large data sizes. As a result, it leads to erroneous calculations, yielding a p-value of NaN or incorrect results.
+
+**Failure Details:**
+- **Error Message:** `junit.framework.AssertionFailedError`
+- **Stack Trace:** 
+  ```plaintext
+  at org.junit.Assert.fail(Assert.java:86)
+  at org.junit.Assert.assertTrue(Assert.java:41)
+  at org.junit.Assert.assertTrue(Assert.java:52)
+  at org.apache.commons.math3.stat.inference.MannWhitneyUTestTest.testBigDataSet(MannWhitneyUTestTest.java:113)
+  ```
+
+#### Key Observations
+- The failure consistently occurs with large data sizes, particularly when both input arrays have 1500 elements each.
+- The stack trace highlights the failure line within the `testBigDataSet` method but ultimately traces back to floating-point operations that reference intermediate integer values, suggesting a potential overflow issue before the failure point.
+
+---
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries
+The functionality that the failing test case directly references points to the `MannWhitneyUTest` class, specifically within methods that compute the U statistic and the asymptotic p-value. This class is part of the package that handles statistical tests and is responsible for performing operations involving ranks, which is central to the Mann-Whitney U Test.
+
+---
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+- **Buggy Method:** `calculateAsymptoticPValue`
+    - **Location:** Class `commons.math3.stat.inference.MannWhitneyUTest`.
+    - **Functionality:** Calculates the asymptotic p-value based on the minimum U value and the sizes of two samples.
+
+**Root Cause:**
+- The method `calculateAsymptoticPValue` uses the product of the sample sizes as part of its calculations, specifically with the line:
+  ```java
+  final int n1n2prod = n1 * n2;
+  ```
+This multiplication can result in an integer overflow when `n1` and `n2` are large (in this case, 1500), inadvertently producing incorrect p-value computations.
+
+#### Review of Bug Patch
+- **Patch Changes:**
+    - The patch modifies the declaration of `n1n2prod` to be of type `double` instead of `int`:
+      ```diff
+      - final int n1n2prod = n1 * n2;
+      + final double n1n2prod = n1 * n2;
+      ```
+
+**How the Bug Patch Fixes the Issue:**
+By changing `n1n2prod` to a `double`, the potential for overflow is mitigated, allowing the calculations to scale correctly without exceeding the limits of integer representation in Java. This adjustment ensures that regardless of the size of input arrays, the computations remain valid and help produce accurate p-values, thus correcting the root flaw that caused the test failure.
+
+---
+
+### 4. Summary of the Bug
+The bug identified as MATH-790 affects the calculation of p-values in the Mann-Whitney U Test when handling large datasets. This issue arises from integer overflows in the `calculateAsymptoticPValue` method, specifically when computing the product of sample sizes. The provided patch rectifies this by adjusting the data type used for calculations, ensuring that the computations correctly utilize double precision, thereby resolving the assertion failures observed during testing.

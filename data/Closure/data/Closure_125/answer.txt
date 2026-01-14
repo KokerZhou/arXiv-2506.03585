@@ -1,0 +1,42 @@
+## Comprehensive Bug Report
+
+---
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**
+  - The test case `testIssue1002` aims to verify the type-checking capabilities of the Closure Compiler's `TypeCheck` class when dealing with specific JavaScript object instantiation scenarios.
+  
+- **Expected vs. Actual Behavior:**
+  - Expected Behavior: The compiler should successfully complete the type-checking process or provide a meaningful compilation error.
+  - Actual Behavior: The test case fails with an unexpected runtime `IllegalStateException` during the `TypeCheck` process. The stack trace points to the issue within the `FunctionType.getInstanceType` method, which indicates a probable problem with function instance type inference.
+  
+- **Key Observations:**
+  - The error arises from a `checkState` invocation in `FunctionType.getInstanceType`.
+  - The `TypeCheck` method `visitNew` is invoked, which is responsible for processing new instance creation and is shown in the stack trace.
+  - The error suggests a lack of proper handling of objects instantiated with a `new` expression in certain cases.
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**
+  - The failure logically stems from the `TypeCheck` class located in the `javascript.jscomp` package:
+    - **Class Name:** `TypeCheck`
+    - **Responsible for Performing:** Static type checking on JavaScript code, validating expressions, and issuing warnings/errors for any type mismatches.
+  
+- **Relating the Test Case to the Class:**
+  - The `testIssue1002` specifically points to the `visitNew` method within `TypeCheck`, which is used to handle new object instances in type-checking. It aligns with the JavaScript feature of object creation using constructors.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+  - **Method: `visitNew`**
+    - **Functionality:** The method checks if the constructor type is valid and proceeds to verify parameter types, thereafter ensuring the object is appropriately typed.
+    - **Identified Bug:** The `visitNew` method only ensues typing for `FunctionType` instances with `hasInstanceType()` as `true`. This overlooks certain valid constructors, leading to an `IllegalStateException`.
+
+- **Review of Bug Patch:**
+  - **Root Cause:** The check for `fnType.hasInstanceType()` before proceeding resulted in bypassing cases where a function type did not explicitly have an instance type but was otherwise valid.
+  - **Patch Effectiveness:** The patch removed the `fnType.hasInstanceType()` condition, allowing `visitNew` to process any non-null `FunctionType`, rectifying the error by correctly handling more cases of type instantiation without false exclusions.
+
+### 4. Summary of the Bug
+
+The `IllegalStateException` occurring in the `TypeCheck` class's `visitNew` method was due to over-restrictive conditions on function types. The original condition incorrectly filtered function types without an explicitly defined instance type, leading to unexpected runtime errors during type-check. By adjusting the conditional check to allow for more inclusive handling of function types, the bug has been resolved, enabling successful type inference and preventing illegal state access errors. This aligns with the expected behaviors of the Closure Compiler's processing of JavaScript `new` expressions during compilation.

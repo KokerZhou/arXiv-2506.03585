@@ -1,0 +1,53 @@
+# Bug Report for Apache Commons Math: SimplexSolver Issue
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The test case `testMath286` is aimed at verifying the correctness of the `SimplexSolver` class in finding the optimal solution for a linear programming problem. Specifically, it checks whether the solver correctly identifies the maximum value of the objective function given a set of constraints.
+
+### Expected vs. Actual Behavior
+- **Expected Behavior:** The test case expects the optimal solution value to be `6.9`, as validated by the assertion: `assertEquals(6.9, solution.getValue(), .0000001);`.
+- **Actual Behavior:** The test fails, returning a solution value of approximately `4.6000000000000005`, which does not satisfy the expected condition.
+- **Failure Details:** 
+  - The assertion failure is captured in the stack trace as an `AssertionFailedError`.
+  - The specific failure at the line `at org.apache.commons.math.optimization.linear.SimplexSolverTest.testMath286(SimplexSolverTest.java:58)` indicates the source of the issue within the test case.
+
+### Key Observations
+- The returned value `4.6000000000000005` is significantly lower than expected `6.9`. This suggests a potential issue in the logic of the Simplex method, either in the handling of constraints or solution extraction.
+- The presence of an unexpected floating-point precision issue might also hint at underlying logical or arithmetic flaws within the implementation of the Simplex algorithm.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The primary class implicated in this functional failure is `SimplexTableau`, which handles the tableau representation for the Simplex method used in solving linear programming problems. The related classes are:
+
+- **SimplexSolver**: Utilizes `SimplexTableau` to perform the optimization.
+- **LinearObjectiveFunction**: Represents the objective function being optimized.
+- **LinearConstraint**: Defines the constraints within the optimization problem.
+  
+The failing test case directly leads us to analyze `SimplexTableau` where methods related to solution retrieval (`getSolution`) and constraint validation (`getBasicRow`) are crucial.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+1. **getSolution() in SimplexTableau**:
+   - This method retrieves current solutions from the tableau. It utilizes `getBasicRow` to determine basic variables and their values, which ultimately feed into the solution.
+   - **Bug Identification**: The extraction of values may not correctly account for defined constraints due to problematic calls to `getBasicRow`.
+
+2. **getBasicRow(int col, boolean ignoreObjectiveRows)**:
+   - Checks if a column corresponds to a basic variable and returns the respective row index.
+   - **Bug Identification**: The method contains a logic error in starting its range for checking rows, which may inadvertently ignore crucial objective function checks if not appropriately configured, leading to misinterpretation of the solution space.
+
+### Review of Bug Patch
+- **Patch Analysis**:
+  - The patch modifies the starting index in `getBasicRow` to ensure that it properly considers all objective functions.
+  - In `getSolution`, the calls to `getBasicRow` have been rectified, ensuring that it retrieves the basic row correctly without unintended omission.
+  
+- **Root Cause Identification**: The bugs stem from incorrect implementation logic (particularly `ignoreObjectiveRows` check) leading to an improper interpretation of which variables could influence the optimal solution, thereby leading to the incorrect solution values returned by the solver.
+
+## 4. Summary of the Bug
+The `SimplexSolver` class in Apache Commons Math fails to return the correct optimal solution for specified linear programming problems due to flawed logic in the `SimplexTableau` class. Specifically:
+- The methods `getSolution()` and `getBasicRow()` do not handle tableau entries correctly, causing miscalculations of basic variables and their corresponding values.
+- The resulting incorrect value returned by the solver (final optimization result) leads to assertion failures in tests expecting precise outputs (such as in `testMath286`).
+
+The applied fix addresses both the starting index issue in `getBasicRow` and rectifies how solutions are derived in `getSolution`, directly enhancing the accuracy of the Simplex optimization process.

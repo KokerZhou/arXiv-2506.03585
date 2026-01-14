@@ -1,0 +1,55 @@
+### Bug Report
+
+---
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**
+  The test case named `testIssue701` is designed to verify the Closure Compiler's ability to correctly preserve and handle whitespace and ASCII art in JSDoc license comments, especially those marked with `@preserve` annotation.
+
+- **Expected vs. Actual Behavior:**
+  - **Expected Behavior:** The output should maintain the whitespace as seen in the original ASCII block. Specifically, the alignment of words should remain unchanged.
+  - **Actual Behavior:** The output failed to preserve the initial whitespace, causing the ASCII art alignment to shift. The comment lines were closed against the left margin without the expected indentation:
+    - Expected: 
+      ```
+      /*
+         This
+           is
+             ASCII    ART
+      */
+      ```
+    - Actual: 
+      ```
+      /*
+      This
+      is
+      ASCII    ART
+      */
+      ```
+
+- **Key Observations:**
+  - The failure is notable in how the lines collapse against the left margin without retaining preceding spaces.
+  - Test function code helps understand that the test is failing due to whitespace mismanagement, indicating a potential issue in whitespace preservation logic within the parsing method.
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**
+  - The buggy behavior in `testIssue701` logically points to the `JsDocInfoParser` class, identified from the `ParserRunner` path used for parsing with custom configurations.
+  - Specifically, the method `extractMultilineTextualBlock()` in `JsDocInfoParser` directly handles preservation logic and is responsible for extracting multiline textual comments while respecting the `@preserve` directive.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+  - **Method:** `extractMultilineTextualBlock(JsDocToken token, WhitespaceOption option)`
+  - **Functionality:** This method is tasked with extracting text from JSDoc comments, considering different whitespace handling options (`TRIM`, `PRESERVE`, `SINGLE_LINE`). The mishandling appeared when the `@preserve` annotation was used to retain the whitespace in comments.
+  
+- **Review of Bug Patch:**
+  - **Root Cause of the Bug:** 
+    - The original implementation mismanaged leading whitespace when processing JSDoc comments for whitespace preservation, specifically for the `PRESERVE` option. The method failed to account for the starting position of whitespace, inadvertently causing it to be removed.
+  - **Bug Patch Details:**
+    - The patch involved changes that removed inappropriate handling of line beginnings and ensured appropriate space append operation in the `PRESERVE` case.
+    - By removing `lineStartChar` related logic, the patch simplified the whitespace calculation, effectively resolving space preservation by consistently appending a space only when the builder length is non-zero.
+
+### 4. Summary of the Bug
+
+The bug in the Closure Compiler's `JsDocInfoParser` class occurred due to incorrect logic handling whitespace preservation in comments marked with `@preserve`. The method `extractMultilineTextualBlock()` was deficient in retaining initial spaces, leading to a deviation from expected ASCII comment formatting. The patch rectifies this by altering how spaces are appended without incorrect calculations, correctly maintaining the intended format of license comments.

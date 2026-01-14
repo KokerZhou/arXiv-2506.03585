@@ -1,0 +1,46 @@
+## Bug Report: MATH-221
+
+### 1. Test Case Analysis
+#### Summary of the Failing Test Case
+The test case `testMath221` is designed to verify the multiplication of two complex numbers, specifically checking if multiplying `(0, 1)` by `(-1, 0)` results in `(0, -1)` and subsequently confirming that the result is equal to the expected complex number.
+
+#### Expected vs. Actual Behavior
+- **Expected Behavior:** The multiplication of complex numbers `(0, 1)` and `(-1, 0)` should yield `(0, -1)`. Consequently, if we check if this resultant complex number equals a newly created complex number `(0, -1)`, the assertion should pass.
+  
+- **Actual Behavior:** The actual implementation produced a complex number represented as `-0 - 1i` from the multiplication, and the `.equals` check failed, producing an assertion error:
+  ```
+  junit.framework.AssertionFailedError: expected:<org.apache.commons.math.complex.Complex@98b00000> but was:<org.apache.commons.math.complex.Complex@18b00000>
+  ```
+  This indicates that the equality check returned `false`, even though mathematically they represent the same point in the complex plane.
+
+#### Key Observations
+The root cause appears to stem from the way equality is checked in the `equals` method of the `Complex` class. When comparing two `Complex` objects, the current implementation checks if the raw bits of their real and imaginary parts are the same using `Double.doubleToRawLongBits()`. This method does not account for the sign of zero (-0 versus +0), leading to failures when checking equality in cases that involve negative zero. 
+
+### 2. Buggy Class Identification
+#### Class and Path Summaries
+The failing test case points directly to the `Complex` class located in `commons.math.complex.Complex.java`.
+- **Complex Class:** This class is responsible for representing complex numbers and defining their arithmetic operations (including multiplication) and comparisons (using `equals`).
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+#### Review of Buggy Methods
+The methods involved in causing the bug include:
+
+1. **`equals(Object other)`**:
+   - This method checks whether two `Complex` objects are equal based on their real and imaginary parts.
+   - The current condition `ret = (real == rhs.real) && (imaginary == rhs.imaginary);` uses a direct equality check for `double` types, leading to issues with negative zero.
+
+2. **`multiply(Complex rhs)`**:
+   - This method computes the multiplication of two complex numbers and returns a new `Complex` instance with the result.
+   - While this method seems to function correctly, any issues with equality are observed in the `equals()` method.
+
+#### Review of Bug Patch
+The patch modifies the equality check in the `equals(Object other)` method to correctly compare the real and imaginary parts. The change made is:
+```java
+ret = (Double.doubleToRawLongBits(real) == Double.doubleToRawLongBits(rhs.getReal())) && (Double.doubleToRawLongBits(imaginary) == Double.doubleToRawLongBits(rhs.getImaginary()));
+```
+This preserves the distinction between +0 and -0 and thus correctly checks for equality between complex numbers. This ensures that even if one complex number results in `−0` (like from a multiplication operation), it will properly compare against a `0` during the equality check.
+
+### 4. Summary of the Bug
+The bug identified as MATH-221 in the Apache Commons Math library relates to the incorrect behavior of the equality checking for complex numbers when their real or imaginary parts evaluate to negative zero. This was evidenced by a failing unit test that sought to verify the equality of two theoretically identical complex numbers, where the implementation of the `equals` method improperly distinguished between negative and positive zero. The patch rectifies this by updating the equality comparison mechanism to utilize `Double.doubleToRawLongBits()`, enabling it to properly check for bit-equivalence, thereby resolving the observed discrepancies. 
+
+This allows for accurate comparisons in mathematical computations involving complex arithmetic, essential for functionalities like the library’s linear algebra and numerical computation capabilities.

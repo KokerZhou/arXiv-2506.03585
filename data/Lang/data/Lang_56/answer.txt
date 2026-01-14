@@ -1,0 +1,67 @@
+### Bug Report
+
+---
+
+**Title**: [LANG-303] FastDateFormat.mRules is not transient or serializable - ASF JIRA
+
+---
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case:
+The test case `testLang303` is designed to verify the serialization and deserialization process of the `FastDateFormat` class from Apache Commons Lang. Specifically, it aims to ensure that instances of `FastDateFormat` can be properly serialized using `SerializationUtils.serialize` and subsequently deserialized using `SerializationUtils.deserialize`.
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior**: The `FastDateFormat` instance, when serialized and then deserialized, should produce an equivalent object that maintains all original values and configurations, particularly regarding its formatting rules.
+  
+- **Actual Behavior**: The test fails with the following exception: 
+  ```
+  org.apache.commons.lang.SerializationException: java.io.NotSerializableException: org.apache.commons.lang.time.FastDateFormat$PaddedNumberField
+  ```
+  This indicates that during serialization, a component of `FastDateFormat`, specifically `$PaddedNumberField`, is not serializable, leading to an inability to serialize the entire object.
+
+#### Key Observations:
+- The relevant failure occurs at line 111 of `SerializationUtils.java`, which suggests an issue deep in the serialization routine.
+- The stack trace indicates that the serialization process encountered `NotSerializableException`, pointing to the `PaddedNumberField` class, which lacks the `Serializable` interface.
+- Reviewing the `FastDateFormat` tests, it is evident that all fields must be serializable for proper functioning in scenarios involving serialization and deserialization within Java.
+
+---
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries:
+The functionality of the failing test case primarily intersects with the following classes:
+- **`FastDateFormat`**: The class under test is responsible for date formatting and contains components like `mRules` that directly influence serialization capabilities.
+- **`SerializationUtils`**: This utility class contains methods involved in the serialization and deserialization processes which are critical to the operations of `FastDateFormat`.
+
+The failure points to the way `FastDateFormat` manages its rules, specifically how it stores and handles instances of `PaddedNumberField`.
+
+---
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+1. **Serialization logic in `FastDateFormat`:**
+   - The class has defined fields such as `mRules` that are not marked as `transient` and could reference complex objects that are not serializable.
+   - Additionally, the `PaddedNumberField` class, which is instantiated potentially in `FastDateFormat`, does not implement the `Serializable` interface, which directly leads to the `NotSerializableException`.
+
+#### Review of Bug Patch
+The patch modifies the `FastDateFormat` class as follows:
+1. The field `mRules` was changed from being non-transient to being transient:
+   ```java
+   private transient Rule[] mRules;
+   ```
+2. A method `readObject` was commented out to enable appropriate initialization during deserialization:
+   ```java
+   private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+       in.defaultReadObject();
+       init();
+   }
+   ```
+- **Root Cause of the Bug**: The bug stems from improper handling of non-serializable components in the `FastDateFormat` class and its reliance on singleton/factory patterns, which might lead to the instantiation of non-serializable fields.
+- **How the Bug Patch Fixes the Bug**: By marking `mRules` as transitory, it avoids issues during serialization. The initialization logic in `readObject()` is meant to restore the state after deserialization without re-instantiating non-serializable fields.
+
+---
+
+### 4. Summary of the Bug
+The identified issue in the `FastDateFormat` serialization process revolved around fields that were not handled suitably for serialization. By rectifying how rules are stored, including marking them transient to prevent non-serializable objects from interfering with serialization, the patch addresses the bug effectively. Tests now confirm that the object can be serialized and deserialized without throwing exceptions, thus ensuring robustness in environments where object persistence is necessary.

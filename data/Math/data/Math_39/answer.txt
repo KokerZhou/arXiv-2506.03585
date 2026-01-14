@@ -1,0 +1,71 @@
+# Bug Report
+
+### 1. Test Case Analysis 
+
+#### Summary of the Failing Test Case
+The test case, `testTooLargeFirstStep`, aims to validate the behavior of the `DormandPrince853Integrator` under conditions where the calculated first step size exceeds the specified integration range. It is designed to ensure that the integrator properly handles short ranges and does not attempt to step outside of the provided bounds when integrating differential equations.
+
+#### Expected vs. Actual Behavior
+- **Expected Behavior:** The integrator should restrict its first step to remain within the specified integration limits. If the calculated step exceeds the range, it should truncate the step, ensuring that it only progresses to the endpoint `end` without overshooting.
+  
+- **Actual Behavior:** The failure occurs due to an `AssertionFailedError`, caused by the integrator allowing a large initial step size that results in a function evaluation outside the integration range. The stack trace indicates that during the derivative calculations in the `computeDerivatives` method, assertions checking the bounds of `t` are violated, indicating that the integrator is not appropriately limiting its step size.
+
+    - **Key Details from the Failure:**
+      - **Stack Trace:** 
+        ```
+        junit.framework.AssertionFailedError
+            at org.junit.Assert.fail(Assert.java:86)
+            at org.junit.Assert.assertTrue(Assert.java:41)
+            at org.junit.Assert.assertTrue(Assert.java:52)
+            ...
+        ```
+      - **Test Method Signature:**
+        ```java
+        public void testTooLargeFirstStep() { ... }
+        ```
+
+#### Key Observations
+- The failure indicates that the computed derivative function checks (`t >= FastMath.nextAfter(start, Double.NEGATIVE_INFINITY)` and `t <= FastMath.nextAfter(end, Double.POSITIVE_INFINITY)`) fail, suggesting that `t` is evaluated outside the range given the first step size.
+- The specific test relies on the default step size being constrained within the limits set during the `DormandPrince853Integrator` initialization.
+
+---
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries
+The problem is traced to the class `EmbeddedRungeKuttaIntegrator` within the package `commons.math.ode.nonstiff`. This class is tasked with executing integrated computations and managing the step size based on the algorithm defined (in this case, the embedded Runge-Kutta method). The failure in the test points directly to faults in the `integrate` method and its handling of step sizes.
+
+---
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+The buggy method is the `integrate` method in `EmbeddedRungeKuttaIntegrator`. 
+
+- **Functionality:** This method attempts to integrate the system of differential equations over the specified time interval. It dynamically computes the state updates and associated error estimates during integrations. However, it lacks safeguards to prevent first step sizes from exceeding configured limits.
+
+#### Review of Bug Patch
+The patch alters the `integrate` method of the `EmbeddedRungeKuttaIntegrator`. 
+
+- **Fix:** The following lines were removed from the code:
+  ```java
+  if (forward) {
+      if (stepStart + stepSize >= t) {
+          stepSize = t - stepStart;
+      }
+  } else {
+      if (stepStart + stepSize <= t) {
+          stepSize = t - stepStart;
+      }
+  }
+  ```
+  
+- **Root Cause Identification and Fix Explanation:**
+  - The bug was caused due to a lack of proper checks on the computed `stepSize` against the target time `t`. This condition should have been explicitly enforced for the first step size to prevent it from potentially bypassing the defined integration domain. By removing this validation check, it allows for unwanted behavior when the range is very small, thus ensuring that the step size is recalculated as necessary before making progress in integration.
+  
+- The change ensures that the previously calculated step size will not overshoot the integration bounds, aligning the functionality with the expected behavior described in the test case.
+
+---
+
+### 4. Summary of the Bug
+The issue identified is that when initiating an integration with the `DorMandPrince853Integrator`, the first computed step size is inadequately controlled, allowing it to exceed the integration range. This results in the integrator attempting to evaluate states outside the allowable bounds for the differential equation, causing assertions within the test to fail. The recently applied patch rectifies this by ensuring that required checks on the computed step size against the expected integration limits are enforced, thus bringing the behavior in line with functional expectations.

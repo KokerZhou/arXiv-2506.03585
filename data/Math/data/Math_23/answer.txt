@@ -1,0 +1,43 @@
+# Bug Report: [MATH-855] "BrentOptimizer" Not Always Reporting the Best Point
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case:
+The failing test case `testKeepInitIfBest` is designed to verify that the `BrentOptimizer` correctly returns the best point found during optimization, particularly when the best point coincides with the initial guess. The algorithm under test is expected to retain the initial guess as the best point if it is indeed the optimal solution.
+
+### Expected vs. Actual Behavior:
+- **Expected Behavior:** The optimizer should return the best point if it was encountered during the optimization process, including if that point was the initial guess (in this case, `minSin + 1.5 * offset`).
+- **Actual Behavior:** The test fails with an `AssertionFailedError: Best point not reported`, indicating that the optimizer did not recognize and return the best point when it was the initial guess.
+
+#### Key Observations:
+- The failure occurred in the `BrentOptimizerTest` at line 221.
+- The stack trace indicates a logical flaw in how the optimizer determines which point to return.
+- The function was expected to return the best evaluated point (the initial guess in this scenario) but instead returned a different point, which was not optimal.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries:
+The functionality test case points to the following classes in the provided project paths, specifically focusing on the `BrentOptimizer` class:
+1. **BrentOptimizer**: This class implements Brent's algorithm for minimizing univariate functions, which is central to the identified bug. The bug prevents it from correctly returning the best-found point during optimization.
+2. **BaseAbstractUnivariateOptimizer**: This provides foundational functionality for univariate optimization. It may rely on the `BrentOptimizer` methods and thus could be indirectly related to the issue.
+3. **UnivariatePointValuePair**: This class represents a point and its corresponding value, utilized in managing the results during the optimization process.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+The buggy method is located in the `BrentOptimizer` class, specifically in the `doOptimize()` method. This method handles the core logic of the optimization process. The root cause lies in how the algorithm updates and tracks the best value during optimization late in the computation process.
+
+### Review of Bug Patch
+The patch provided resolves the bug as follows:
+- The original implementation did not adequately track the best point found during the optimization process; it only retained the current and previous points.
+- The updated code correctly computes which point is best by ensuring that every time a new point is evaluated, it is compared against the previously identified best point.
+- The modification to the return statement ensures that the function returns the actual best point available, rather than defaulting to potentially lesser points.
+
+This fix addresses the bug by improving the logic of determining what constitutes the "best" point within the optimization iterations. By implementing strict checks against the best value whenever a new candidate point is evaluated, it ensures that the optimizer accurately returns the optimal solution.
+
+## 4. Summary of the Bug
+The bug in `BrentOptimizer` (identified as MATH-855) stems from the failure to consistently track and return the best point encountered during the optimization process, particularly when that point matches the initial guess. The corresponding test case, `testKeepInitIfBest`, failed as a result, leading to an assertion error showing that the best point was not reported as expected.
+
+The patch correctly improves the tracking of the best point during the optimization iterations, ensuring that the optimizer will return the appropriate results under all circumstances. 
+
+This correction is essential for ensuring the reliability and robustness of the `BrentOptimizer` class, aligning it with user expectations and contract functionality as described in its intent.

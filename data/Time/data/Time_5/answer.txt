@@ -1,0 +1,50 @@
+# Bug Report
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The failing test case, `testNormalizedStandard_periodType_months1`, is designed to evaluate the behavior of the `normalizedStandard` method within the `Period` class when handling a period that includes only months. Specifically, it aims to confirm that it can correctly normalize a period defined with a certain number of months.
+
+### Expected vs. Actual Behavior
+- **Expected Behavior**: The test expects the `normalizedStandard` method to return a period normalized to the provided `PeriodType.months()`, which should represent the increment of time solely in months without throwing an exception.
+- **Actual Behavior**: The method fails with an `UnsupportedOperationException`, indicating that a field is not supported when attempting to normalize a period that contains non-zero months. The failure occurs at line 690 in the `PeriodType` class when trying to set an indexed field. 
+
+**Failure Details**:
+- **Stack Trace**:
+  ```
+  java.lang.UnsupportedOperationException: Field is not supported
+      at org.joda.time.PeriodType.setIndexedField(PeriodType.java:690)
+      at org.joda.time.Period.withYears(Period.java:896)
+      at org.joda.time.Period.normalizedStandard(Period.java:1631)
+      at org.joda.time.TestPeriod_Basics.testNormalizedStandard_periodType_months1(TestPeriod_Basics.java:1522)
+  ```
+
+### Key Observations
+- The exception thrown during the test relates to the `normalizedStandard` method's inability to handle `PeriodType` that does not support the years or months fields while they have non-zero values. This raises questions about the validation logic implemented in the method.
+- The error indicates that there may be an underlying issue in the `normalizedStandard` method that fails to adequately assess the support state of the fields before attempting to normalize them.
+
+## 2. Buggy Class Identification
+### Class and Path Summaries
+The test case points to the **Period** class located in `time.Period.java`. The test failure is arguably related to the `normalizedStandard` method that attempts to manipulate both years and months without confirming that the specified `PeriodType` supports these fields. The specific hierarchies and conditions within the `PeriodType` worthy of consideration include:
+- `PeriodType`, which manages the supported fields for various period types, including months and years.
+- The methods `withYears(int years)` and `withMonths(int months)` in the `Period` class, which rely on `PeriodType` for validation of field support.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+- **Method Involved**: `normalizedStandard(PeriodType type)` in the `time.Period.java` class.
+- **Functionality**: This method is intended to normalize a `Period` to ensure that any values exceeding typical limitations (e.g., more than 12 months or 365 days) are adjusted into higher units (years, months, etc.) correctly. However, it doesn't account for the possibility that the specified `PeriodType` may not support certain fields (like years or months), leading to an `UnsupportedOperationException`.
+
+### Review of Bug Patch
+The patch modifies the `normalizedStandard` method as follows:
+- The logic for calculating total months and normalizing the period is simplified, and checks for field support are removed before attempting to normalize.
+- The amended code uses safe arithmetic to compute years and months without prematurely checking the support of `DurationFieldType`.
+
+**Root Cause of the Bug**:
+The original implementation of `normalizedStandard` propagated an exception due to the lack of checks to determine if the `PeriodType` supported the operations being requested. The calculations inside the method assumed that if the period had non-zero values for years or months, the system should proceed to manipulate them regardless of the `PeriodType`, which was incorrect.
+
+**How the Bug Patch Fixes the Bug**:
+The fix involves removing the reliance on prior support checks and allows the normalization logic to proceed only if the periods are defined correctly. The new implementation ensures that the normalization does not throw unexpected exceptions by simplifying handling and checking of months and years directly through updated logic without redundant checks.
+
+## 4. Summary of the Bug
+The bug in the Joda-Time library was identified in the `normalizedStandard` method of the `Period` class, where an `UnsupportedOperationException` was thrown due to improper handling of unsupported fields in the provided `PeriodType`. This has been addressed in a bug patch that redefines the logic flow for normalizing periods, ensuring that calculated months and years are handled correctly without referencing unsupported operations. Explicit support checks have been removed from the path leading to the exception, allowing for more intuitive and error-free period normalization dependent on the defined fields of the `PeriodType`.

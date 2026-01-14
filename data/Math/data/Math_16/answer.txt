@@ -1,0 +1,50 @@
+# Bug Report
+
+### 1. Test Case Analysis 
+
+- **Summary of the Failing Test Case**:
+  The test case `testMath905LargePositive` is designed to validate the accuracy of the `FastMath.cosh(double x)` method against the reference implementation in `Math.cosh(double x)` for large positive values of `x`. Specifically, it checks that the maximum error between these two implementations remains within an acceptable range.
+
+- **Expected vs. Actual Behavior**:
+  - **Expected Behavior**: The test expects that when computing the hyperbolic cosine of large positive values (up to `log(Double.MAX_VALUE)`), the error between `FastMath.cosh(x)` and `Math.cosh(x)` should not exceed a defined small margin (indicated by `maxErr` being equal to `0`).
+  - **Actual Behavior**: The test fails, reporting an `AssertionFailedError` stating `expected:<0.0> but was:<Infinity>`. This indicates that `FastMath.cosh(x)` is returning `Infinity` for inputs where `Math.cosh(x)` returns valid, finite values.
+
+- **Key Observations**:
+  - The stack trace reveals the failing line in the `FastMathTest` class, specifically pointing towards the line where the assertion takes place.
+  - The core issue lies within the implementation of `FastMath.cosh(x)`, which uses the formula for hyperbolic cosine that, when `x` exceeds certain bounds, leads to an overflow, yielding `Infinity` instead of a finite number.
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries**:
+  The class identified in the error is `commons.math3.util.FastMath`, which is part of the Apache Commons Math library dealing with optimized mathematical functions. Given the context of the failing test, it is logical that the class responsible for calculating hyperbolic functions would be the source of the error.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods**:
+  The identified buggy method is `cosh(double x)` within the `FastMath` class. The implementation utilizes the exponential function to compute the hyperbolic cosine:
+  
+  ```java
+  if (x > 20) {
+      return 0.5 * exp(x);
+  }
+  ```
+  
+  However, when `x` exceeds `StrictMath.log(Double.MAX_VALUE)`, the resulting call to `exp(x)` leads to an overflow, resulting in `Infinity`.
+
+- **Review of Bug Patch**:
+  The implemented bug patch modifies the `cosh(double x)` method by incorporating proper bounds checking for when `x` exceeds `LOG_MAX_VALUE`. The revised code includes an adjustment where it calculates:
+
+  ```java
+  if (x >= LOG_MAX_VALUE) {
+      final double t = exp(0.5 * x);
+      return (0.5 * t) * t;
+  }
+  ```
+
+  This patch avoids directly calling `exp(x)` in situations where `x` would cause overflow. Instead, it computes `t = exp(0.5 * x)` which will yield a finite result, effectively preventing `Infinity` from being returned.
+
+### 4. Summary of the Bug
+
+In conclusion, the bug in the `FastMath` library related to the `cosh(double x)` method was identified as an overflow issue when calculating hyperbolic cosines for large positive inputs. The test case `testMath905LargePositive` successfully highlighted this flaw by asserting that the maximum error between `FastMath.cosh(x)` and `Math.cosh(x)` exceeded acceptable limits due to `FastMath.cosh(x)` returning `Infinity` instead of a finite result.
+
+The bug patch rectified this issue by implementing proper range checks before executing potentially overflowing operations, thereby improving the reliability and accuracy of the `FastMath` implementation for hyperbolic functions. All future tests can now ensure that results will remain finite, thus preventing assertion failures, maintaining integrity for substantial input values.

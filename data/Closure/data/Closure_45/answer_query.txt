@@ -1,0 +1,719 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : The given project that you should analyze is Closure, or more specifically compiler for the Closure. 
+This Summary describe what Closure is and the objective of the project ( Closure Compiler )
+
+A Closure in JavaScript is a function that retains access to its outer scope even after the outer function has finished execution. This is made possible by JavaScript's lexical scoping, which allows inner functions to capture and "remember" the variables of their parent functions.
+
+For example:
+
+function outer() {
+  let message = "Hello, World!";
+  function inner() {
+    console.log(message); // Inner function retains access to message
+  }
+  return inner;
+}
+const myClosure = outer();
+myClosure(); // Outputs: "Hello, World!"
+
+Here, myClosure retains access to message even though outer() has already finished execution.
+
+Closures have several practical applications, such as:
+
+1.Emulating private variables
+2.Creating function factories
+3.Handling event listeners and callbacks
+4.Maintaining independent states in loops
+
+Given project you have to debug, the Closure Compiler, is an advanced JavaScript compiler and optimizer. Unlike traditional compilers that translate source code into machine code, Closure Compiler processes JavaScript by:
+
+1.Removing dead code: Eliminates unused code to reduce file size.
+2.Minifying and renaming variables: Optimizes variable names to make JavaScript more efficient.
+3.Checking syntax and types: Performs type checking and warns about potential errors.
+4.Optimizing performance: Applies aggressive optimizations, particularly in its ADVANCED mode.
+
+
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <ErrorFunctionType>, summary : Represents a built-in error constructor in JavaScript with a function signature including optional parameters and a return type set to the instance type.
+ Class 2 : <Config>, summary : Provides configuration settings for AST factory during compilation, including language mode, JSDoc parsing, IDE mode, annotations, and ECMAScript feature support.
+ Class 3 : <FunctionParamBuilder>, summary : Constructs Rhino `Node` representations for JavaScript function parameters, managing required, optional, and variable-length arguments with order checks and support for copying specifications.
+ Class 4 : <UnionTypeBuilder>, summary : Constructs union types with alternate types, handling special cases and duplicates, while providing memoization for built types.
+ Class 5 : <InputId>, summary : Represents a unique string identifier for `CompilerInput`, offering methods for retrieval, equality check, and hash code generation.
+ Class 6 : <LineNumberCheck>, summary : Ensures all AST nodes have monotonic line numbers and reports errors for missing source locations during traversal.
+ Class 7 : <Normalize>, summary : Simplifies and restructures JavaScript code by splitting variable declarations, rewriting function declarations, normalizing control flow, ensuring unique variable names, removing redundant declarations, propagating constant annotations, and processing @expose annotations to enhance optimization and ensure a consistent AST.
+ Class 8 : <JsAst>, summary : Generates and manages an AST for JavaScript code, parsing it with error handling, storing nodes for optimization, and managing source file metadata.
+ Class 9 : <DiagnosticType>, summary : Represents compile or analysis error types with severity levels and message formatting, facilitating error management.
+ Class 10 : <SuppressDocWarningsGuard>, summary : Filters out JavaScript warnings based on `@suppress` annotations in JSDoc, allowing developers to selectively suppress warnings.
+ Class 11 : <RemoveUnusedVars>, summary : Eliminates unused variables and functions to optimize JavaScript by using mark-and-sweep analysis, ensuring side-effect safety, optimizing function parameters, and integrating with call site optimizations.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testIssue618_1
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError:
+
+--- Stack Trace ---
+--- com.google.javascript.jscomp.RemoveUnusedVarsTest::testIssue618_1
+junit.framework.AssertionFailedError: 
+Expected: function f(){var a=[];var b;a.push(b=[]);b[0]=1;return a}
+Result: function f(){var a=[];a.push([]);return a}
+Node tree inequality:
+Tree1:
+BLOCK [synthetic: 1]
+    SCRIPT 1 [synthetic: 1] [source_file: expected0] [input_id: InputId: expected0]
+        FUNCTION f 1 [source_file: expected0]
+            NAME f 1 [source_file: expected0]
+            PARAM_LIST 1 [source_file: expected0]
+            BLOCK 1 [source_file: expected0]
+                VAR 1 [source_file: expected0]
+                    NAME a 2 [source_file: expected0]
+                        ARRAYLIT 2 [source_file: expected0]
+                VAR 2 [source_file: expected0]
+                    NAME b 2 [source_file: expected0]
+                EXPR_RESULT 3 [source_file: expected0]
+                    CALL 3 [source_file: expected0]
+                        GETPROP 3 [source_file: expected0]
+                            NAME a 3 [source_file: expected0]
+                            STRING push 3 [source_file: expected0]
+                        ASSIGN 3 [source_file: expected0]
+                            NAME b 3 [source_file: expected0]
+                            ARRAYLIT 3 [source_file: expected0]
+                EXPR_RESULT 4 [source_file: expected0]
+                    ASSIGN 4 [source_file: expected0]
+                        GETELEM 4 [source_file: expected0]
+                            NAME b 4 [source_file: expected0]
+                            NUMBER 0.0 4 [source_file: expected0]
+                        NUMBER 1.0 4 [source_file: expected0]
+                RETURN 5 [source_file: expected0]
+                    NAME a 5 [source_file: expected0]
+Tree2:
+BLOCK [synthetic: 1]
+    SCRIPT 1 [synthetic: 1] [source_file: testcode] [input_id: InputId: testcode]
+        FUNCTION f 1 [source_file: testcode]
+            NAME f 1 [source_file: testcode]
+            PARAM_LIST 1 [source_file: testcode]
+            BLOCK 1 [source_file: testcode]
+                VAR 1 [source_file: testcode]
+                    NAME a 2 [source_file: testcode]
+                        ARRAYLIT 2 [source_file: testcode]
+                EXPR_RESULT 3 [source_file: testcode]
+                    CALL 3 [source_file: testcode]
+                        GETPROP 3 [source_file: testcode]
+                            NAME a 3 [source_file: testcode]
+                            STRING push 3 [source_file: testcode]
+                        ARRAYLIT 3 [source_file: testcode]
+                RETURN 5 [source_file: testcode]
+                    NAME a 5 [source_file: testcode]
+Subtree1: BLOCK 1 [source_file: expected0]
+    VAR 1 [source_file: expected0]
+        NAME a 2 [source_file: expected0]
+            ARRAYLIT 2 [source_file: expected0]
+    VAR 2 [source_file: expected0]
+        NAME b 2 [source_file: expected0]
+    EXPR_RESULT 3 [source_file: expected0]
+        CALL 3 [source_file: expected0]
+            GETPROP 3 [source_file: expected0]
+                NAME a 3 [source_file: expected0]
+                STRING push 3 [source_file: expected0]
+            ASSIGN 3 [source_file: expected0]
+                NAME b 3 [source_file: expected0]
+                ARRAYLIT 3 [source_file: expected0]
+    EXPR_RESULT 4 [source_file: expected0]
+        ASSIGN 4 [source_file: expected0]
+            GETELEM 4 [source_file: expected0]
+                NAME b 4 [source_file: expected0]
+                NUMBER 0.0 4 [source_file: expected0]
+            NUMBER 1.0 4 [source_file: expected0]
+    RETURN 5 [source_file: expected0]
+        NAME a 5 [source_file: expected0]
+Subtree2: BLOCK 1 [source_file: testcode]
+    VAR 1 [source_file: testcode]
+        NAME a 2 [source_file: testcode]
+            ARRAYLIT 2 [source_file: testcode]
+    EXPR_RESULT 3 [source_file: testcode]
+        CALL 3 [source_file: testcode]
+            GETPROP 3 [source_file: testcode]
+                NAME a 3 [source_file: testcode]
+                STRING push 3 [source_file: testcode]
+            ARRAYLIT 3 [source_file: testcode]
+    RETURN 5 [source_file: testcode]
+        NAME a 5 [source_file: testcode]
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.Assert.assertTrue(Assert.java:22)
+	at junit.framework.Assert.assertNull(Assert.java:277)
+	at junit.framework.TestCase.assertNull(TestCase.java:447)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:866)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:427)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:352)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:321)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:309)
+	at com.google.javascript.jscomp.CompilerTestCase.testSame(CompilerTestCase.java:541)
+	at com.google.javascript.jscomp.RemoveUnusedVarsTest.testIssue618_1(RemoveUnusedVarsTest.java:741)
+
+--- Test Function Code ---
+public void testIssue618_1() {
+    this.removeGlobal = false;
+    testSame(
+
+--- Related Functions ---
+/**
+   * Verifies that the compiler pass's JS output is the same as its input.
+   *
+   * @param js Input and output
+   */
+  public void testSame(String js) {
+    test(js, js);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output.
+   *
+   * @param js Input
+   * @param expected Expected JS output
+   */
+  public void test(String js, String expected) {
+    test(js, expected, (DiagnosticType) null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output,
+   * or that an expected error is encountered.
+   *
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   */
+  public void test(String js, String expected, DiagnosticType error) {
+    test(js, expected, error, null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   */
+  public void test(String js, String expected,
+                   DiagnosticType error, DiagnosticType warning) {
+    test(externsInputs, js, expected, error, warning, null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param externs Externs inputs
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   * @param description The description of the expected warning,
+   *      or null if no warning is expected or if the warning's description
+   *      should not be examined
+   */
+  public void test(JSSourceFile[] externs, String js, String expected,
+                   DiagnosticType error,
+                   DiagnosticType warning, String description) {
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param compiler A compiler that has been initialized via
+   *     {@link Compiler#init}
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   * @param description The description of the expected warning,
+   *      or null if no warning is expected or if the warning's description
+   *      should not be examined
+   */
+  private void test(Compiler compiler, String[] expected,
+                    DiagnosticType error, DiagnosticType warning,
+                    String description) {
+
+===========================
+
+
+
+
+###4. Bug Report : ### Issue Summary ###
+Assignment removed when used as an expression result to Array.push
+
+### Discussion ###
+
+##User 1:
+<b>What steps will reproduce the problem?</b>
+1. Open online closure-compiler
+2. Input code:
+  function f() {
+    var a = [], b;
+    a.push(b = []);
+    b[0] = 1;
+    return a;
+  }
+3. Press [Compile]
+<b>What is the expected output? What do you see instead?</b>
+Except OK.
+Output: function f(){var a=[];a.push([]);return a}; //wrong
+<b>What version of the product are you using? On what operating system?</b>
+Current online version.
+
+
+##User 2:
+Verified in simple and advanced mode in command line compiler as well.
+
+##User 3:
+Seems RemoveUnusedVariables is the culprit.
+
+##User 3:
+I have a fix pending.
+
+##User 4:
+This issue was closed by revision r1674.
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 2 methods contributing to the bug.
+
+Bug 1: A bug is present in Class javascript.jscomp.RemoveUnusedVars.java in method interpretAssigns.
+Bug 2: A bug is present in Class javascript.jscomp.RemoveUnusedVars.java in method Assign.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: javascript.jscomp.RemoveUnusedVars.java
+
+public class RemoveUnusedVars {
+
+    * Traverses everything in the current scope and marks variables that
+       * are referenced.
+       *
+       * During traversal, we identify subtrees that will only be
+       * referenced if their enclosing variables are referenced. Instead of
+       * traversing those subtrees, we create a continuation for them,
+       * and traverse them lazily.
+    private void traverseNode(Node n, Node parent, Scope scope) {
+        int type = n.getType();
+        Var var = null;
+        switch (type) {
+          case Token.FUNCTION:
+            // If this function is a removable var, then create a continuation
+            // for it instead of traversing immediately.
+            if (NodeUtil.isFunctionDeclaration(n)) {
+              var = scope.getVar(n.getFirstChild().getString());
+            }
+    
+            if (var != null && isRemovableVar(var)) {
+              continuations.put(var, new Continuation(n, scope));
+            } else {
+              traverseFunction(n, scope);
+            }
+            return;
+    
+          case Token.ASSIGN:
+            Assign maybeAssign = Assign.maybeCreateAssign(n);
+            if (maybeAssign != null) {
+              // Put this in the assign map. It might count as a reference,
+              // but we won't know that until we have an index of all assigns.
+              var = scope.getVar(maybeAssign.nameNode.getString());
+              if (var != null) {
+                assignsByVar.put(var, maybeAssign);
+                assignsByNode.put(maybeAssign.nameNode, maybeAssign);
+    
+                if (isRemovableVar(var) &&
+                    !maybeAssign.mayHaveSecondarySideEffects) {
+                  // If the var is unreferenced and performing this assign has
+                  // no secondary side effects, then we can create a continuation
+                  // for it instead of traversing immediately.
+                  continuations.put(var, new Continuation(n, scope));
+                  return;
+                }
+              }
+            }
+            break;
+    
+          case Token.CALL:
+            // Look for calls to inheritance-defining calls (such as goog.inherits).
+            SubclassRelationship subclassRelationship =
+                codingConvention.getClassesDefinedByCall(n);
+            if (subclassRelationship != null) {
+              Var subclassVar = scope.getVar(subclassRelationship.subclassName);
+              // Don't try to track the inheritance calls for non-globals. It would
+              // be more correct to only not track when the subclass does not
+              // reference a constructor, but checking that it is a global is
+              // easier and mostly the same.
+              if (subclassVar != null && subclassVar.isGlobal()
+                  && !referenced.contains(subclassVar)) {
+                // Save a reference to the EXPR node.
+                inheritsCalls.put(subclassVar, parent);
+                continuations.put(subclassVar, new Continuation(n, scope));
+                return;
+              }
+            }
+            break;
+    
+          case Token.NAME:
+            var = scope.getVar(n.getString());
+            if (parent.isVar()) {
+              Node value = n.getFirstChild();
+              if (value != null && var != null && isRemovableVar(var) &&
+                  !NodeUtil.mayHaveSideEffects(value)) {
+                // If the var is unreferenced and creating its value has no side
+                // effects, then we can create a continuation for it instead
+                // of traversing immediately.
+                continuations.put(var, new Continuation(n, scope));
+                return;
+              }
+            } else {
+    
+              // If arguments is escaped, we just assume the worst and continue
+              // on all the parameters.
+              if ("arguments".equals(n.getString()) && scope.isLocal()) {
+                Node lp = scope.getRootNode().getFirstChild().getNext();
+                for (Node a = lp.getFirstChild(); a != null; a = a.getNext()) {
+                  markReferencedVar(scope.getVar(a.getString()));
+                }
+              }
+    
+              // All name references that aren't declarations or assigns
+              // are references to other vars.
+              if (var != null) {
+                // If that var hasn't already been marked referenced, then
+                // start tracking it.  If this is an assign, do nothing
+                // for now.
+                if (isRemovableVar(var)) {
+                  if (!assignsByNode.containsKey(n)) {
+                    markReferencedVar(var);
+                  }
+                } else {
+                  markReferencedVar(var);
+                }
+              }
+            }
+            break;
+        }
+    
+        for (Node c = n.getFirstChild(); c != null; c = c.getNext()) {
+          traverseNode(c, n, scope);
+        }
+      }
+
+    * Look at all the property assigns to all variables.
+       * These may or may not count as references. For example,
+       *
+       * <code>
+       * var x = {};
+       * x.foo = 3; // not a reference.
+       * var y = foo();
+       * y.foo = 3; // is a reference.
+       * </code>
+       *
+       * Interpreting assignments could mark a variable as referenced that
+       * wasn't referenced before, in order to keep it alive. Because we find
+       * references by lazily traversing subtrees, marking a variable as
+       * referenced could trigger new traversals of new subtrees, which could
+       * find new references.
+       *
+       * Therefore, this interpretation needs to be run to a fixed point.
+    private void interpretAssigns() {
+        boolean changes = false;
+        do {
+          changes = false;
+    
+          // We can't use traditional iterators and iterables for this list,
+          // because our lazily-evaluated continuations will modify it while
+          // we traverse it.
+          for (int current = 0; current < maybeUnreferenced.size(); current++) {
+            Var var = maybeUnreferenced.get(current);
+            if (referenced.contains(var)) {
+              maybeUnreferenced.remove(current);
+              current--;
+            } else {
+              boolean assignedToUnknownValue = false;
+              boolean hasPropertyAssign = false;
+    
+              if (var.getParentNode().isVar() &&
+                  !NodeUtil.isForIn(var.getParentNode().getParent())) {
+                Node value = var.getInitialValue();
+                assignedToUnknownValue = value != null &&
+                    !NodeUtil.isLiteralValue(value, true);
+              } else {
+                // This was initialized to a function arg or a catch param
+                // or a for...in variable.
+                assignedToUnknownValue = true;
+              }
+    
+              for (Assign assign : assignsByVar.get(var)) {
+                if (assign.isPropertyAssign) {
+                  hasPropertyAssign = true;
+                } else if (!NodeUtil.isLiteralValue(
+                    assign.assignNode.getLastChild(), true)) {
+                  assignedToUnknownValue = true;
+                }
+              }
+    
+              if (assignedToUnknownValue && hasPropertyAssign) {
+                changes = markReferencedVar(var) || changes;
+                maybeUnreferenced.remove(current);
+                current--;
+              }
+            }
+          }
+        } while (changes);
+      }
+
+    * Remove all assigns to a var.
+    private void removeAllAssigns(Var var) {
+        for (Assign assign : assignsByVar.get(var)) {
+          assign.remove();
+          compiler.reportCodeChange();
+        }
+      }
+
+    * Marks a var as referenced, recursing into any values of this var
+       * that we skipped.
+       * @return True if this variable had not been referenced before.
+    private boolean markReferencedVar(Var var) {
+        if (referenced.add(var)) {
+          for (Continuation c : continuations.get(var)) {
+            c.apply();
+          }
+          return true;
+        }
+        return false;
+      }
+
+    * Removes any vars in the scope that were not referenced. Removes any
+       * assignments to those variables as well.
+    private void removeUnreferencedVars() {
+        CodingConvention convention = codingConvention;
+    
+        for (Iterator<Var> it = maybeUnreferenced.iterator(); it.hasNext(); ) {
+          Var var = it.next();
+    
+          // Remove calls to inheritance-defining functions where the unreferenced
+          // class is the subclass.
+          for (Node exprCallNode : inheritsCalls.get(var)) {
+            NodeUtil.removeChild(exprCallNode.getParent(), exprCallNode);
+            compiler.reportCodeChange();
+          }
+    
+          // Regardless of what happens to the original declaration,
+          // we need to remove all assigns, because they may contain references
+          // to other unreferenced variables.
+          removeAllAssigns(var);
+    
+          compiler.addToDebugLog("Unreferenced var: " + var.name);
+          Node nameNode = var.nameNode;
+          Node toRemove = nameNode.getParent();
+          Node parent = toRemove.getParent();
+    
+          Preconditions.checkState(
+              toRemove.isVar() ||
+              toRemove.isFunction() ||
+              toRemove.isParamList() &&
+              parent.isFunction(),
+              "We should only declare vars and functions and function args");
+    
+          if (toRemove.isParamList() &&
+              parent.isFunction()) {
+            // Don't remove function arguments here. That's a special case
+            // that's taken care of in removeUnreferencedFunctionArgs.
+          } else if (NodeUtil.isFunctionExpression(toRemove)) {
+            if (!preserveFunctionExpressionNames) {
+              toRemove.getFirstChild().setString("");
+              compiler.reportCodeChange();
+            }
+            // Don't remove bleeding functions.
+          } else if (parent != null &&
+              parent.isFor() &&
+              parent.getChildCount() < 4) {
+            // foreach iterations have 3 children. Leave them alone.
+          } else if (toRemove.isVar() &&
+              nameNode.hasChildren() &&
+              NodeUtil.mayHaveSideEffects(nameNode.getFirstChild())) {
+            // If this is a single var declaration, we can at least remove the
+            // declaration itself and just leave the value, e.g.,
+            // var a = foo(); => foo();
+            if (toRemove.getChildCount() == 1) {
+              parent.replaceChild(toRemove,
+                  IR.exprResult(nameNode.removeFirstChild()));
+              compiler.reportCodeChange();
+            }
+          } else if (toRemove.isVar() &&
+              toRemove.getChildCount() > 1) {
+            // For var declarations with multiple names (i.e. var a, b, c),
+            // only remove the unreferenced name
+            toRemove.removeChild(nameNode);
+            compiler.reportCodeChange();
+          } else if (parent != null) {
+            NodeUtil.removeChild(parent, toRemove);
+            compiler.reportCodeChange();
+          }
+        }
+      }
+
+    Assign(Node assignNode, Node nameNode, boolean isPropertyAssign) {
+          Preconditions.checkState(NodeUtil.isAssignmentOp(assignNode));
+          this.assignNode = assignNode;
+          this.nameNode = nameNode;
+          this.isPropertyAssign = isPropertyAssign;
+    
+          this.maybeAliased = !assignNode.getParent().isExprResult();
+          this.mayHaveSecondarySideEffects =
+              maybeAliased ||
+              NodeUtil.mayHaveSideEffects(assignNode.getFirstChild()) ||
+              NodeUtil.mayHaveSideEffects(assignNode.getLastChild());
+        }
+
+    * If this is an assign to a variable or its property, return it.
+         * Otherwise, return null.
+    static Assign maybeCreateAssign(Node assignNode) {
+          Preconditions.checkState(NodeUtil.isAssignmentOp(assignNode));
+    
+          // Skip one level of GETPROPs or GETELEMs.
+          //
+          // Don't skip more than one level, because then we get into
+          // situations where assigns to properties of properties will always
+          // trigger side-effects, and the variable they're on cannot be removed.
+          boolean isPropAssign = false;
+          Node current = assignNode.getFirstChild();
+          if (NodeUtil.isGet(current)) {
+            current = current.getFirstChild();
+            isPropAssign = true;
+    
+            if (current.isGetProp() &&
+                current.getLastChild().getString().equals("prototype")) {
+              // Prototype properties sets should be considered like normal
+              // property sets.
+              current = current.getFirstChild();
+            }
+          }
+    
+          if (current.isName()) {
+            return new Assign(assignNode, current, isPropAssign);
+          }
+          return null;
+        }
+
+    * Replace the current assign with its right hand side.
+    void remove() {
+          Node parent = assignNode.getParent();
+          if (mayHaveSecondarySideEffects) {
+            Node replacement = assignNode.getLastChild().detachFromParent();
+    
+            // Aggregate any expressions in GETELEMs.
+            for (Node current = assignNode.getFirstChild();
+                 !current.isName();
+                 current = current.getFirstChild()) {
+              if (current.isGetElem()) {
+                replacement = IR.comma(
+                    current.getLastChild().detachFromParent(), replacement);
+                replacement.copyInformationFrom(current);
+              }
+            }
+    
+            parent.replaceChild(assignNode, replacement);
+          } else {
+            Node gramps = parent.getParent();
+            if (parent.isExprResult()) {
+              gramps.removeChild(parent);
+            } else {
+              parent.replaceChild(assignNode,
+                  assignNode.getLastChild().detachFromParent());
+            }
+          }
+        }
+
+}
+
+
+
+Patch for class javascript.jscomp.RemoveUnusedVars.java: 
+diff --git a/src/com/google/javascript/jscomp/RemoveUnusedVars.java b/src/com/google/javascript/jscomp/RemoveUnusedVars.java
+index c93a073..be72a58 100644
+--- a/src/com/google/javascript/jscomp/RemoveUnusedVars.java
++++ b/src/com/google/javascript/jscomp/RemoveUnusedVars.java
+@@ -729,7 +729,6 @@ class RemoveUnusedVars
+             assignedToUnknownValue = true;
+           }
+ 
+-          boolean maybeEscaped = false;
+           for (Assign assign : assignsByVar.get(var)) {
+             if (assign.isPropertyAssign) {
+               hasPropertyAssign = true;
+@@ -737,12 +736,9 @@ class RemoveUnusedVars
+                 assign.assignNode.getLastChild(), true)) {
+               assignedToUnknownValue = true;
+             }
+-            if (assign.maybeAliased) {
+-              maybeEscaped = true;
+-            }
+           }
+ 
+-          if ((assignedToUnknownValue || maybeEscaped) && hasPropertyAssign) {
++          if (assignedToUnknownValue && hasPropertyAssign) {
+             changes = markReferencedVar(var) || changes;
+             maybeUnreferenced.remove(current);
+             current--;
+@@ -905,7 +901,7 @@ class RemoveUnusedVars
+       this.nameNode = nameNode;
+       this.isPropertyAssign = isPropertyAssign;
+ 
+-      this.maybeAliased = NodeUtil.isExpressionResultUsed(assignNode);
++      this.maybeAliased = !assignNode.getParent().isExprResult();
+       this.mayHaveSecondarySideEffects =
+           maybeAliased ||
+           NodeUtil.mayHaveSideEffects(assignNode.getFirstChild()) ||
+
+
+
+
+
+
+
+Now, let's start:

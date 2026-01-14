@@ -1,0 +1,624 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : The given project that you should analyze is Closure, or more specifically compiler for the Closure. 
+This Summary describe what Closure is and the objective of the project ( Closure Compiler )
+
+A Closure in JavaScript is a function that retains access to its outer scope even after the outer function has finished execution. This is made possible by JavaScript's lexical scoping, which allows inner functions to capture and "remember" the variables of their parent functions.
+
+For example:
+
+function outer() {
+  let message = "Hello, World!";
+  function inner() {
+    console.log(message); // Inner function retains access to message
+  }
+  return inner;
+}
+const myClosure = outer();
+myClosure(); // Outputs: "Hello, World!"
+
+Here, myClosure retains access to message even though outer() has already finished execution.
+
+Closures have several practical applications, such as:
+
+1.Emulating private variables
+2.Creating function factories
+3.Handling event listeners and callbacks
+4.Maintaining independent states in loops
+
+Given project you have to debug, the Closure Compiler, is an advanced JavaScript compiler and optimizer. Unlike traditional compilers that translate source code into machine code, Closure Compiler processes JavaScript by:
+
+1.Removing dead code: Eliminates unused code to reduce file size.
+2.Minifying and renaming variables: Optimizes variable names to make JavaScript more efficient.
+3.Checking syntax and types: Performs type checking and warns about potential errors.
+4.Optimizing performance: Applies aggressive optimizations, particularly in its ADVANCED mode.
+
+
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <ErrorFunctionType>, summary : Represents a built-in error constructor in JavaScript with a function signature including optional parameters and a return type set to the instance type.
+ Class 2 : <Config>, summary : Provides configuration settings for AST factory during compilation, including language mode, JSDoc parsing, IDE mode, annotations, and ECMAScript feature support.
+ Class 3 : <FunctionParamBuilder>, summary : Constructs Rhino `Node` representations for JavaScript function parameters, managing required, optional, and variable-length arguments with order checks and support for copying specifications.
+ Class 4 : <UnionTypeBuilder>, summary : Constructs union types with alternate types, handling special cases and duplicates, while providing memoization for built types.
+ Class 5 : <ParserRunner>, summary : Configures and manages JavaScript code parsing with Rhino, handling different language modes, parsing to an AST, and supporting custom annotations and configurations.
+ Class 6 : <InstanceObjectType>, summary : Represents a function constructor, offering methods to access its prototype, reference name, check instance or array types, and override type-checking methods for native objects.
+ Class 7 : <ValueType>, summary : Represents basic value types in a type system with methods for type resolution, display name checks, and supports a visitor pattern for type relationships.
+ Class 8 : <PrototypeObjectType>, summary : Represents JavaScript object instances with prototype chains, enabling inheritance and property management to support type inference and optimization.
+ Class 9 : <IRFactory>, summary : Converts Rhino AST to Closure Compiler AST, handles JavaScript constructs and JSDoc, manages source information, and ensures compliance for optimization.
+ Class 10 : <JSTypeRegistry>, summary : Manages and resolves JavaScript types, supporting type inference, validation, and optimization in the Closure Compiler.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testDestructuringAssignForbidden4
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError
+
+--- Stack Trace ---
+--- com.google.javascript.jscomp.parsing.ParserTest::testDestructuringAssignForbidden4
+junit.framework.AssertionFailedError
+	at junit.framework.Assert.fail(Assert.java:55)
+	at junit.framework.Assert.assertTrue(Assert.java:22)
+	at junit.framework.Assert.assertTrue(Assert.java:31)
+	at junit.framework.TestCase.assertTrue(TestCase.java:201)
+	at com.google.javascript.jscomp.parsing.ParserTest.parseError(ParserTest.java:783)
+	at com.google.javascript.jscomp.parsing.ParserTest.testDestructuringAssignForbidden4(ParserTest.java:625)
+
+--- Test Function Code ---
+public void testDestructuringAssignForbidden4() {
+    parseError("[x, y] = foo();",
+
+--- Related Functions ---
+private void parseError(String string, String... errors) {
+    TestErrorReporter testErrorReporter = new TestErrorReporter(errors, null);
+    Node script = null;
+    try {
+      script = ParserRunner.parse(
+          "input", string, ParserRunner.createConfig(true, es5mode),
+          testErrorReporter, Logger.getAnonymousLogger());
+    } catch (IOException e) {
+      throw new RuntimeException(e);
+    }
+
+    // verifying that all warnings were seen
+    assertTrue(testErrorReporter.hasEncounteredAllErrors());
+    assertTrue(testErrorReporter.hasEncounteredAllWarnings());
+  }
+
+===========================
+
+
+
+
+###4. Bug Report : ### Issue Summary ###
+Invalid left-hand side of assignment not detected
+
+### Discussion ###
+
+##User 1:
+<b>What steps will reproduce the problem?</b>
+Compile this:
+  var x=0,y=1;x||y=8
+<b>What is the expected output? What do you see instead?</b>
+I expect an error, because this is parsed as (x||y)=8, which is an invalid left-hand side of an assignment. Instead, I get
+  var x=0,y=1;x||y=8;
+which, like the input, is invalid code.
+
+##User 2:
+related to 214
+
+##User 2:
+
+
+##User 2:
+
+
+##User 3:
+This issue was closed by revision r685.
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class javascript.jscomp.parsing.IRFactory.java in method processAssignment.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: javascript.jscomp.parsing.IRFactory.java
+
+public class IRFactory {
+
+    @Override
+        Node processArrayLiteral(ArrayLiteral literalNode) {
+          if (literalNode.isDestructuring()) {
+            reportDestructuringAssign(literalNode);
+          }
+    
+          Node node = newNode(Token.ARRAYLIT);
+          int skipCount = 0;
+          for (AstNode child : literalNode.getElements()) {
+            Node c = transform(child);
+            if (c.getType() == Token.EMPTY) {
+              skipCount++;
+            }
+            node.addChildToBack(c);
+    
+          }
+          if (skipCount > 0) {
+            int[] skipIndexes = new int[skipCount];
+            int i = 0;
+            int j = 0;
+            for (Node child : node.children()) {
+              if (child.getType() == Token.EMPTY) {
+                node.removeChild(child);
+                skipIndexes[j] = i;
+                j++;
+              }
+              i++;
+            }
+            node.putProp(Node.SKIP_INDEXES_PROP, skipIndexes);
+          }
+          return node;
+        }
+
+    @Override
+        Node processAssignment(Assignment assignmentNode) {
+          Node assign = processInfixExpression(assignmentNode);
+          return assign;
+        }
+
+    @Override
+        Node processFunctionCall(FunctionCall callNode) {
+          Node node = newNode(transformTokenType(callNode.getType()),
+                               transform(callNode.getTarget()));
+          for (AstNode child : callNode.getArguments()) {
+            node.addChildToBack(transform(child));
+          }
+    
+          int leftParamPos = callNode.getAbsolutePosition() + callNode.getLp();
+          node.setLineno(callNode.getLineno());
+          node.setCharno(position2charno(leftParamPos));
+          return node;
+        }
+
+    @Override
+        Node processInfixExpression(InfixExpression exprNode) {
+          Node n =  newNode(
+              transformTokenType(exprNode.getType()),
+              transform(exprNode.getLeft()),
+              transform(exprNode.getRight()));
+          // Set the line number here so we can fine-tune it in ways transform
+          // doesn't do.
+          n.setLineno(exprNode.getLineno());
+          // Position in new ASTNode is to start of expression, but old-fashioned
+          // line numbers from Node reference the operator token.  Add the offset
+          // to the operator to get the correct character number.
+          n.setCharno(position2charno(exprNode.getAbsolutePosition() +
+              exprNode.getOperatorPosition()));
+          return n;
+        }
+
+    void reportDestructuringAssign(AstNode node) {
+          errorReporter.error(
+              "destructuring assignment forbidden",
+              sourceName,
+              node.getLineno(), "", 0);
+        }
+
+    private static int transformTokenType(int token) {
+        switch (token) {
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ERROR:
+            return Token.ERROR;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.EOF:
+            return Token.EOF;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.EOL:
+            return Token.EOL;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ENTERWITH:
+            return Token.ENTERWITH;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.LEAVEWITH:
+            return Token.LEAVEWITH;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.RETURN:
+            return Token.RETURN;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.GOTO:
+            return Token.GOTO;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.IFEQ:
+            return Token.IFEQ;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.IFNE:
+            return Token.IFNE;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.SETNAME:
+            return Token.SETNAME;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.BITOR:
+            return Token.BITOR;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.BITXOR:
+            return Token.BITXOR;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.BITAND:
+            return Token.BITAND;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.EQ:
+            return Token.EQ;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.NE:
+            return Token.NE;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.LT:
+            return Token.LT;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.LE:
+            return Token.LE;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.GT:
+            return Token.GT;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.GE:
+            return Token.GE;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.LSH:
+            return Token.LSH;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.RSH:
+            return Token.RSH;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.URSH:
+            return Token.URSH;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ADD:
+            return Token.ADD;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.SUB:
+            return Token.SUB;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.MUL:
+            return Token.MUL;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.DIV:
+            return Token.DIV;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.MOD:
+            return Token.MOD;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.NOT:
+            return Token.NOT;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.BITNOT:
+            return Token.BITNOT;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.POS:
+            return Token.POS;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.NEG:
+            return Token.NEG;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.NEW:
+            return Token.NEW;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.DELPROP:
+            return Token.DELPROP;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.TYPEOF:
+            return Token.TYPEOF;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.GETPROP:
+            return Token.GETPROP;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.SETPROP:
+            return Token.SETPROP;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.GETELEM:
+            return Token.GETELEM;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.SETELEM:
+            return Token.SETELEM;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.CALL:
+            return Token.CALL;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.NAME:
+            return Token.NAME;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.NUMBER:
+            return Token.NUMBER;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.STRING:
+            return Token.STRING;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.NULL:
+            return Token.NULL;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.THIS:
+            return Token.THIS;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.FALSE:
+            return Token.FALSE;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.TRUE:
+            return Token.TRUE;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.SHEQ:
+            return Token.SHEQ;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.SHNE:
+            return Token.SHNE;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.REGEXP:
+            return Token.REGEXP;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.BINDNAME:
+            return Token.BINDNAME;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.THROW:
+            return Token.THROW;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.RETHROW:
+            return Token.RETHROW;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.IN:
+            return Token.IN;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.INSTANCEOF:
+            return Token.INSTANCEOF;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.LOCAL_LOAD:
+            return Token.LOCAL_LOAD;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.GETVAR:
+            return Token.GETVAR;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.SETVAR:
+            return Token.SETVAR;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.CATCH_SCOPE:
+            return Token.CATCH_SCOPE;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ENUM_INIT_KEYS:
+            return Token.ENUM_INIT_KEYS;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ENUM_INIT_VALUES:
+            return Token.ENUM_INIT_VALUES;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ENUM_NEXT:
+            return Token.ENUM_NEXT;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ENUM_ID:
+            return Token.ENUM_ID;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.THISFN:
+            return Token.THISFN;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.RETURN_RESULT:
+            return Token.RETURN_RESULT;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ARRAYLIT:
+            return Token.ARRAYLIT;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.OBJECTLIT:
+            return Token.OBJECTLIT;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.GET_REF:
+            return Token.GET_REF;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.SET_REF:
+            return Token.SET_REF;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.DEL_REF:
+            return Token.DEL_REF;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.REF_CALL:
+            return Token.REF_CALL;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.REF_SPECIAL:
+            return Token.REF_SPECIAL;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.DEFAULTNAMESPACE:
+            return Token.DEFAULTNAMESPACE;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ESCXMLTEXT:
+            return Token.ESCXMLTEXT;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ESCXMLATTR:
+            return Token.ESCXMLATTR;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.REF_MEMBER:
+            return Token.REF_MEMBER;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.REF_NS_MEMBER:
+            return Token.REF_NS_MEMBER;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.REF_NAME:
+            return Token.REF_NAME;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.REF_NS_NAME:
+            return Token.REF_NS_NAME;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.TRY:
+            return Token.TRY;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.SEMI:
+            return Token.SEMI;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.LB:
+            return Token.LB;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.RB:
+            return Token.RB;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.LC:
+            return Token.LC;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.RC:
+            return Token.RC;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.LP:
+            return Token.LP;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.RP:
+            return Token.RP;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.COMMA:
+            return Token.COMMA;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ASSIGN:
+            return Token.ASSIGN;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ASSIGN_BITOR:
+            return Token.ASSIGN_BITOR;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ASSIGN_BITXOR:
+            return Token.ASSIGN_BITXOR;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ASSIGN_BITAND:
+            return Token.ASSIGN_BITAND;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ASSIGN_LSH:
+            return Token.ASSIGN_LSH;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ASSIGN_RSH:
+            return Token.ASSIGN_RSH;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ASSIGN_URSH:
+            return Token.ASSIGN_URSH;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ASSIGN_ADD:
+            return Token.ASSIGN_ADD;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ASSIGN_SUB:
+            return Token.ASSIGN_SUB;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ASSIGN_MUL:
+            return Token.ASSIGN_MUL;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ASSIGN_DIV:
+            return Token.ASSIGN_DIV;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ASSIGN_MOD:
+            return Token.ASSIGN_MOD;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.HOOK:
+            return Token.HOOK;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.COLON:
+            return Token.COLON;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.OR:
+            return Token.OR;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.AND:
+            return Token.AND;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.INC:
+            return Token.INC;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.DEC:
+            return Token.DEC;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.DOT:
+            return Token.DOT;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.FUNCTION:
+            return Token.FUNCTION;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.EXPORT:
+            return Token.EXPORT;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.IMPORT:
+            return Token.IMPORT;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.IF:
+            return Token.IF;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.ELSE:
+            return Token.ELSE;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.SWITCH:
+            return Token.SWITCH;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.CASE:
+            return Token.CASE;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.DEFAULT:
+            return Token.DEFAULT;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.WHILE:
+            return Token.WHILE;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.DO:
+            return Token.DO;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.FOR:
+            return Token.FOR;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.BREAK:
+            return Token.BREAK;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.CONTINUE:
+            return Token.CONTINUE;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.VAR:
+            return Token.VAR;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.WITH:
+            return Token.WITH;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.CATCH:
+            return Token.CATCH;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.FINALLY:
+            return Token.FINALLY;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.VOID:
+            return Token.VOID;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.RESERVED:
+            return Token.RESERVED;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.EMPTY:
+            return Token.EMPTY;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.BLOCK:
+            return Token.BLOCK;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.LABEL:
+            return Token.LABEL;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.TARGET:
+            return Token.TARGET;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.LOOP:
+            return Token.LOOP;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.EXPR_VOID:
+          case com.google.javascript.jscomp.mozilla.rhino.Token.EXPR_RESULT:
+            return Token.EXPR_RESULT;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.JSR:
+            return Token.JSR;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.SCRIPT:
+            return Token.SCRIPT;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.TYPEOFNAME:
+            return Token.TYPEOFNAME;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.USE_STACK:
+            return Token.USE_STACK;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.SETPROP_OP:
+            return Token.SETPROP_OP;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.SETELEM_OP:
+            return Token.SETELEM_OP;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.LOCAL_BLOCK:
+            return Token.LOCAL_BLOCK;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.SET_REF_OP:
+            return Token.SET_REF_OP;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.DOTDOT:
+            return Token.DOTDOT;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.COLONCOLON:
+            return Token.COLONCOLON;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.XML:
+            return Token.XML;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.DOTQUERY:
+            return Token.DOTQUERY;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.XMLATTR:
+            return Token.XMLATTR;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.XMLEND:
+            return Token.XMLEND;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.TO_OBJECT:
+            return Token.TO_OBJECT;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.TO_DOUBLE:
+            return Token.TO_DOUBLE;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.GET:
+            return Token.GET;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.SET:
+            return Token.SET;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.CONST:
+            return Token.CONST;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.SETCONST:
+            return Token.SETCONST;
+          case com.google.javascript.jscomp.mozilla.rhino.Token.DEBUGGER:
+            return Token.DEBUGGER;
+        }
+    
+        // Token without name
+        throw new IllegalStateException(String.valueOf(token));
+      }
+
+    private Node newNode(int type, Node child1) {
+        return new Node(type, child1).clonePropsFrom(templateNode);
+      }
+
+}
+
+
+
+Patch for class javascript.jscomp.parsing.IRFactory.java: 
+diff --git a/src/com/google/javascript/jscomp/parsing/IRFactory.java b/src/com/google/javascript/jscomp/parsing/IRFactory.java
+index d2a4e5d..cca8d9b 100644
+--- a/src/com/google/javascript/jscomp/parsing/IRFactory.java
++++ b/src/com/google/javascript/jscomp/parsing/IRFactory.java
+@@ -338,13 +338,6 @@ public class IRFactory {
+     @Override
+     Node processAssignment(Assignment assignmentNode) {
+       Node assign = processInfixExpression(assignmentNode);
+-      Node target = assign.getFirstChild();
+-      if (!validAssignmentTarget(target)) {
+-        errorReporter.error(
+-          "invalid assignment target",
+-          sourceName,
+-          target.getLineno(), "", 0);
+-      }
+       return assign;
+     }
+ 
+@@ -801,17 +794,6 @@ public class IRFactory {
+         operand.setDouble(-operand.getDouble());
+         return operand;
+       } else {
+-        if (type == Token.INC || type == Token.DEC) {
+-          if (!validAssignmentTarget(operand)) {
+-            String msg = (type == Token.INC)
+-                ? "invalid increment target"
+-                : "invalid decrement target";
+-            errorReporter.error(
+-              msg,
+-              sourceName,
+-              operand.getLineno(), "", 0);
+-          }
+-        }
+ 
+         Node node = newNode(type, operand);
+         if (exprNode.isPostfix()) {
+@@ -821,15 +803,6 @@ public class IRFactory {
+       }
+     }
+ 
+-    private boolean validAssignmentTarget(Node target) {
+-      switch (target.getType()) {
+-        case Token.NAME:
+-        case Token.GETPROP:
+-        case Token.GETELEM:
+-          return true;
+-      }
+-      return false;
+-    }
+ 
+     @Override
+     Node processVariableDeclaration(VariableDeclaration declarationNode) {
+
+
+
+
+
+
+
+Now, let's start:

@@ -1,0 +1,41 @@
+# Bug Report
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case:
+The test case `testExtremeValues` is aimed at verifying the correct behavior of the cumulative distribution function (CDF) of the `NormalDistribution` class when extreme values are used as input. Specifically, it checks that the function handles significantly large or small inputs without resulting in convergence issues.
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior**: The CDF calculation should handle extreme values gracefully. For inputs deviating beyond 20 standard deviations from the mean, the function should return a value of 0 or 1 for negative or positive extreme values, respectively.
+- **Actual Behavior**: The test fails and throws a `MaxIterationsExceededException`, indicating that the maximum number of iterations (10,000) for the underlying calculation was exceeded. The stack trace shows that the failure originated from the `cumulativeProbability` method, which in turn calls the `erf` method from the `Erf` class.
+
+#### Key Observations:
+- The `MaxIterationsExceededException` occurs when the input values for x, which are significantly far from the mean (for example, ±100), lead to a failure in the convergence of the internal numerical calculation.
+- The stack trace points from `NormalDistributionImpl.cumulativeProbability` down to `Gamma.regularizedGammaP`, indicating potential issues in the Gamma function's ability to compute values accurately for extreme inputs.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries:
+The class primarily involved in this bug is:
+- **Class**: `NormalDistributionImpl`
+  - **Path**: `commons.math.distribution.NormalDistributionImpl.java`
+  - **Functionality Relevance**: This class implements methods for Gaussian distribution including CDF functionalities. It connects to the `Erf` class for error function calculations which are crucial for the CDF evaluation.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods:
+- **Method**: `cumulativeProbability(double x)` in `NormalDistributionImpl`
+  - **Functionality**: Computes the CDF for a normal distribution. Given `x`, the method calculates how likely a standard normal random variable is less than or equal to `x`.
+  - **Bug Description**: It fails to handle extreme values correctly, leading to excessive iterations in the call to the `Erf.erf` function.
+
+#### Review of Bug Patch:
+The provided patch modifies the `cumulativeProbability` method:
+- **Original Logic**: Previously, the method would throw a `MaxIterationsExceededException` if the calculation could not converge, even when the value of `x` was substantially beyond the mean (i.e., ±20 standard deviations).
+- **Patch Changes**:
+  - The try-catch around the call to `Erf.erf` has been removed. Instead, the logic now directly returns 0 or 1 for extreme values, without triggering a convergence failure.
+  - The addition of this logic allows the function to return 0 for values much less than the mean and 1 for values much greater, providing a more robust handling of extreme inputs without risking infinite iterations or additional exceptions.
+
+### 4. Summary of the Bug
+The bug in the `NormalDistributionImpl` class, specifically in the `cumulativeProbability` method, is related to how extreme values are processed. When `x` is more than 20 standard deviations away from the mean, the function was failing to catch this scenario properly and would lead to a `MaxIterationsExceededException`. The applied patch addresses this by implementing conditional checks for extreme values and returning appropriate results directly, hence solving the issue while ensuring no excessive iterations occur.
+
+This fix enhances the robustness of the cumulative probability function and prevents the confusion and potential failure pathways previously observed during its execution with extreme inputs.

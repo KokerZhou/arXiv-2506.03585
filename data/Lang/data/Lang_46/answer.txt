@@ -1,0 +1,46 @@
+# Bug Report: Apache Commons Lang
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The failing test case, `testEscapeJavaWithSlash`, is intended to verify that the method `StringEscapeUtils.escapeJava(String)` correctly escapes characters in a given string according to Java's escaping rules. Specifically, it checks that the character '/' is not erroneously escaped.
+
+### Expected vs Actual Behavior
+- **Expected Behavior**: The test expects the output of the `escapeJava` method to be the same as the input string, which contains a slash ("/"). Thus, for the input "String with a slash (/) in it", the expected output should be "String with a slash (/) in it".
+- **Actual Behavior**: The actual output of the `escapeJava` method returns "String with a slash ([\]/) in it", indicating that the slash has been erroneously escaped to "\/".
+
+**Failure Reason**:
+The failure reason is indicated by the `ComparisonFailure` exception that highlights the difference between the expected and actual output. A stack trace reveals the assertion failure occurring at line 113 in `StringEscapeUtilsTest.java`.
+
+### Key Observations
+- The error message indicates a change in behavior of the method after the release of version 2.4, where escaping '/' was introduced. This is contrary to the expected Java handling where '/' does not require escaping.
+- The test's accompanying Javadoc refers to a previous issue (`LANG-363`), suggesting that the current behavior could be an unintended side effect of modifications made during that fix.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The relevant class involved in the bug is `StringEscapeUtils` located within the path `commons.lang.StringEscapeUtils.java`. This utility class is responsible for methods related to escaping and unescaping characters in strings. The test case logically points to this class since it directly calls the `escapeJava` method from the `StringEscapeUtils` class, which is central to the bug.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+1. **Method**: `escapeJava(String str)`
+   - **Functionality**: This method is designed to return the escaped version of the input string according to Java's escaping rules. In this case, it incorrectly adds escaping for the '/' character as a side effect since it delegates to `escapeJavaStyleString`.
+   
+2. **Method**: `escapeJavaStyleString(Writer out, String str, boolean escapeSingleQuote, boolean escapeForwardSlash)`
+   - **Functionality**: This worker method is supposed to analyze the characters of the input string and apply escaping rules. Here, it presents a local handling for characters, mistakenly adding logic to escape the '/' character when it shouldn't.
+
+3. **Method**: `escapeJavaStyleString(String str, boolean escapeSingleQuotes, boolean escapeForwardSlash)`
+   - **Functionality**: This overloaded method should serve as a forwarding mechanism to another version. The fault arises because of how it's interacting with its parameter signaling whether to escape slashes.
+
+### Review of Bug Patch
+The proposed patch aims to fix the aforementioned issues:
+
+- The `escapeJava` and `escapeJavaStyleString` methods were revised such that `escapeForwardSlash` is removed as an argument, and the logic that decided to escape '/' based on this flag is removed. Thus, when `escapeJava` is called with its previously designated inputs, it should no longer escape '/'. 
+
+- Patching the methods ensures that subsequent calls process escaping correctly as per Java's specification. The combination of these changes rectifies the erroneous behavior where '/' was unnecessarily escaping, reinstating the expected output in `testEscapeJavaWithSlash`.
+
+## 4. Summary of the Bug
+In summary, the bug in `StringEscapeUtils.escapeJava` arises from the inappropriate escape handling of the '/' character introduced in version 2.4. This wrong behavior is confirmed by the failing test case that demonstrates a mismatch between the expected and actual outputs. The bug resulted from modifications linked to prior issue resolutions (see `LANG-363`), leading to unintended consequences concerning character escaping rules.
+
+The patch proposed effectively addresses this issue by streamlining the escape logic, ensuring that the '/' character does not get escaped and restoring the intended functionality of the `escapeJava` method. This will bring the method's implementation back in line with Java's established string escaping guidelines, ensuring proper functionality and reliability of the library in handling string characters.

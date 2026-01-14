@@ -1,0 +1,601 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Review of Apache Commons Lang
+
+Overview
+Apache Commons Lang is a Java library that enhances the core functionality of the java.lang package by providing utility classes for various programming needs. It is designed to simplify and optimize Java development by reducing boilerplate code and offering convenient methods for common tasks.
+
+Core Functionality
+Apache Commons Lang offers a broad range of utilities that improve code efficiency and maintainability. The library provides enhanced support for text processing, system utilities, date and time manipulation, object handling, and reflection.
+
+Text and String Manipulation
+
+Provides advanced string handling methods such as trimming, padding, splitting, joining, and escaping.
+
+Offers utilities for case conversion, abbreviations, and word-wrapping to facilitate text processing.
+
+System and Environment Utilities
+
+Facilitates access to system properties, Java version detection, and environment variables.
+
+Includes utilities for handling process-related operations and checking runtime conditions.
+
+Date and Time Utilities
+
+Enhances date formatting and parsing with caching mechanisms to optimize performance.
+
+Provides convenient methods for working with durations and date calculations.
+
+Object and Reflection Utilities
+
+Offers safe comparison methods, null handling, and object serialization.
+
+Supports deep cloning, hash code generation, and reflection-based property manipulation.
+
+Enhancing Code Maintainability
+
+Reduces repetitive code by offering common utility methods.
+
+Improves readability and maintainability through standardized solutions for common problems.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <StringUtils>, summary : Provides utility methods for string manipulation, ensuring null-safe operations for tasks like checking emptiness, trimming, case conversion, searching, splitting, joining, and padding.
+ Class 2 : <ArrayUtils>, summary : Provides utility methods for array operations, including cloning, reversing, equality checking, searching, and type conversion for both primitive and object arrays.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testContainsNone_CharArrayWithSupplementaryChars
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError: expected:<true> but was:<false>
+
+--- Stack Trace ---
+--- org.apache.commons.lang3.StringUtilsEqualsIndexOfTest::testContainsNone_CharArrayWithSupplementaryChars
+junit.framework.AssertionFailedError: expected:<true> but was:<false>
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.Assert.failNotEquals(Assert.java:329)
+	at junit.framework.Assert.assertEquals(Assert.java:78)
+	at junit.framework.Assert.assertEquals(Assert.java:174)
+	at junit.framework.Assert.assertEquals(Assert.java:181)
+	at junit.framework.TestCase.assertEquals(TestCase.java:341)
+	at org.apache.commons.lang3.StringUtilsEqualsIndexOfTest.testContainsNone_CharArrayWithSupplementaryChars(StringUtilsEqualsIndexOfTest.java:327)
+
+--- Test Function Code ---
+/**
+     * See http://java.sun.com/developer/technicalArticles/Intl/Supplementary/
+     */
+    public void testContainsNone_CharArrayWithSupplementaryChars() {
+        assertEquals(false, StringUtils.containsNone(CharU20000 + CharU20001, CharU20000.toCharArray()));
+        assertEquals(false, StringUtils.containsNone(CharU20000 + CharU20001, CharU20001.toCharArray()));
+        assertEquals(false, StringUtils.containsNone(CharU20000, CharU20000.toCharArray()));
+        // Sanity check:
+        assertEquals(-1, CharU20000.indexOf(CharU20001));
+        assertEquals(0, CharU20000.indexOf(CharU20001.charAt(0)));
+        assertEquals(-1, CharU20000.indexOf(CharU20001.charAt(1)));
+        // Test:
+        assertEquals(true, StringUtils.containsNone(CharU20000, CharU20001.toCharArray()));
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[LANG-607] StringUtils methods do not handle Unicode 2.0+ supplementary characters correctly. - ASF JIRA
+Description:
+StringUtils.containsAny methods incorrectly matches Unicode 2.0+ supplementary characters.
+For example, define a test fixture to be the Unicode character U+20000 where U+20000 is written in Java source as "\uD840\uDC00"
+	private static final String CharU20000 = "\uD840\uDC00";
+	private static final String CharU20001 = "\uD840\uDC01";
+You can see Unicode supplementary characters correctly implemented in the JRE call:
+	assertEquals(-1, CharU20000.indexOf(CharU20001));
+But this is broken:
+	assertEquals(false, StringUtils.containsAny(CharU20000, CharU20001));
+	assertEquals(false, StringUtils.containsAny(CharU20001, CharU20000));
+This is fine:
+	assertEquals(true, StringUtils.contains(CharU20000 + CharU20001, CharU20000));
+	assertEquals(true, StringUtils.contains(CharU20000 + CharU20001, CharU20001));
+	assertEquals(true, StringUtils.contains(CharU20000, CharU20000));
+	assertEquals(false, StringUtils.contains(CharU20000, CharU20001));
+because the method calls the JRE to perform the match.
+More than you want to know:
+http://java.sun.com/developer/technicalArticles/Intl/Supplementary/
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 6 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.lang3.StringUtils.java in method containsNone.
+Bug 2: A bug is present in Class commons.lang3.StringUtils.java in method indexOfAny.
+Bug 3: A bug is present in Class commons.lang3.StringUtils.java in method containsAny.
+Bug 4: A bug is present in Class commons.lang3.StringUtils.java in method indexOfAnyBut.
+Bug 5: A bug is present in Class commons.lang3.StringUtils.java in method containsAny.
+Bug 6: A bug is present in Class commons.lang3.StringUtils.java in method indexOfAnyBut.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: commons.lang3.StringUtils.java
+
+public class StringUtils {
+
+    * <p>Checks if a CharSequence is empty ("") or null.</p>
+         *
+         * <pre>
+         * StringUtils.isEmpty(null)      = true
+         * StringUtils.isEmpty("")        = true
+         * StringUtils.isEmpty(" ")       = false
+         * StringUtils.isEmpty("bob")     = false
+         * StringUtils.isEmpty("  bob  ") = false
+         * </pre>
+         *
+         * <p>NOTE: This method changed in Lang version 2.0.
+         * It no longer trims the CharSequence.
+         * That functionality is available in isBlank().</p>
+         *
+         * @param cs  the CharSequence to check, may be null
+         * @return <code>true</code> if the CharSequence is empty or null
+    public static boolean isEmpty(CharSequence cs) {
+            return cs == null || cs.length() == 0;
+        }
+
+    * <p>Search a CharSequence to find the first index of any
+         * character in the given set of characters.</p>
+         *
+         * <p>A <code>null</code> String will return <code>-1</code>.
+         * A <code>null</code> or zero length search array will return <code>-1</code>.</p>
+         *
+         * <pre>
+         * StringUtils.indexOfAny(null, *)                = -1
+         * StringUtils.indexOfAny("", *)                  = -1
+         * StringUtils.indexOfAny(*, null)                = -1
+         * StringUtils.indexOfAny(*, [])                  = -1
+         * StringUtils.indexOfAny("zzabyycdxx",['z','a']) = 0
+         * StringUtils.indexOfAny("zzabyycdxx",['b','y']) = 3
+         * StringUtils.indexOfAny("aba", ['z'])           = -1
+         * </pre>
+         *
+         * @param cs  the CharSequence to check, may be null
+         * @param searchChars  the chars to search for, may be null
+         * @return the index of any of the chars, -1 if no match or null input
+         * @since 2.0
+    public static int indexOfAny(CharSequence cs, char[] searchChars) {
+            if (isEmpty(cs) || ArrayUtils.isEmpty(searchChars)) {
+                return INDEX_NOT_FOUND;
+            }
+            int csLen = cs.length();
+            int searchLen = searchChars.length;
+            for (int i = 0; i < csLen; i++) {
+                char ch = cs.charAt(i);
+                for (int j = 0; j < searchLen; j++) {
+                    if (searchChars[j] == ch) {
+                            // ch is a supplementary character
+                            return i;
+                    }
+                }
+            }
+            return INDEX_NOT_FOUND;
+        }
+
+    * <p>Search a CharSequence to find the first index of any
+         * character in the given set of characters.</p>
+         *
+         * <p>A <code>null</code> String will return <code>-1</code>.
+         * A <code>null</code> search string will return <code>-1</code>.</p>
+         *
+         * <pre>
+         * StringUtils.indexOfAny(null, *)            = -1
+         * StringUtils.indexOfAny("", *)              = -1
+         * StringUtils.indexOfAny(*, null)            = -1
+         * StringUtils.indexOfAny(*, "")              = -1
+         * StringUtils.indexOfAny("zzabyycdxx", "za") = 0
+         * StringUtils.indexOfAny("zzabyycdxx", "by") = 3
+         * StringUtils.indexOfAny("aba","z")          = -1
+         * </pre>
+         *
+         * @param cs  the CharSequence to check, may be null
+         * @param searchChars  the chars to search for, may be null
+         * @return the index of any of the chars, -1 if no match or null input
+         * @since 2.0
+    public static int indexOfAny(CharSequence cs, String searchChars) {
+            if (isEmpty(cs) || isEmpty(searchChars)) {
+                return INDEX_NOT_FOUND;
+            }
+            return indexOfAny(cs, searchChars.toCharArray());
+        }
+
+    * <p>Checks if the CharSequence contains any character in the given
+         * set of characters.</p>
+         *
+         * <p>A <code>null</code> CharSequence will return <code>false</code>.
+         * A <code>null</code> or zero length search array will return <code>false</code>.</p>
+         *
+         * <pre>
+         * StringUtils.containsAny(null, *)                = false
+         * StringUtils.containsAny("", *)                  = false
+         * StringUtils.containsAny(*, null)                = false
+         * StringUtils.containsAny(*, [])                  = false
+         * StringUtils.containsAny("zzabyycdxx",['z','a']) = true
+         * StringUtils.containsAny("zzabyycdxx",['b','y']) = true
+         * StringUtils.containsAny("aba", ['z'])           = false
+         * </pre>
+         *
+         * @param cs  the CharSequence to check, may be null
+         * @param searchChars  the chars to search for, may be null
+         * @return the <code>true</code> if any of the chars are found,
+         * <code>false</code> if no match or null input
+         * @since 2.4
+    public static boolean containsAny(CharSequence cs, char[] searchChars) {
+            if (isEmpty(cs) || ArrayUtils.isEmpty(searchChars)) {
+                return false;
+            }
+            int csLength = cs.length();
+            int searchLength = searchChars.length;
+            int csLast = csLength - 1;
+            int searchLast = searchLength - 1;
+            for (int i = 0; i < csLength; i++) {
+                char ch = cs.charAt(i);
+                for (int j = 0; j < searchLength; j++) {
+                    if (searchChars[j] == ch) {
+                        if (i < csLast && j < searchLast && ch >= Character.MIN_HIGH_SURROGATE && ch <= Character.MAX_HIGH_SURROGATE) {
+                                // missing low surrogate, fine, like String.indexOf(String)
+                            if (searchChars[j + 1] == cs.charAt(i + 1)) {
+                                return true;
+                            }
+                        } else {
+                            // ch is in the Basic Multilingual Plane
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+    * <p>
+         * Checks if the CharSequence contains any character in the given set of characters.
+         * </p>
+         * 
+         * <p>
+         * A <code>null</code> CharSequence will return <code>false</code>. A <code>null</code> search CharSequence will return
+         * <code>false</code>.
+         * </p>
+         * 
+         * <pre>
+         * StringUtils.containsAny(null, *)            = false
+         * StringUtils.containsAny("", *)              = false
+         * StringUtils.containsAny(*, null)            = false
+         * StringUtils.containsAny(*, "")              = false
+         * StringUtils.containsAny("zzabyycdxx", "za") = true
+         * StringUtils.containsAny("zzabyycdxx", "by") = true
+         * StringUtils.containsAny("aba","z")          = false
+         * </pre>
+         * 
+         * @param cs
+         *            the CharSequence to check, may be null
+         * @param searchChars
+         *            the chars to search for, may be null
+         * @return the <code>true</code> if any of the chars are found, <code>false</code> if no match or null input
+         * @since 2.4
+    public static boolean containsAny(CharSequence cs, String searchChars) {
+            if (searchChars == null) {
+                return false;
+            }
+            return containsAny(cs, searchChars.toCharArray());
+        }
+
+    * <p>Searches a CharSequence to find the first index of any
+         * character not in the given set of characters.</p>
+         *
+         * <p>A <code>null</code> CharSequence will return <code>-1</code>.
+         * A <code>null</code> or zero length search array will return <code>-1</code>.</p>
+         *
+         * <pre>
+         * StringUtils.indexOfAnyBut(null, *)           = -1
+         * StringUtils.indexOfAnyBut("", *)             = -1
+         * StringUtils.indexOfAnyBut(*, null)           = -1
+         * StringUtils.indexOfAnyBut(*, [])             = -1
+         * StringUtils.indexOfAnyBut("zzabyycdxx",'za') = 3
+         * StringUtils.indexOfAnyBut("zzabyycdxx", '')  = 0
+         * StringUtils.indexOfAnyBut("aba", 'ab')       = -1
+         * </pre>
+         *
+         * @param cs  the CharSequence to check, may be null
+         * @param searchChars  the chars to search for, may be null
+         * @return the index of any of the chars, -1 if no match or null input
+         * @since 2.0
+    public static int indexOfAnyBut(CharSequence cs, char[] searchChars) {
+            if (isEmpty(cs) || ArrayUtils.isEmpty(searchChars)) {
+                return INDEX_NOT_FOUND;
+            }
+            int csLen = cs.length();
+            int searchLen = searchChars.length;
+            outer:
+            for (int i = 0; i < csLen; i++) {
+                char ch = cs.charAt(i);
+                for (int j = 0; j < searchLen; j++) {
+                    if (searchChars[j] == ch) {
+                            continue outer;
+                    }
+                }
+                return i;
+            }
+            return INDEX_NOT_FOUND;
+        }
+
+    * <p>Search a String to find the first index of any
+         * character not in the given set of characters.</p>
+         *
+         * <p>A <code>null</code> String will return <code>-1</code>.
+         * A <code>null</code> search string will return <code>-1</code>.</p>
+         *
+         * <pre>
+         * StringUtils.indexOfAnyBut(null, *)            = -1
+         * StringUtils.indexOfAnyBut("", *)              = -1
+         * StringUtils.indexOfAnyBut(*, null)            = -1
+         * StringUtils.indexOfAnyBut(*, "")              = -1
+         * StringUtils.indexOfAnyBut("zzabyycdxx", "za") = 3
+         * StringUtils.indexOfAnyBut("zzabyycdxx", "")   = 0
+         * StringUtils.indexOfAnyBut("aba","ab")         = -1
+         * </pre>
+         *
+         * @param str  the String to check, may be null
+         * @param searchChars  the chars to search for, may be null
+         * @return the index of any of the chars, -1 if no match or null input
+         * @since 2.0
+    public static int indexOfAnyBut(String str, String searchChars) {
+            if (isEmpty(str) || isEmpty(searchChars)) {
+                return INDEX_NOT_FOUND;
+            }
+            int strLen = str.length();
+            for (int i = 0; i < strLen; i++) {
+                char ch = str.charAt(i);
+                if (searchChars.indexOf(ch) < 0) {
+                        return i;
+                }
+            }
+            return INDEX_NOT_FOUND;
+        }
+
+    * <p>Checks that the CharSequence does not contain certain characters.</p>
+         *
+         * <p>A <code>null</code> CharSequence will return <code>true</code>.
+         * A <code>null</code> invalid character array will return <code>true</code>.
+         * An empty CharSequence (length()=0) always returns true.</p>
+         *
+         * <pre>
+         * StringUtils.containsNone(null, *)       = true
+         * StringUtils.containsNone(*, null)       = true
+         * StringUtils.containsNone("", *)         = true
+         * StringUtils.containsNone("ab", '')      = true
+         * StringUtils.containsNone("abab", 'xyz') = true
+         * StringUtils.containsNone("ab1", 'xyz')  = true
+         * StringUtils.containsNone("abz", 'xyz')  = false
+         * </pre>
+         *
+         * @param cs  the CharSequence to check, may be null
+         * @param searchChars  an array of invalid chars, may be null
+         * @return true if it contains none of the invalid chars, or is null
+         * @since 2.0
+    public static boolean containsNone(CharSequence cs, char[] searchChars) {
+            if (cs == null || searchChars == null) {
+                return true;
+            }
+            int csLen = cs.length();
+            int searchLen = searchChars.length;
+            for (int i = 0; i < csLen; i++) {
+                char ch = cs.charAt(i);
+                for (int j = 0; j < searchLen; j++) {
+                    if (searchChars[j] == ch) {
+                                // missing low surrogate, fine, like String.indexOf(String)
+                            // ch is in the Basic Multilingual Plane
+                            return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+    * <p>Checks that the CharSequence does not contain certain characters.</p>
+         *
+         * <p>A <code>null</code> CharSequence will return <code>true</code>.
+         * A <code>null</code> invalid character array will return <code>true</code>.
+         * An empty String ("") always returns true.</p>
+         *
+         * <pre>
+         * StringUtils.containsNone(null, *)       = true
+         * StringUtils.containsNone(*, null)       = true
+         * StringUtils.containsNone("", *)         = true
+         * StringUtils.containsNone("ab", "")      = true
+         * StringUtils.containsNone("abab", "xyz") = true
+         * StringUtils.containsNone("ab1", "xyz")  = true
+         * StringUtils.containsNone("abz", "xyz")  = false
+         * </pre>
+         *
+         * @param cs  the CharSequence to check, may be null
+         * @param invalidChars  a String of invalid chars, may be null
+         * @return true if it contains none of the invalid chars, or is null
+         * @since 2.0
+    public static boolean containsNone(CharSequence cs, String invalidChars) {
+            if (cs == null || invalidChars == null) {
+                return true;
+            }
+            return containsNone(cs, invalidChars.toCharArray());
+        }
+
+}
+
+
+
+Patch for class commons.lang3.StringUtils.java: 
+diff --git a/src/main/java/org/apache/commons/lang3/StringUtils.java b/src/main/java/org/apache/commons/lang3/StringUtils.java
+index da86fdb..dd2f5cf 100644
+--- a/src/main/java/org/apache/commons/lang3/StringUtils.java
++++ b/src/main/java/org/apache/commons/lang3/StringUtils.java
+@@ -1373,21 +1373,13 @@ public class StringUtils {
+             return INDEX_NOT_FOUND;
+         }
+         int csLen = cs.length();
+-        int csLast = csLen - 1;
+         int searchLen = searchChars.length;
+-        int searchLast = searchLen - 1;
+         for (int i = 0; i < csLen; i++) {
+             char ch = cs.charAt(i);
+             for (int j = 0; j < searchLen; j++) {
+                 if (searchChars[j] == ch) {
+-                    if (i < csLast && j < searchLast && Character.isHighSurrogate(ch)) {
+                         // ch is a supplementary character
+-                        if (searchChars[j + 1] == cs.charAt(i + 1)) {
+-                            return i;
+-                        }
+-                    } else {
+                         return i;
+-                    }
+                 }
+             }
+         }
+@@ -1448,7 +1440,7 @@ public class StringUtils {
+      * <code>false</code> if no match or null input
+      * @since 2.4
+      */
+-    public static boolean containsAny(String cs, char[] searchChars) {
++    public static boolean containsAny(CharSequence cs, char[] searchChars) {
+         if (isEmpty(cs) || ArrayUtils.isEmpty(searchChars)) {
+             return false;
+         }
+@@ -1460,12 +1452,9 @@ public class StringUtils {
+             char ch = cs.charAt(i);
+             for (int j = 0; j < searchLength; j++) {
+                 if (searchChars[j] == ch) {
+-                    if (Character.isHighSurrogate(ch)) {
+-                        if (j == searchLast) {
++                    if (i < csLast && j < searchLast && ch >= Character.MIN_HIGH_SURROGATE && ch <= Character.MAX_HIGH_SURROGATE) {
+                             // missing low surrogate, fine, like String.indexOf(String)
+-                            return true;
+-                        }
+-                        if (i < csLast && searchChars[j + 1] == cs.charAt(i + 1)) {
++                        if (searchChars[j + 1] == cs.charAt(i + 1)) {
+                             return true;
+                         }
+                     } else {
+@@ -1505,7 +1494,7 @@ public class StringUtils {
+      * @return the <code>true</code> if any of the chars are found, <code>false</code> if no match or null input
+      * @since 2.4
+      */
+-    public static boolean containsAny(String cs, String searchChars) {
++    public static boolean containsAny(CharSequence cs, String searchChars) {
+         if (searchChars == null) {
+             return false;
+         }
+@@ -1541,21 +1530,13 @@ public class StringUtils {
+             return INDEX_NOT_FOUND;
+         }
+         int csLen = cs.length();
+-        int csLast = csLen - 1;
+         int searchLen = searchChars.length;
+-        int searchLast = searchLen - 1;
+         outer:
+         for (int i = 0; i < csLen; i++) {
+             char ch = cs.charAt(i);
+             for (int j = 0; j < searchLen; j++) {
+                 if (searchChars[j] == ch) {
+-                    if (i < csLast && j < searchLast && Character.isHighSurrogate(ch)) {
+-                        if (searchChars[j + 1] == cs.charAt(i + 1)) {
+-                            continue outer;
+-                        }
+-                    } else {
+                         continue outer;
+-                    }
+                 }
+             }
+             return i;
+@@ -1592,16 +1573,8 @@ public class StringUtils {
+         int strLen = str.length();
+         for (int i = 0; i < strLen; i++) {
+             char ch = str.charAt(i);
+-            boolean chFound = searchChars.indexOf(ch) >= 0;
+-            if (i + 1 < strLen && Character.isHighSurrogate(ch)) {
+-                char ch2 = str.charAt(i + 1);
+-                if (chFound && searchChars.indexOf(ch2) < 0) {
++            if (searchChars.indexOf(ch) < 0) {
+                     return i;
+-                }
+-            } else {
+-                if (!chFound) {
+-                    return i;
+-                }
+             }
+         }
+         return INDEX_NOT_FOUND;
+@@ -1702,25 +1675,14 @@ public class StringUtils {
+             return true;
+         }
+         int csLen = cs.length();
+-        int csLast = csLen - 1;
+         int searchLen = searchChars.length;
+-        int searchLast = searchLen - 1;
+         for (int i = 0; i < csLen; i++) {
+             char ch = cs.charAt(i);
+             for (int j = 0; j < searchLen; j++) {
+                 if (searchChars[j] == ch) {
+-                    if (Character.isHighSurrogate(ch)) {
+-                        if (j == searchLast) {
+                             // missing low surrogate, fine, like String.indexOf(String)
+-                            return false;
+-                        }
+-                        if (i < csLast && searchChars[j + 1] == cs.charAt(i + 1)) {
+-                            return false;
+-                        }
+-                    } else {
+                         // ch is in the Basic Multilingual Plane
+                         return false;
+-                    }
+                 }
+             }
+         }
+
+
+
+
+
+
+
+Now, let's start:

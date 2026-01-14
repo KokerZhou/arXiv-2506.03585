@@ -1,0 +1,649 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Review of Apache Commons Lang
+
+Overview
+Apache Commons Lang is a Java library that enhances the core functionality of the java.lang package by providing utility classes for various programming needs. It is designed to simplify and optimize Java development by reducing boilerplate code and offering convenient methods for common tasks.
+
+Core Functionality
+Apache Commons Lang offers a broad range of utilities that improve code efficiency and maintainability. The library provides enhanced support for text processing, system utilities, date and time manipulation, object handling, and reflection.
+
+Text and String Manipulation
+
+Provides advanced string handling methods such as trimming, padding, splitting, joining, and escaping.
+
+Offers utilities for case conversion, abbreviations, and word-wrapping to facilitate text processing.
+
+System and Environment Utilities
+
+Facilitates access to system properties, Java version detection, and environment variables.
+
+Includes utilities for handling process-related operations and checking runtime conditions.
+
+Date and Time Utilities
+
+Enhances date formatting and parsing with caching mechanisms to optimize performance.
+
+Provides convenient methods for working with durations and date calculations.
+
+Object and Reflection Utilities
+
+Offers safe comparison methods, null handling, and object serialization.
+
+Supports deep cloning, hash code generation, and reflection-based property manipulation.
+
+Enhancing Code Maintainability
+
+Reduces repetitive code by offering common utility methods.
+
+Improves readability and maintainability through standardized solutions for common problems.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <SystemUtils>, summary : Provides utility methods and constants for accessing system properties and paths, including OS details, Java version, and user environment settings, while ensuring safe access.
+ Class 2 : <LookupTranslator>, summary : Translates character sequences using a lookup table for efficient text transformation with greedy matching and fast hash map lookups.
+ Class 3 : <EntityArrays>, summary : 
+ Class 4 : <AggregateTranslator>, summary : Executes a series of `CharSequenceTranslator` instances sequentially, stopping when the first one consumes input, enabling flexible text translation.
+ Class 5 : <TypeUtils>, summary : Utility methods for checking type assignability and resolving generic types in Java.
+ Class 6 : <CharSequenceTranslator>, summary : Abstract API for text translation, enabling escaping/unescaping of character sequences, supporting code point translation and Writer output, with chaining capabilities and efficient surrogate pair handling.
+ Class 7 : <NumericEntityUnescaper>, summary : Translates numeric character references in XML or HTML into Unicode characters, handling decimal and hexadecimal values with flexible parsing options.
+ Class 8 : <UnicodeEscaper>, summary : Converts codepoints to Unicode escaped values with configurable character handling based on integer ranges.
+ Class 9 : <ClassUtils>, summary : Provides utility methods for class operations, including name retrieval, conversions, superclass/interface access, assignability checks, dynamic loading, and array handling.
+ Class 10 : <StringEscapeUtils>, summary : Functions to escape and unescape strings for Java, JavaScript, HTML, and XML, with thread-safety and customizable translators.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testGetTypeArguments
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError: expected:<2> but was:<0>
+
+--- Stack Trace ---
+--- org.apache.commons.lang3.reflect.TypeUtilsTest::testGetTypeArguments
+junit.framework.AssertionFailedError: expected:<2> but was:<0>
+	at org.junit.Assert.fail(Assert.java:88)
+	at org.junit.Assert.failNotEquals(Assert.java:743)
+	at org.junit.Assert.assertEquals(Assert.java:118)
+	at org.junit.Assert.assertEquals(Assert.java:555)
+	at org.junit.Assert.assertEquals(Assert.java:542)
+	at org.apache.commons.lang3.reflect.TypeUtilsTest.testGetTypeArguments(TypeUtilsTest.java:505)
+
+--- Test Function Code ---
+@Test
+    public void testGetTypeArguments() {
+        Map<TypeVariable<?>, Type> typeVarAssigns;
+        TypeVariable<?> treeSetTypeVar;
+        Type typeArg;
+
+        typeVarAssigns = TypeUtils.getTypeArguments(Integer.class, Comparable.class);
+        treeSetTypeVar = Comparable.class.getTypeParameters()[0];
+        Assert.assertTrue("Type var assigns for Comparable from Integer: " + typeVarAssigns,
+                typeVarAssigns.containsKey(treeSetTypeVar));
+        typeArg = typeVarAssigns.get(treeSetTypeVar);
+        Assert.assertEquals("Type argument of Comparable from Integer: " + typeArg, Integer.class,
+                typeVarAssigns.get(treeSetTypeVar));
+
+        typeVarAssigns = TypeUtils.getTypeArguments(int.class, Comparable.class);
+        treeSetTypeVar = Comparable.class.getTypeParameters()[0];
+        Assert.assertTrue("Type var assigns for Comparable from int: " + typeVarAssigns,
+                typeVarAssigns.containsKey(treeSetTypeVar));
+        typeArg = typeVarAssigns.get(treeSetTypeVar);
+        Assert.assertEquals("Type argument of Comparable from int: " + typeArg, Integer.class,
+                typeVarAssigns.get(treeSetTypeVar));
+
+        Collection<Integer> col = Arrays.asList(new Integer[0]);
+        typeVarAssigns = TypeUtils.getTypeArguments(List.class, Collection.class);
+        treeSetTypeVar = Comparable.class.getTypeParameters()[0];
+        Assert.assertFalse("Type var assigns for Collection from List: " + typeVarAssigns,
+                typeVarAssigns.containsKey(treeSetTypeVar));
+
+        typeVarAssigns = TypeUtils.getTypeArguments(AAAClass.BBBClass.class, AAClass.BBClass.class);
+        Assert.assertTrue(typeVarAssigns.size() == 2);
+        Assert.assertEquals(String.class, typeVarAssigns.get(AAClass.class.getTypeParameters()[0]));
+        Assert.assertEquals(String.class, typeVarAssigns.get(AAClass.BBClass.class.getTypeParameters()[0]));
+
+        typeVarAssigns = TypeUtils.getTypeArguments(Other.class, This.class);
+        Assert.assertEquals(2, typeVarAssigns.size());
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[LANG-775] TypeUtils.getTypeArguments() misses type arguments for partially-assigned classes - ASF JIRA
+Description:
+failing test code to add to TypeUtilsTest.testGetTypeArguments():
+typeVarAssigns = TypeUtils.getTypeArguments(Other.class, This.class);
+Assert.assertEquals(2, typeVarAssigns.size());
+Assert.assertEquals(
+String
+.class, typeVarAssigns.get(This.
+class.
+getTypeParameters()[0]));
+Assert.assertEquals(Other.
+class.
+getTypeParameters()[0], typeVarAssigns.get(This.
+class.
+getTypeParameters()[1]));
+These should pass based on:
+public
+ 
+interface
+ This<K, V> {
+}
+public
+ 
+class 
+Other<T> 
+implements
+ This<
+String
+, T> {
+}
+This case fails because the current code ignores the Other class due to its specifying its own type variables, which is obviously incorrect.  This report is extrapolated from an offline report received by Hen.
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 2 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.lang3.reflect.TypeUtils.java in method getTypeArguments.
+Bug 2: A bug is present in Class commons.lang3.reflect.TypeUtils.java in method isAssignable.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: commons.lang3.reflect.TypeUtils.java
+
+public class TypeUtils {
+
+    * <p> Checks if the subject type may be implicitly cast to the target type
+         * following the Java generics rules. </p>
+         *
+         * @param type the subject type to be assigned to the target type
+         * @param toType the target type
+         * @param typeVarAssigns optional map of type variable assignments
+         * @return <code>true</code> if <code>type</code> is assignable to <code>toType</code>.
+    private static boolean isAssignable(Type type, Type toType,
+                Map<TypeVariable<?>, Type> typeVarAssigns) {
+            if (toType == null || toType instanceof Class<?>) {
+                return isAssignable(type, (Class<?>) toType);
+            }
+    
+            if (toType instanceof ParameterizedType) {
+                return isAssignable(type, (ParameterizedType) toType, typeVarAssigns);
+            }
+    
+            if (toType instanceof GenericArrayType) {
+                return isAssignable(type, (GenericArrayType) toType, typeVarAssigns);
+            }
+    
+            if (toType instanceof WildcardType) {
+                return isAssignable(type, (WildcardType) toType, typeVarAssigns);
+            }
+    
+            // *
+            if (toType instanceof TypeVariable<?>) {
+                return isAssignable(type, (TypeVariable<?>) toType, typeVarAssigns);
+            }
+            // */
+    
+            throw new IllegalStateException("found an unhandled type: " + toType);
+        }
+
+    * <p> Checks if the subject type may be implicitly cast to the target class
+         * following the Java generics rules. </p>
+         *
+         * @param type the subject type to be assigned to the target type
+         * @param toClass the target class
+         * @return true if <code>type</code> is assignable to <code>toClass</code>.
+    private static boolean isAssignable(Type type, Class<?> toClass) {
+            if (type == null) {
+                // consistency with ClassUtils.isAssignable() behavior
+                return toClass == null || !toClass.isPrimitive();
+            }
+    
+            // only a null type can be assigned to null type which
+            // would have cause the previous to return true
+            if (toClass == null) {
+                return false;
+            }
+    
+            // all types are assignable to themselves
+            if (toClass.equals(type)) {
+                return true;
+            }
+    
+            if (type instanceof Class<?>) {
+                // just comparing two classes
+                return ClassUtils.isAssignable((Class<?>) type, toClass);
+            }
+    
+            if (type instanceof ParameterizedType) {
+                // only have to compare the raw type to the class
+                return isAssignable(getRawType((ParameterizedType) type), toClass);
+            }
+    
+            // *
+            if (type instanceof TypeVariable<?>) {
+                // if any of the bounds are assignable to the class, then the
+                // type is assignable to the class.
+                for (Type bound : ((TypeVariable<?>) type).getBounds()) {
+                    if (isAssignable(bound, toClass)) {
+                        return true;
+                    }
+                }
+    
+                return false;
+            }
+    
+            // the only classes to which a generic array type can be assigned
+            // are class Object and array classes
+            if (type instanceof GenericArrayType) {
+                return toClass.equals(Object.class)
+                        || toClass.isArray()
+                        && isAssignable(((GenericArrayType) type).getGenericComponentType(), toClass
+                                .getComponentType());
+            }
+    
+            // wildcard types are not assignable to a class (though one would think
+            // "? super Object" would be assignable to Object)
+            if (type instanceof WildcardType) {
+                return false;
+            }
+    
+            throw new IllegalStateException("found an unhandled type: " + type);
+        }
+
+    * <p> Checks if the subject type may be implicitly cast to the target
+         * parameterized type following the Java generics rules. </p>
+         *
+         * @param type the subject type to be assigned to the target type
+         * @param toParameterizedType the target parameterized type
+         * @param typeVarAssigns a map with type variables
+         * @return true if <code>type</code> is assignable to <code>toType</code>.
+    private static boolean isAssignable(Type type, ParameterizedType toParameterizedType,
+                Map<TypeVariable<?>, Type> typeVarAssigns) {
+            if (type == null) {
+                return true;
+            }
+    
+            // only a null type can be assigned to null type which
+            // would have cause the previous to return true
+            if (toParameterizedType == null) {
+                return false;
+            }
+    
+            // all types are assignable to themselves
+            if (toParameterizedType.equals(type)) {
+                return true;
+            }
+    
+            // get the target type's raw type
+            Class<?> toClass = getRawType(toParameterizedType);
+            // get the subject type's type arguments including owner type arguments
+            // and supertype arguments up to and including the target class.
+            Map<TypeVariable<?>, Type> fromTypeVarAssigns = getTypeArguments(type, toClass, null);
+    
+            // null means the two types are not compatible
+            if (fromTypeVarAssigns == null) {
+                return false;
+            }
+    
+            // compatible types, but there's no type arguments. this is equivalent
+            // to comparing Map< ?, ? > to Map, and raw types are always assignable
+            // to parameterized types.
+            if (fromTypeVarAssigns.isEmpty()) {
+                return true;
+            }
+    
+            // get the target type's type arguments including owner type arguments
+            Map<TypeVariable<?>, Type> toTypeVarAssigns = getTypeArguments(toParameterizedType,
+                    toClass, typeVarAssigns);
+    
+            // now to check each type argument
+            for (Map.Entry<TypeVariable<?>, Type> entry : toTypeVarAssigns.entrySet()) {
+                Type toTypeArg = entry.getValue();
+                Type fromTypeArg = fromTypeVarAssigns.get(entry.getKey());
+    
+                // parameters must either be absent from the subject type, within
+                // the bounds of the wildcard type, or be an exact match to the
+                // parameters of the target type.
+                if (fromTypeArg != null
+                        && !toTypeArg.equals(fromTypeArg)
+                        && !(toTypeArg instanceof WildcardType && isAssignable(fromTypeArg, toTypeArg,
+                                typeVarAssigns))) {
+                    return false;
+                }
+            }
+    
+            return true;
+        }
+
+    * <p> Checks if the subject type may be implicitly cast to the target
+         * generic array type following the Java generics rules. </p>
+         *
+         * @param type the subject type to be assigned to the target type
+         * @param toGenericArrayType the target generic array type
+         * @param typeVarAssigns a map with type variables
+         * @return true if <code>type</code> is assignable to
+         * <code>toGenericArrayType</code>.
+    private static boolean isAssignable(Type type, GenericArrayType toGenericArrayType,
+                Map<TypeVariable<?>, Type> typeVarAssigns) {
+            if (type == null) {
+                return true;
+            }
+    
+            // only a null type can be assigned to null type which
+            // would have cause the previous to return true
+            if (toGenericArrayType == null) {
+                return false;
+            }
+    
+            // all types are assignable to themselves
+            if (toGenericArrayType.equals(type)) {
+                return true;
+            }
+    
+            Type toComponentType = toGenericArrayType.getGenericComponentType();
+    
+            if (type instanceof Class<?>) {
+                Class<?> cls = (Class<?>) type;
+    
+                // compare the component types
+                return cls.isArray()
+                        && isAssignable(cls.getComponentType(), toComponentType, typeVarAssigns);
+            }
+    
+            if (type instanceof GenericArrayType) {
+                // compare the component types
+                return isAssignable(((GenericArrayType) type).getGenericComponentType(),
+                        toComponentType, typeVarAssigns);
+            }
+    
+            if (type instanceof WildcardType) {
+                // so long as one of the upper bounds is assignable, it's good
+                for (Type bound : getImplicitUpperBounds((WildcardType) type)) {
+                    if (isAssignable(bound, toGenericArrayType)) {
+                        return true;
+                    }
+                }
+    
+                return false;
+            }
+    
+            if (type instanceof TypeVariable<?>) {
+                // probably should remove the following logic and just return false.
+                // type variables cannot specify arrays as bounds.
+                for (Type bound : getImplicitBounds((TypeVariable<?>) type)) {
+                    if (isAssignable(bound, toGenericArrayType)) {
+                        return true;
+                    }
+                }
+    
+                return false;
+            }
+    
+            if (type instanceof ParameterizedType) {
+                // the raw type of a parameterized type is never an array or
+                // generic array, otherwise the declaration would look like this:
+                // Collection[]< ? extends String > collection;
+                return false;
+            }
+    
+            throw new IllegalStateException("found an unhandled type: " + type);
+        }
+
+    * <p> Checks if the subject type may be implicitly cast to the target
+         * wildcard type following the Java generics rules. </p>
+         *
+         * @param type the subject type to be assigned to the target type
+         * @param toWildcardType the target wildcard type
+         * @param typeVarAssigns a map with type variables
+         * @return true if <code>type</code> is assignable to
+         * <code>toWildcardType</code>.
+    private static boolean isAssignable(Type type, WildcardType toWildcardType,
+                Map<TypeVariable<?>, Type> typeVarAssigns) {
+            if (type == null) {
+                return true;
+            }
+    
+            // only a null type can be assigned to null type which
+            // would have cause the previous to return true
+            if (toWildcardType == null) {
+                return false;
+            }
+    
+            // all types are assignable to themselves
+            if (toWildcardType.equals(type)) {
+                return true;
+            }
+    
+            Type[] toUpperBounds = getImplicitUpperBounds(toWildcardType);
+            Type[] toLowerBounds = getImplicitLowerBounds(toWildcardType);
+    
+            if (type instanceof WildcardType) {
+                WildcardType wildcardType = (WildcardType) type;
+                Type[] upperBounds = getImplicitUpperBounds(wildcardType);
+                Type[] lowerBounds = getImplicitLowerBounds(wildcardType);
+    
+                for (Type toBound : toUpperBounds) {
+                    // if there are assignments for unresolved type variables,
+                    // now's the time to substitute them.
+                    toBound = substituteTypeVariables(toBound, typeVarAssigns);
+    
+                    // each upper bound of the subject type has to be assignable to
+                    // each
+                    // upper bound of the target type
+                    for (Type bound : upperBounds) {
+                        if (!isAssignable(bound, toBound, typeVarAssigns)) {
+                            return false;
+                        }
+                    }
+                }
+    
+                for (Type toBound : toLowerBounds) {
+                    // if there are assignments for unresolved type variables,
+                    // now's the time to substitute them.
+                    toBound = substituteTypeVariables(toBound, typeVarAssigns);
+    
+                    // each lower bound of the target type has to be assignable to
+                    // each
+                    // lower bound of the subject type
+                    for (Type bound : lowerBounds) {
+                        if (!isAssignable(toBound, bound, typeVarAssigns)) {
+                            return false;
+                        }
+                    }
+                }
+    
+                return true;
+            }
+    
+            for (Type toBound : toUpperBounds) {
+                // if there are assignments for unresolved type variables,
+                // now's the time to substitute them.
+                if (!isAssignable(type, substituteTypeVariables(toBound, typeVarAssigns),
+                        typeVarAssigns)) {
+                    return false;
+                }
+            }
+    
+            for (Type toBound : toLowerBounds) {
+                // if there are assignments for unresolved type variables,
+                // now's the time to substitute them.
+                if (!isAssignable(substituteTypeVariables(toBound, typeVarAssigns), type,
+                        typeVarAssigns)) {
+                    return false;
+                }
+            }
+    
+            return true;
+        }
+
+    * <p> Return a map of the type arguments of a parameterized type in the context of <code>toClass</code>. </p>
+         *
+         * @param parameterizedType the parameterized type
+         * @param toClass the class
+         * @param subtypeVarAssigns a map with type variables
+         * @return the map with type arguments
+    private static Map<TypeVariable<?>, Type> getTypeArguments(
+                ParameterizedType parameterizedType, Class<?> toClass,
+                Map<TypeVariable<?>, Type> subtypeVarAssigns) {
+            Class<?> cls = getRawType(parameterizedType);
+    
+            // make sure they're assignable
+            if (!isAssignable(cls, toClass)) {
+                return null;
+            }
+    
+            Type ownerType = parameterizedType.getOwnerType();
+            Map<TypeVariable<?>, Type> typeVarAssigns;
+    
+            if (ownerType instanceof ParameterizedType) {
+                // get the owner type arguments first
+                ParameterizedType parameterizedOwnerType = (ParameterizedType) ownerType;
+                typeVarAssigns = getTypeArguments(parameterizedOwnerType,
+                        getRawType(parameterizedOwnerType), subtypeVarAssigns);
+            } else {
+                // no owner, prep the type variable assignments map
+                typeVarAssigns = subtypeVarAssigns == null ? new HashMap<TypeVariable<?>, Type>()
+                        : new HashMap<TypeVariable<?>, Type>(subtypeVarAssigns);
+            }
+    
+            // get the subject parameterized type's arguments
+            Type[] typeArgs = parameterizedType.getActualTypeArguments();
+            // and get the corresponding type variables from the raw class
+            TypeVariable<?>[] typeParams = cls.getTypeParameters();
+    
+            // map the arguments to their respective type variables
+            for (int i = 0; i < typeParams.length; i++) {
+                Type typeArg = typeArgs[i];
+                typeVarAssigns.put(typeParams[i], typeVarAssigns.containsKey(typeArg) ? typeVarAssigns
+                        .get(typeArg) : typeArg);
+            }
+    
+            if (toClass.equals(cls)) {
+                // target class has been reached. Done.
+                return typeVarAssigns;
+            }
+    
+            // walk the inheritance hierarchy until the target class is reached
+            return getTypeArguments(getClosestParentType(cls, toClass), toClass, typeVarAssigns);
+        }
+
+    * <p> Return a map of the type arguments of a class in the context of <code>toClass</code>. </p>
+         *
+         * @param cls the class in question
+         * @param toClass the context class
+         * @param subtypeVarAssigns a map with type variables
+         * @return the map with type arguments
+    private static Map<TypeVariable<?>, Type> getTypeArguments(Class<?> cls, Class<?> toClass,
+                Map<TypeVariable<?>, Type> subtypeVarAssigns) {
+            // make sure they're assignable
+            if (!isAssignable(cls, toClass)) {
+                return null;
+            }
+    
+            // can't work with primitives
+            if (cls.isPrimitive()) {
+                // both classes are primitives?
+                if (toClass.isPrimitive()) {
+                    // dealing with widening here. No type arguments to be
+                    // harvested with these two types.
+                    return new HashMap<TypeVariable<?>, Type>();
+                }
+    
+                // work with wrapper the wrapper class instead of the primitive
+                cls = ClassUtils.primitiveToWrapper(cls);
+            }
+    
+            // create a copy of the incoming map, or an empty one if it's null
+            HashMap<TypeVariable<?>, Type> typeVarAssigns = subtypeVarAssigns == null ? new HashMap<TypeVariable<?>, Type>()
+                    : new HashMap<TypeVariable<?>, Type>(subtypeVarAssigns);
+    
+            // has target class been reached?
+            if (cls.getTypeParameters().length > 0 || toClass.equals(cls)) {
+                return typeVarAssigns;
+            }
+    
+            // walk the inheritance hierarchy until the target class is reached
+            return getTypeArguments(getClosestParentType(cls, toClass), toClass, typeVarAssigns);
+        }
+
+}
+
+
+
+Patch for class commons.lang3.reflect.TypeUtils.java: 
+diff --git a/src/main/java/org/apache/commons/lang3/reflect/TypeUtils.java b/src/main/java/org/apache/commons/lang3/reflect/TypeUtils.java
+index 8db8abf..415cefa 100644
+--- a/src/main/java/org/apache/commons/lang3/reflect/TypeUtils.java
++++ b/src/main/java/org/apache/commons/lang3/reflect/TypeUtils.java
+@@ -216,9 +216,9 @@ public class TypeUtils {
+                 toClass, typeVarAssigns);
+ 
+         // now to check each type argument
+-        for (TypeVariable<?> var : toTypeVarAssigns.keySet()) {
+-            Type toTypeArg = unrollVariableAssignments(var, toTypeVarAssigns);
+-            Type fromTypeArg = unrollVariableAssignments(var, fromTypeVarAssigns);
++        for (Map.Entry<TypeVariable<?>, Type> entry : toTypeVarAssigns.entrySet()) {
++            Type toTypeArg = entry.getValue();
++            Type fromTypeArg = fromTypeVarAssigns.get(entry.getKey());
+ 
+             // parameters must either be absent from the subject type, within
+             // the bounds of the wildcard type, or be an exact match to the
+@@ -672,7 +672,7 @@ public class TypeUtils {
+                 : new HashMap<TypeVariable<?>, Type>(subtypeVarAssigns);
+ 
+         // has target class been reached?
+-        if (toClass.equals(cls)) {
++        if (cls.getTypeParameters().length > 0 || toClass.equals(cls)) {
+             return typeVarAssigns;
+         }
+ 
+
+
+
+
+
+
+
+Now, let's start:

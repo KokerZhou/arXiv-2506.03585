@@ -1,0 +1,47 @@
+# Bug Report
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The failing test case, `testLang538`, is designed to verify the accuracy of date time formatting produced by the `FastDateFormat` class in the Apache Commons Lang library. Specifically, it tests if a `GregorianCalendar` set to a specific time zone, when formatted, produces the correct date string.
+
+### Expected vs. Actual Behavior
+**Expected Behavior:**  
+The test case expects the date returned from formatting a `GregorianCalendar` set to GMT-8 for the time of `2009-10-16T08:42:16.000Z` to correctly convert and display as `2009-10-16T16:42:16.000Z` when formatted with `FastDateFormat` set to GMT.
+
+**Actual Behavior:**  
+The actual failure indicates that the formatted date string obtained is `2009-10-16T08:42:16.000Z`, which is incorrect. The discrepancy arises because the `setTimeZone` method does not correctly adjust the calendar fields due to an issue that occurs when the calendar is created with specific parameters.
+
+**Failure Reason:**  
+- The error is a `junit.framework.ComparisonFailure`, showing the expected and actual outputs differ significantly in time values.
+- The failure stack shows that the method `testLang538` in `FastDateFormatTest` at line 349 never aligns with the expected formatted string.
+
+### Key Observations
+- The failure indicates that the timezone setup for the `cal` object was expected to reflect the time change, but instead, it defaults to the initial time without considering the timezone modification.
+- The test case passes when an additional `calendar.getTime()` call is executed prior to the formatting, suggesting that the `Calendar` object wasn't being updated properly when its timezone was set.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+- **Class: `FastDateFormat`**  
+The focus is on the `FastDateFormat` class as it handles date formatting and relies on the `Calendar` instance to output formatted text. The critical section is the formatting behavior, which directly impacts how the date-time string is produced.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+- **Method**: `public StringBuffer format(Calendar calendar, StringBuffer buf)`  
+  In this method, the calendar's timezone is changed if `mTimeZoneForced` is true, but it concludes without recalculating the date-time fields based on this change. This is where the bug resides: the calendar state does not synchronize adjustments made through `setTimeZone`.
+
+### Review of Bug Patch
+- **Patch Implementation**: The patch introduces a call to `calendar.getTime();` before the timezone is set, ensuring that the calendar internal fields are updated according to the current timezone before proceeding with the format operation.
+  
+**Root Cause of the Bug:**
+- The internal state of the `Calendar` was not correctly updated following a change in timezone, leading to discrepancies in formatted timings.
+- The provided patch effectively forces the recalculation of calendar fields, thus aligning all expected functionalities of time-zone settings with the formatted outputs.
+
+## 4. Summary of the Bug
+The bug affects timestamp formatting in the `FastDateFormat` class. A failure in test case `testLang538` correlates with the timezone handling flaws within the `format` method. By failing to force an update of `Calendar`'s time when the timezone is altered, the formatted string returns incorrect time values. The patch rectifies this issue by ensuring that timezone adjustments impact the `Calendar` effectively, consequently enabling correct date-time representation.
+
+**Bug ID**: [LANG-538]  
+**Severity**: Critical  
+**Status**: Resolved by patching the date formatting behavior to correctly handle timezone modifications and ensure accurate outputs.

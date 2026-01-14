@@ -1,0 +1,412 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Apache Commons Math: Functional Review
+
+Apache Commons Math is a powerful Java library designed to provide a broad range of mathematical tools, making it ideal for scientific computing, engineering applications, and financial modeling. The library covers various mathematical domains, offering efficient implementations of commonly used algorithms.
+Key Functionalities
+
+    Linear Algebra & Matrix Computations
+        Supports matrix operations such as addition, multiplication, inversion, and decomposition.
+        Provides efficient eigenvalue and singular value decomposition (SVD) algorithms.
+        Handles vector and matrix transformations for numerical computing applications.
+
+    Complex Number Operations
+        Offers built-in support for complex arithmetic, including addition, subtraction, multiplication, and division.
+        Supports trigonometric and exponential functions in the complex plane.
+
+    Statistics & Probability Distributions
+        Implements descriptive statistics like mean, variance, skewness, and kurtosis.
+        Includes regression models (linear and multiple regression).
+        Provides a wide range of probability distributions (normal, binomial, Poisson, etc.) for statistical modeling.
+
+    Optimization & Root-Finding
+        Contains solvers for nonlinear optimization problems.
+        Includes root-finding algorithms such as Newton-Raphson and Brent’s method.
+        Provides support for constrained and unconstrained optimization.
+
+    Random Number Generation
+        Offers multiple random number generators (RNGs) for simulations.
+        Supports various sampling techniques and statistical tests.
+
+    Fractional Arithmetic & Precision Handling
+        Allows operations on fractions to maintain higher precision than floating-point arithmetic.
+        Supports exact arithmetic for rational numbers.
+
+    Numerical Analysis & Calculus
+        Implements numerical differentiation and integration methods.
+        Provides interpolation techniques, including polynomial and spline interpolation.
+
+    Differential Equations Solvers
+        Supports solving ordinary differential equations (ODEs).
+        Implements adaptive step-size methods for stability.
+
+    Robust Exception Handling & Localization
+        Offers well-defined exception classes for handling numerical errors.
+        Provides support for localized error messages.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <BrentSolver>, summary : Implements Brent's root-finding algorithm to locate zeros of real univariate functions using bisection, secant, and inverse quadratic interpolation methods.
+ Class 2 : <UnivariateRealSolverImpl>, summary : Provides foundational methods for root-finding of univariate real functions, with error management and result tracking; deprecated, users should transition to `AbstractUnivariateRealSolver`.
+ Class 3 : <ConvergingAlgorithmImpl>, summary : Base implementation for generic converging algorithms, managing accuracy and iteration limits, marked as deprecated for future removal.
+ Class 4 : <MathRuntimeException>, summary : Base class for unchecked exceptions in the commons-math library, marked as deprecated and slated for removal.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testBadEndpoints
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError: Expecting IllegalArgumentException - non-bracketing
+
+--- Stack Trace ---
+--- org.apache.commons.math.analysis.solvers.BrentSolverTest::testBadEndpoints
+junit.framework.AssertionFailedError: Expecting IllegalArgumentException - non-bracketing
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.TestCase.fail(TestCase.java:227)
+	at org.apache.commons.math.analysis.solvers.BrentSolverTest.testBadEndpoints(BrentSolverTest.java:334)
+
+--- Test Function Code ---
+public void testBadEndpoints() throws Exception {
+        UnivariateRealFunction f = new SinFunction();
+        UnivariateRealSolver solver = new BrentSolver();
+        try {  // bad interval
+            solver.solve(f, 1, -1);
+            fail("Expecting IllegalArgumentException - bad interval");
+        } catch (IllegalArgumentException ex) {
+            // expected
+        }
+        try {  // no bracket
+            solver.solve(f, 1, 1.5);
+            fail("Expecting IllegalArgumentException - non-bracketing");
+        } catch (IllegalArgumentException ex) {
+            // expected
+        }
+        try {  // no bracket
+            solver.solve(f, 1, 1.5, 1.2);
+            fail("Expecting IllegalArgumentException - non-bracketing");
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[MATH-343] Brent solver doesn't throw IllegalArgumentException when initial guess has the wrong sign - ASF JIRA
+Description:
+Javadoc for "public double solve(final UnivariateRealFunction f, final double min, final double max, final double initial)" claims that "if the values of the function at the three points have the same sign" an IllegalArgumentException is thrown. This case isn't even checked.
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.math.analysis.solvers.BrentSolver.java in method solve.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: commons.math.analysis.solvers.BrentSolver.java
+
+public class BrentSolver {
+
+    * Construct a solver.
+    public BrentSolver() {
+            super(100, 1E-6);
+        }
+
+    * Find a zero in the given interval with an initial guess.
+         * <p>Throws <code>IllegalArgumentException</code> if the values of the
+         * function at the three points have the same sign (note that it is
+         * allowed to have endpoints with the same sign if the initial point has
+         * opposite sign function-wise).</p>
+         *
+         * @param f function to solve.
+         * @param min the lower bound for the interval.
+         * @param max the upper bound for the interval.
+         * @param initial the start value to use (must be set to min if no
+         * initial point is known).
+         * @return the value where the function is zero
+         * @throws MaxIterationsExceededException the maximum iteration count
+         * is exceeded
+         * @throws FunctionEvaluationException if an error occurs evaluating
+         *  the function
+         * @throws IllegalArgumentException if initial is not between min and max
+         * (even if it <em>is</em> a root)
+    public double solve(final UnivariateRealFunction f,
+                            final double min, final double max, final double initial)
+            throws MaxIterationsExceededException, FunctionEvaluationException {
+    
+            clearResult();
+            verifySequence(min, initial, max);
+    
+            // return the initial guess if it is good enough
+            double yInitial = f.value(initial);
+            if (Math.abs(yInitial) <= functionValueAccuracy) {
+                setResult(initial, 0);
+                return result;
+            }
+    
+            // return the first endpoint if it is good enough
+            double yMin = f.value(min);
+            if (Math.abs(yMin) <= functionValueAccuracy) {
+                setResult(yMin, 0);
+                return result;
+            }
+    
+            // reduce interval if min and initial bracket the root
+            if (yInitial * yMin < 0) {
+                return solve(f, min, yMin, initial, yInitial, min, yMin);
+            }
+    
+            // return the second endpoint if it is good enough
+            double yMax = f.value(max);
+            if (Math.abs(yMax) <= functionValueAccuracy) {
+                setResult(yMax, 0);
+                return result;
+            }
+    
+            // reduce interval if initial and max bracket the root
+            if (yInitial * yMax < 0) {
+                return solve(f, initial, yInitial, max, yMax, initial, yInitial);
+            }
+    
+    
+            // full Brent algorithm starting with provided initial guess
+            return solve(f, min, yMin, max, yMax, initial, yInitial);
+    
+        }
+
+    * Find a zero in the given interval.
+         * <p>
+         * Requires that the values of the function at the endpoints have opposite
+         * signs. An <code>IllegalArgumentException</code> is thrown if this is not
+         * the case.</p>
+         *
+         * @param f the function to solve
+         * @param min the lower bound for the interval.
+         * @param max the upper bound for the interval.
+         * @return the value where the function is zero
+         * @throws MaxIterationsExceededException if the maximum iteration count is exceeded
+         * @throws FunctionEvaluationException if an error occurs evaluating the
+         * function
+         * @throws IllegalArgumentException if min is not less than max or the
+         * signs of the values of the function at the endpoints are not opposites
+    public double solve(final UnivariateRealFunction f,
+                            final double min, final double max)
+            throws MaxIterationsExceededException,
+            FunctionEvaluationException {
+    
+            clearResult();
+            verifyInterval(min, max);
+    
+            double ret = Double.NaN;
+    
+            double yMin = f.value(min);
+            double yMax = f.value(max);
+    
+            // Verify bracketing
+            double sign = yMin * yMax;
+            if (sign > 0) {
+                // check if either value is close to a zero
+                if (Math.abs(yMin) <= functionValueAccuracy) {
+                    setResult(min, 0);
+                    ret = min;
+                } else if (Math.abs(yMax) <= functionValueAccuracy) {
+                    setResult(max, 0);
+                    ret = max;
+                } else {
+                    // neither value is close to zero and min and max do not bracket root.
+                    throw MathRuntimeException.createIllegalArgumentException(
+                            NON_BRACKETING_MESSAGE, min, max, yMin, yMax);
+                }
+            } else if (sign < 0){
+                // solve using only the first endpoint as initial guess
+                ret = solve(f, min, yMin, max, yMax, min, yMin);
+            } else {
+                // either min or max is a root
+                if (yMin == 0.0) {
+                    ret = min;
+                } else {
+                    ret = max;
+                }
+            }
+    
+            return ret;
+        }
+
+    * Find a zero starting search according to the three provided points.
+         * @param f the function to solve
+         * @param x0 old approximation for the root
+         * @param y0 function value at the approximation for the root
+         * @param x1 last calculated approximation for the root
+         * @param y1 function value at the last calculated approximation
+         * for the root
+         * @param x2 bracket point (must be set to x0 if no bracket point is
+         * known, this will force starting with linear interpolation)
+         * @param y2 function value at the bracket point.
+         * @return the value where the function is zero
+         * @throws MaxIterationsExceededException if the maximum iteration count
+         * is exceeded
+         * @throws FunctionEvaluationException if an error occurs evaluating
+         * the function
+    private double solve(final UnivariateRealFunction f,
+                             double x0, double y0,
+                             double x1, double y1,
+                             double x2, double y2)
+        throws MaxIterationsExceededException, FunctionEvaluationException {
+    
+            double delta = x1 - x0;
+            double oldDelta = delta;
+    
+            int i = 0;
+            while (i < maximalIterationCount) {
+                if (Math.abs(y2) < Math.abs(y1)) {
+                    // use the bracket point if is better than last approximation
+                    x0 = x1;
+                    x1 = x2;
+                    x2 = x0;
+                    y0 = y1;
+                    y1 = y2;
+                    y2 = y0;
+                }
+                if (Math.abs(y1) <= functionValueAccuracy) {
+                    // Avoid division by very small values. Assume
+                    // the iteration has converged (the problem may
+                    // still be ill conditioned)
+                    setResult(x1, i);
+                    return result;
+                }
+                double dx = x2 - x1;
+                double tolerance =
+                    Math.max(relativeAccuracy * Math.abs(x1), absoluteAccuracy);
+                if (Math.abs(dx) <= tolerance) {
+                    setResult(x1, i);
+                    return result;
+                }
+                if ((Math.abs(oldDelta) < tolerance) ||
+                        (Math.abs(y0) <= Math.abs(y1))) {
+                    // Force bisection.
+                    delta = 0.5 * dx;
+                    oldDelta = delta;
+                } else {
+                    double r3 = y1 / y0;
+                    double p;
+                    double p1;
+                    // the equality test (x0 == x2) is intentional,
+                    // it is part of the original Brent's method,
+                    // it should NOT be replaced by proximity test
+                    if (x0 == x2) {
+                        // Linear interpolation.
+                        p = dx * r3;
+                        p1 = 1.0 - r3;
+                    } else {
+                        // Inverse quadratic interpolation.
+                        double r1 = y0 / y2;
+                        double r2 = y1 / y2;
+                        p = r3 * (dx * r1 * (r1 - r2) - (x1 - x0) * (r2 - 1.0));
+                        p1 = (r1 - 1.0) * (r2 - 1.0) * (r3 - 1.0);
+                    }
+                    if (p > 0.0) {
+                        p1 = -p1;
+                    } else {
+                        p = -p;
+                    }
+                    if (2.0 * p >= 1.5 * dx * p1 - Math.abs(tolerance * p1) ||
+                            p >= Math.abs(0.5 * oldDelta * p1)) {
+                        // Inverse quadratic interpolation gives a value
+                        // in the wrong direction, or progress is slow.
+                        // Fall back to bisection.
+                        delta = 0.5 * dx;
+                        oldDelta = delta;
+                    } else {
+                        oldDelta = delta;
+                        delta = p / p1;
+                    }
+                }
+                // Save old X1, Y1
+                x0 = x1;
+                y0 = y1;
+                // Compute new X1, Y1
+                if (Math.abs(delta) > tolerance) {
+                    x1 = x1 + delta;
+                } else if (dx > 0.0) {
+                    x1 = x1 + 0.5 * tolerance;
+                } else if (dx <= 0.0) {
+                    x1 = x1 - 0.5 * tolerance;
+                }
+                y1 = f.value(x1);
+                if ((y1 > 0) == (y2 > 0)) {
+                    x2 = x0;
+                    y2 = y0;
+                    delta = x1 - x0;
+                    oldDelta = delta;
+                }
+                i++;
+            }
+            throw new MaxIterationsExceededException(maximalIterationCount);
+        }
+
+}
+
+
+
+Patch for class commons.math.analysis.solvers.BrentSolver.java: 
+diff --git a/src/main/java/org/apache/commons/math/analysis/solvers/BrentSolver.java b/src/main/java/org/apache/commons/math/analysis/solvers/BrentSolver.java
+index e0cb427..8142b5e 100644
+--- a/src/main/java/org/apache/commons/math/analysis/solvers/BrentSolver.java
++++ b/src/main/java/org/apache/commons/math/analysis/solvers/BrentSolver.java
+@@ -133,10 +133,6 @@ public class BrentSolver extends UnivariateRealSolverImpl {
+             return solve(f, initial, yInitial, max, yMax, initial, yInitial);
+         }
+ 
+-        if (yMin * yMax > 0) {
+-            throw MathRuntimeException.createIllegalArgumentException(
+-                  NON_BRACKETING_MESSAGE, min, max, yMin, yMax);
+-        }
+ 
+         // full Brent algorithm starting with provided initial guess
+         return solve(f, min, yMin, max, yMax, initial, yInitial);
+
+
+
+
+
+
+
+Now, let's start:

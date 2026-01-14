@@ -1,0 +1,454 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Apache Commons Math: Functional Review
+
+Apache Commons Math is a powerful Java library designed to provide a broad range of mathematical tools, making it ideal for scientific computing, engineering applications, and financial modeling. The library covers various mathematical domains, offering efficient implementations of commonly used algorithms.
+Key Functionalities
+
+    Linear Algebra & Matrix Computations
+        Supports matrix operations such as addition, multiplication, inversion, and decomposition.
+        Provides efficient eigenvalue and singular value decomposition (SVD) algorithms.
+        Handles vector and matrix transformations for numerical computing applications.
+
+    Complex Number Operations
+        Offers built-in support for complex arithmetic, including addition, subtraction, multiplication, and division.
+        Supports trigonometric and exponential functions in the complex plane.
+
+    Statistics & Probability Distributions
+        Implements descriptive statistics like mean, variance, skewness, and kurtosis.
+        Includes regression models (linear and multiple regression).
+        Provides a wide range of probability distributions (normal, binomial, Poisson, etc.) for statistical modeling.
+
+    Optimization & Root-Finding
+        Contains solvers for nonlinear optimization problems.
+        Includes root-finding algorithms such as Newton-Raphson and Brent’s method.
+        Provides support for constrained and unconstrained optimization.
+
+    Random Number Generation
+        Offers multiple random number generators (RNGs) for simulations.
+        Supports various sampling techniques and statistical tests.
+
+    Fractional Arithmetic & Precision Handling
+        Allows operations on fractions to maintain higher precision than floating-point arithmetic.
+        Supports exact arithmetic for rational numbers.
+
+    Numerical Analysis & Calculus
+        Implements numerical differentiation and integration methods.
+        Provides interpolation techniques, including polynomial and spline interpolation.
+
+    Differential Equations Solvers
+        Supports solving ordinary differential equations (ODEs).
+        Implements adaptive step-size methods for stability.
+
+    Robust Exception Handling & Localization
+        Offers well-defined exception classes for handling numerical errors.
+        Provides support for localized error messages.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <TooManyEvaluationsException>, summary : Custom exception indicating exceeded maximum evaluations, with a constructor for setting the limit; part of Apache Commons Math with serialization support.
+ Class 2 : <MaxCountExceededException>, summary : Represents an error when a maximum count value is exceeded, extending `MathIllegalStateException`, and includes the maximum allowable evaluations.
+ Class 3 : <MathIllegalStateException>, summary : Extends `IllegalStateException` for exceptions related to state mismatches, providing additional context for enhanced error reporting.
+ Class 4 : <Incrementor>, summary : Utility for incrementing a counter with a customizable behavior upon reaching a maximum limit.
+ Class 5 : <BaseAbstractUnivariateRealSolver>, summary : Provides a foundation for univariate real root-finding algorithms with default accuracy settings and error handling.
+ Class 6 : <BracketingNthOrderBrentSolver>, summary : A root-finding algorithm that extends Brent's method, allowing user control over solution selection and inverse polynomial interpolation, refining an initial bracketing interval to find a root within a specified tolerance.
+ Class 7 : <AbstractUnivariateRealSolver>, summary : A foundational class for univariate real solvers that manages solution precision and requires specific solver strategies in subclasses.
+ Class 8 : <UnivariateRealSolverUtils>, summary : Provides static utility methods for solving univariate functions, validating intervals and sequences, and ensuring roots meet specific criteria.
+ Class 9 : <MathUtils>, summary : Static utility methods for mathematical operations, including rounding, absolute values, max/min values, and array calculations like sum, mean, and variance.
+ Class 10 : <Precision>, summary : Provides utility functions for precise numerical comparisons and safe computations, including constants like `EPSILON` and `SAFE_MIN`.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testIssue716
+
+--- Failure Reason ---
+org.apache.commons.math.exception.TooManyEvaluationsException: illegal state: maximal count (100) exceeded: evaluations
+
+--- Stack Trace ---
+--- org.apache.commons.math.analysis.solvers.BracketingNthOrderBrentSolverTest::testIssue716
+org.apache.commons.math.exception.TooManyEvaluationsException: illegal state: maximal count (100) exceeded: evaluations
+	at org.apache.commons.math.analysis.solvers.BaseAbstractUnivariateRealSolver.incrementEvaluationCount(BaseAbstractUnivariateRealSolver.java:296)
+	at org.apache.commons.math.analysis.solvers.BaseAbstractUnivariateRealSolver.computeObjectiveValue(BaseAbstractUnivariateRealSolver.java:153)
+	at org.apache.commons.math.analysis.solvers.BracketingNthOrderBrentSolver.doSolve(BracketingNthOrderBrentSolver.java:283)
+	at org.apache.commons.math.analysis.solvers.BaseAbstractUnivariateRealSolver.solve(BaseAbstractUnivariateRealSolver.java:190)
+	at org.apache.commons.math.analysis.solvers.BracketingNthOrderBrentSolver.solve(BracketingNthOrderBrentSolver.java:394)
+	at org.apache.commons.math.analysis.solvers.BracketingNthOrderBrentSolverTest.testIssue716(BracketingNthOrderBrentSolverTest.java:93)
+
+--- Test Function Code ---
+@Test
+    public void testIssue716() {
+        BracketingNthOrderBrentSolver solver =
+                new BracketingNthOrderBrentSolver(1.0e-12, 1.0e-10, 1.0e-22, 5);
+        UnivariateFunction sharpTurn = new UnivariateFunction() {
+            public double value(double x) {
+                return (2 * x + 1) / (1.0e9 * (x + 1));
+            }
+        };
+        double result = solver.solve(100, sharpTurn, -0.9999999, 30, 15, AllowedSolution.RIGHT_SIDE);
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[MATH-716] BracketingNthOrderBrentSolver exceeds maxIterationCount while updating always the same boundary - ASF JIRA
+Description:
+In some cases, the aging feature in BracketingNthOrderBrentSolver fails.
+It attempts to balance the bracketing points by targeting a non-zero value instead of the real root. However, the chosen target is too close too zero, and the inverse polynomial approximation is always on the same side, thus always updates the same bracket.
+In the real used case for a large program, I had a bracket point xA = 12500.0, yA = 3.7e-16, agingA = 0, which is the (really good) estimate of the zero on one side of the root and xB = 12500.03, yB = -7.0e-5, agingB = 97. This shows that the bracketing interval is completely unbalanced, and we never succeed to rebalance it as we always updates (xA, yA) and never updates (xB, yB).
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.math.analysis.solvers.BracketingNthOrderBrentSolver.java in method doSolve.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: commons.math.analysis.solvers.BracketingNthOrderBrentSolver.java
+
+public class BracketingNthOrderBrentSolver {
+
+    * Construct a solver.
+         *
+         * @param relativeAccuracy Relative accuracy.
+         * @param absoluteAccuracy Absolute accuracy.
+         * @param functionValueAccuracy Function value accuracy.
+         * @param maximalOrder maximal order.
+         * @exception NumberIsTooSmallException if maximal order is lower than 2
+    public BracketingNthOrderBrentSolver(final double relativeAccuracy,
+                                             final double absoluteAccuracy,
+                                             final double functionValueAccuracy,
+                                             final int maximalOrder)
+            throws NumberIsTooSmallException {
+            super(relativeAccuracy, absoluteAccuracy, functionValueAccuracy);
+            if (maximalOrder < 2) {
+                throw new NumberIsTooSmallException(maximalOrder, 2, true);
+            }
+            this.maximalOrder = maximalOrder;
+            this.allowed = AllowedSolution.ANY_SIDE;
+        }
+
+    * {@inheritDoc}
+    @Override
+        protected double doSolve() {
+    
+            // prepare arrays with the first points
+            final double[] x = new double[maximalOrder + 1];
+            final double[] y = new double[maximalOrder + 1];
+            x[0] = getMin();
+            x[1] = getStartValue();
+            x[2] = getMax();
+            verifySequence(x[0], x[1], x[2]);
+    
+            // evaluate initial guess
+            y[1] = computeObjectiveValue(x[1]);
+            if (Precision.equals(y[1], 0.0, 1)) {
+                // return the initial guess if it is a perfect root.
+                return x[1];
+            }
+    
+            // evaluate first  endpoint
+            y[0] = computeObjectiveValue(x[0]);
+            if (Precision.equals(y[0], 0.0, 1)) {
+                // return the first endpoint if it is a perfect root.
+                return x[0];
+            }
+    
+            int nbPoints;
+            int signChangeIndex;
+            if (y[0] * y[1] < 0) {
+    
+                // reduce interval if it brackets the root
+                nbPoints        = 2;
+                signChangeIndex = 1;
+    
+            } else {
+    
+                // evaluate second endpoint
+                y[2] = computeObjectiveValue(x[2]);
+                if (Precision.equals(y[2], 0.0, 1)) {
+                    // return the second endpoint if it is a perfect root.
+                    return x[2];
+                }
+    
+                if (y[1] * y[2] < 0) {
+                    // use all computed point as a start sampling array for solving
+                    nbPoints        = 3;
+                    signChangeIndex = 2;
+                } else {
+                    throw new NoBracketingException(x[0], x[2], y[0], y[2]);
+                }
+    
+            }
+    
+            // prepare a work array for inverse polynomial interpolation
+            final double[] tmpX = new double[x.length];
+    
+            // current tightest bracketing of the root
+            double xA    = x[signChangeIndex - 1];
+            double yA    = y[signChangeIndex - 1];
+            double absYA = FastMath.abs(yA);
+            int agingA   = 0;
+            double xB    = x[signChangeIndex];
+            double yB    = y[signChangeIndex];
+            double absYB = FastMath.abs(yB);
+            int agingB   = 0;
+    
+            // search loop
+            while (true) {
+    
+                // check convergence of bracketing interval
+                final double xTol = getAbsoluteAccuracy() +
+                                    getRelativeAccuracy() * FastMath.max(FastMath.abs(xA), FastMath.abs(xB));
+                if (((xB - xA) <= xTol) || (FastMath.max(absYA, absYB) < getFunctionValueAccuracy())) {
+                    switch (allowed) {
+                    case ANY_SIDE :
+                        return absYA < absYB ? xA : xB;
+                    case LEFT_SIDE :
+                        return xA;
+                    case RIGHT_SIDE :
+                        return xB;
+                    case BELOW_SIDE :
+                        return (yA <= 0) ? xA : xB;
+                    case ABOVE_SIDE :
+                        return (yA <  0) ? xB : xA;
+                    default :
+                        // this should never happen
+                        throw new MathInternalError(null);
+                    }
+                }
+    
+                // target for the next evaluation point
+                double targetY;
+                if (agingA >= MAXIMAL_AGING) {
+                    // we keep updating the high bracket, try to compensate this
+                    targetY = -REDUCTION_FACTOR * yB;
+                } else if (agingB >= MAXIMAL_AGING) {
+                    // we keep updating the low bracket, try to compensate this
+                    targetY = -REDUCTION_FACTOR * yA;
+                } else {
+                    // bracketing is balanced, try to find the root itself
+                    targetY = 0;
+                }
+    
+                // make a few attempts to guess a root,
+                double nextX;
+                int start = 0;
+                int end   = nbPoints;
+                do {
+    
+                    // guess a value for current target, using inverse polynomial interpolation
+                    System.arraycopy(x, start, tmpX, start, end - start);
+                    nextX = guessX(targetY, tmpX, y, start, end);
+    
+                    if (!((nextX > xA) && (nextX < xB))) {
+                        // the guessed root is not strictly inside of the tightest bracketing interval
+    
+                        // the guessed root is either not strictly inside the interval or it
+                        // is a NaN (which occurs when some sampling points share the same y)
+                        // we try again with a lower interpolation order
+                        if (signChangeIndex - start >= end - signChangeIndex) {
+                            // we have more points before the sign change, drop the lowest point
+                            ++start;
+                        } else {
+                            // we have more points after sign change, drop the highest point
+                            --end;
+                        }
+    
+                        // we need to do one more attempt
+                        nextX = Double.NaN;
+    
+                    }
+    
+                } while (Double.isNaN(nextX) && (end - start > 1));
+    
+                if (Double.isNaN(nextX)) {
+                    // fall back to bisection
+                    nextX = xA + 0.5 * (xB - xA);
+                    start = signChangeIndex - 1;
+                    end   = signChangeIndex;
+                }
+    
+                // evaluate the function at the guessed root
+                final double nextY = computeObjectiveValue(nextX);
+                if (Precision.equals(nextY, 0.0, 1)) {
+                    // we have found an exact root, since it is not an approximation
+                    // we don't need to bother about the allowed solutions setting
+                    return nextX;
+                }
+    
+                if ((nbPoints > 2) && (end - start != nbPoints)) {
+    
+                    // we have been forced to ignore some points to keep bracketing,
+                    // they are probably too far from the root, drop them from now on
+                    nbPoints = end - start;
+                    System.arraycopy(x, start, x, 0, nbPoints);
+                    System.arraycopy(y, start, y, 0, nbPoints);
+                    signChangeIndex -= start;
+    
+                } else  if (nbPoints == x.length) {
+    
+                    // we have to drop one point in order to insert the new one
+                    nbPoints--;
+    
+                    // keep the tightest bracketing interval as centered as possible
+                    if (signChangeIndex >= (x.length + 1) / 2) {
+                        // we drop the lowest point, we have to shift the arrays and the index
+                        System.arraycopy(x, 1, x, 0, nbPoints);
+                        System.arraycopy(y, 1, y, 0, nbPoints);
+                        --signChangeIndex;
+                    }
+    
+                }
+    
+                // insert the last computed point
+                //(by construction, we know it lies inside the tightest bracketing interval)
+                System.arraycopy(x, signChangeIndex, x, signChangeIndex + 1, nbPoints - signChangeIndex);
+                x[signChangeIndex] = nextX;
+                System.arraycopy(y, signChangeIndex, y, signChangeIndex + 1, nbPoints - signChangeIndex);
+                y[signChangeIndex] = nextY;
+                ++nbPoints;
+    
+                // update the bracketing interval
+                if (nextY * yA <= 0) {
+                    // the sign change occurs before the inserted point
+                    xB = nextX;
+                    yB = nextY;
+                    absYB = FastMath.abs(yB);
+                    ++agingA;
+                    agingB = 0;
+                } else {
+                    // the sign change occurs after the inserted point
+                    xA = nextX;
+                    yA = nextY;
+                    absYA = FastMath.abs(yA);
+                    agingA = 0;
+                    ++agingB;
+    
+                    // update the sign change index
+                    signChangeIndex++;
+    
+                }
+    
+            }
+    
+        }
+
+    Guess an x value by n<sup>th</sup> order inverse polynomial interpolation.
+         * <p>
+         * The x value is guessed by evaluating polynomial Q(y) at y = targetY, where Q
+         * is built such that for all considered points (x<sub>i</sub>, y<sub>i</sub>),
+         * Q(y<sub>i</sub>) = x<sub>i</sub>.
+         * </p>
+         * @param targetY target value for y
+         * @param x reference points abscissas for interpolation,
+         * note that this array <em>is</em> modified during computation
+         * @param y reference points ordinates for interpolation
+         * @param start start index of the points to consider (inclusive)
+         * @param end end index of the points to consider (exclusive)
+         * @return guessed root (will be a NaN if two points share the same y)
+    private double guessX(final double targetY, final double[] x, final double[] y,
+                              final int start, final int end) {
+    
+            // compute Q Newton coefficients by divided differences
+            for (int i = start; i < end - 1; ++i) {
+                final int delta = i + 1 - start;
+                for (int j = end - 1; j > i; --j) {
+                    x[j] = (x[j] - x[j-1]) / (y[j] - y[j - delta]);
+                }
+            }
+    
+            // evaluate Q(targetY)
+            double x0 = 0;
+            for (int j = end - 1; j >= start; --j) {
+                x0 = x[j] + x0 * (targetY - y[j]);
+            }
+    
+            return x0;
+    
+        }
+
+    {@inheritDoc}
+    public double solve(int maxEval, UnivariateFunction f, double min,
+                            double max, double startValue,
+                            AllowedSolution allowedSolution) {
+            this.allowed = allowedSolution;
+            return super.solve(maxEval, f, min, max, startValue);
+        }
+
+}
+
+
+
+Patch for class commons.math.analysis.solvers.BracketingNthOrderBrentSolver.java: 
+diff --git a/src/main/java/org/apache/commons/math/analysis/solvers/BracketingNthOrderBrentSolver.java b/src/main/java/org/apache/commons/math/analysis/solvers/BracketingNthOrderBrentSolver.java
+index 59dc461..93dd3bb 100644
+--- a/src/main/java/org/apache/commons/math/analysis/solvers/BracketingNthOrderBrentSolver.java
++++ b/src/main/java/org/apache/commons/math/analysis/solvers/BracketingNthOrderBrentSolver.java
+@@ -232,16 +232,10 @@ public class BracketingNthOrderBrentSolver
+             double targetY;
+             if (agingA >= MAXIMAL_AGING) {
+                 // we keep updating the high bracket, try to compensate this
+-                final int p = agingA - MAXIMAL_AGING;
+-                final double weightA = (1 << p) - 1;
+-                final double weightB = p + 1;
+-                targetY = (weightA * yA - weightB * REDUCTION_FACTOR * yB) / (weightA + weightB);
++                targetY = -REDUCTION_FACTOR * yB;
+             } else if (agingB >= MAXIMAL_AGING) {
+                 // we keep updating the low bracket, try to compensate this
+-                final int p = agingB - MAXIMAL_AGING;
+-                final double weightA = p + 1;
+-                final double weightB = (1 << p) - 1;
+-                targetY = (weightB * yB - weightA * REDUCTION_FACTOR * yA) / (weightA + weightB);
++                targetY = -REDUCTION_FACTOR * yA;
+             } else {
+                 // bracketing is balanced, try to find the root itself
+                 targetY = 0;
+
+
+
+
+
+
+
+Now, let's start:

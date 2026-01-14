@@ -1,0 +1,33 @@
+# Bug Report: Closure Compiler Bug in MinimizeExitPoints
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**
+  The failing test case `testDontRemoveBreakInTryFinally` aims to verify the compiler's optimization behavior regarding JavaScript's `try` and `finally` blocks. Specifically, it checks that control flow constructs like `break` within a `finally` block are not incorrectly optimized away.
+
+- **Expected vs. Actual Behavior:**
+  - Expected behavior: The compiled JavaScript should be `function f(){b:try{throw 9;}finally{break b}return 1}`, preserving the `break` statement in the `finally` block.
+  - Actual behavior: The compiled result is `function f(){b:try{throw 9;}finally{}return 1}`, where the `break` statement has been incorrectly removed.
+
+- **Key Observations:**
+  - The test failure indicates a discrepancy between the expected and resulting Abstract Syntax Trees (ASTs), with the critical point being the absence of the `break` statement in the compiler output.
+  - This issue points to a flaw in the handling of `finally` blocks where a `break` statement's control flow implications were not correctly managed.
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**
+  The `MinimizeExitPoints` class is identified as the source of the problem, located in the project path `javascript.jscomp.MinimizeExitPoints.java`. This class is responsible for optimizing control flow by minimizing explicit exit points like `break`.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+  - The method `tryMinimizeExits(Node n, int exitType, String labelName)` in `MinimizeExitPoints` attempts to minimize explicit exit statements within control structures. Its functionality involves removing unnecessary statements and consolidating conditional blocks.
+  - The method failed to handle the semantics of `finally` blocks correctly, where any modification in control flow statements like `break` would change the block's completion type.
+
+- **Review of Bug Patch:**
+  - The patch includes specific code changes ensuring that `finally` blocks undergo a specialized exit minimization process. 
+  - The patch fixes the bug by ensuring that if a `finally` block exists, it gets processed properly without altering its completion semantics. This involves explicitly calling `tryMinimizeExits` on `finallyBlock` within the `try` statement, ensuring proper control flow handling according to ECMA specifications.
+
+### 4. Summary of the Bug
+
+The bug in the Closure Compiler's `MinimizeExitPoints` relates to improperly optimizing away `break` statements within `finally` blocks, misaligning with the expected JavaScript control flow standards. The patch addresses this by adjusting the logic handling `finally` blocks, ensuring the desired control flow is preserved as per JavaScript specifications. This fix aligns with the ECMA-262 standard, which dictates that control transfer mechanisms like `break` within a `finally` block should take precedence over other block exit types, thus maintaining the code's logical correctness.

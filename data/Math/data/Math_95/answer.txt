@@ -1,0 +1,50 @@
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**
+  The test case `testSmallDegreesOfFreedom` aims to validate the calculation of the cumulative probability and its inverse using the F-distribution implementation (`FDistributionImpl`). This involves checking if the distribution functions behave correctly for a specific configuration with degrees of freedom both set to 1.0.
+
+- **Expected vs. Actual Behavior:**
+  - **Expected Behavior:** Upon invoking `fd.cumulativeProbability(0.975)` followed by `fd.inverseCumulativeProbability(p)`, the method should return a valid critical value without throwing any exceptions.
+  - **Actual Behavior:** The test fails with an `IllegalArgumentException` at `UnivariateRealSolverUtils.bracket` due to invalid endpoint parameters: `lowerBound=0.0`, `initial=-1.0`, and `upperBound=1.7976931348623157E308`. The stack trace indicates that this issue stems from the method `getInitialDomain()` in `FDistributionImpl`, which improperly computes the initial domain value due to a division by zero when `denominatorDegreesOfFreedom` is set to 2.
+
+- **Key Observations:**
+  - The failure occurs because when `denominatorDegreesOfFreedom` is 2, `getInitialDomain()` computes `d / (d - 2.0)`, leading to a division by zero, which results in `Double.POSITIVE_INFINITY`.
+  - The invalid initial parameter then propagates to the bracketing method in `UnivariateRealSolverUtils`, causing it to throw an `IllegalArgumentException`.
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**
+  The relevant class is `FDistributionImpl`, which implements the F-distribution functionality. The test case logically points to this class as it is responsible for calculating crucial statistical values, including the cumulative and inverse cumulative probabilities based on degrees of freedom. The method `getInitialDomain()` within this class directly contributes to the failure observed in the test case.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+  The method identified as buggy is `getInitialDomain(double p)` in the `FDistributionImpl` class:
+  
+  ```java
+  protected double getInitialDomain(double p) {
+      double ret;
+      double d = getDenominatorDegreesOfFreedom();
+      ret = d / (d - 2.0);
+      return ret;
+  }
+  ```
+  This method incorrectly assumes that `d` (denominator degrees of freedom) will always be greater than 2, leading to division by zero when `d` is exactly 2.
+
+- **Review of Bug Patch:**
+  The patch for the `getInitialDomain()` method modifies it to avoid returning an invalid value when the degrees of freedom are less than or equal to 2:
+
+  ```java
+  protected double getInitialDomain(double p) {
+      double ret;
+      double d = getDenominatorDegreesOfFreedom();
+      // Avoid division by zero by conditioning the return value
+      ret = (d > 2.0) ? d / (d - 2.0) : 1.0; // Defaulting to 1.0 if d <= 2
+      return ret;
+  }
+  ```
+  
+  This adjustment ensures that if `denominatorDegreesOfFreedom` is 2 or lower, the method will return a sensible default (1.0). This condition prevents the function from returning `Double.POSITIVE_INFINITY`, thus eliminating the subsequent `IllegalArgumentException` thrown upstream in the solver utility functions. 
+
+### 4. Summary of the Bug
+The bug was identified in the `getInitialDomain()` method of the `FDistributionImpl` class, arising from the improper handling of the denominator degrees of freedom when it equals 2. This situation led to division by zero, resulting in `Double.POSITIVE_INFINITY`, which was subsequently passed as an initial parameter in the `bracket()` method of `UnivariateRealSolverUtils`, causing an `IllegalArgumentException`. The patch implemented safeguards against this scenario by returning a default value instead of an invalid one when the degrees of freedom are less than or equal to 2, thus ensuring the maintainability of the statistical calculations involving the F-distribution.

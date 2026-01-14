@@ -1,0 +1,57 @@
+### Bug Report: [MATH-552] MultidimensionalCounter.getCounts(int) returns wrong array of indices - ASF JIRA
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case
+The `testIterationConsistency` test case is designed to verify the correct conversion between unidimensional and multidimensional indices within the `MultidimensionalCounter` class. It initializes a `MultidimensionalCounter` object with specified dimensions and checks that for each iteration, the expected multidimensional indices match those returned by the counter for the corresponding unidimensional index.
+
+#### Expected vs. Actual Behavior
+- **Expected Behavior:** For a `MultidimensionalCounter` initialized with dimensions (2,3,4), the indices should be converted correctly from unidimensional to multidimensional representation. For instance, index 3 should map to the multidimensional indices of [0, 2].
+- **Actual Behavior:** The test fails with the message: `Wrong multidimensional index for [3][2] expected:<3> but was:<2>`. This indicates that the method `getCounts(int index)` is returning incorrect multidimensional indices. Specifically, the third index is returning 2 when it should be returning 3.
+
+#### Key Observations
+- **Failure Reason:** The error comes from the implementation of the `getCounts` method, particularly during the calculation of the multidimensional indices based on the unidimensional index. The stack trace suggests a failure at `MultidimensionalCounterTest.java:172`, confirming that the computed indices do not match expectations.
+- **Specific Output Evidence:** The test data shows that iteration through indices 3 and 7 returns an incorrect value, implying that there is a logic error within the counting mechanism, particularly concerning how the last dimension is calculated.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries
+The test case directly interacts with the `MultidimensionalCounter` class located at `commons.math.util.MultidimensionalCounter.java`. This class is responsible for managing and converting multidimensional indices into their equivalent unidimensional forms and vice versa. Given the failing test's verification of iteration and index correctness, it suggests that the `getCounts(int index)` method inside this class is likely where the issue originates.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+The following methods in the `MultidimensionalCounter` class are significant to the issue:
+- **`getCounts(int index)` Method:** 
+  - Designed to convert a single unidimensional index into its corresponding multidimensional representation.
+  - The initial logic that calculates indices relies on tracking the `count` and `idx` but has a miscalculation in how it assigns the value to `indices[last]`.
+
+#### Review of Bug Patch
+The provided patch modifies the calculation in the `getCounts` method by ensuring that the last dimension index is set correctly.
+
+- **Before Patch:**
+  ```java
+  indices[last] = index - count;
+  ```
+
+- **After Patch:** 
+  ```java
+  int idx = 1;
+  while (count < index) {
+      count += idx;
+      ++idx;
+  }
+  --idx;
+  indices[last] = idx;
+  ```
+
+##### Root Cause of the Bug
+The bug occurs due to incorrect logic in the loop determining the value of `indices[last]`. The original logic did not properly account for how many times each dimension indexed up to the `index`, causing it to sometimes compute fewer indices than necessary.
+
+The patched code corrects this by ensuring that it builds the value of `idx` based on the proper iteration, allowing it to track the number of counts accurately compared to the unidimensional index being converted.
+
+### 4. Summary of the Bug
+The bug is in the `MultidimensionalCounter.getCounts(int index)` method, which incorrectly calculates the indices for the last dimension based on unidimensional inputs. This results in unit tests for iteration consistency failing, specifically asserting that index mappings do not align accurately. The recommended patch modifies the logic to rectify this miscalculation, ensuring that the multidimensional representations are computed correctly in all cases.
+
+### Conclusion
+To ensure the fix's effectiveness, it's vital to re-run the `testIterationConsistency` along with any other related test cases to confirm that the multidimensional counters function as expected across all scenarios.

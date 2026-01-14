@@ -1,0 +1,662 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Apache Commons Math: Functional Review
+
+Apache Commons Math is a powerful Java library designed to provide a broad range of mathematical tools, making it ideal for scientific computing, engineering applications, and financial modeling. The library covers various mathematical domains, offering efficient implementations of commonly used algorithms.
+Key Functionalities
+
+    Linear Algebra & Matrix Computations
+        Supports matrix operations such as addition, multiplication, inversion, and decomposition.
+        Provides efficient eigenvalue and singular value decomposition (SVD) algorithms.
+        Handles vector and matrix transformations for numerical computing applications.
+
+    Complex Number Operations
+        Offers built-in support for complex arithmetic, including addition, subtraction, multiplication, and division.
+        Supports trigonometric and exponential functions in the complex plane.
+
+    Statistics & Probability Distributions
+        Implements descriptive statistics like mean, variance, skewness, and kurtosis.
+        Includes regression models (linear and multiple regression).
+        Provides a wide range of probability distributions (normal, binomial, Poisson, etc.) for statistical modeling.
+
+    Optimization & Root-Finding
+        Contains solvers for nonlinear optimization problems.
+        Includes root-finding algorithms such as Newton-Raphson and Brent’s method.
+        Provides support for constrained and unconstrained optimization.
+
+    Random Number Generation
+        Offers multiple random number generators (RNGs) for simulations.
+        Supports various sampling techniques and statistical tests.
+
+    Fractional Arithmetic & Precision Handling
+        Allows operations on fractions to maintain higher precision than floating-point arithmetic.
+        Supports exact arithmetic for rational numbers.
+
+    Numerical Analysis & Calculus
+        Implements numerical differentiation and integration methods.
+        Provides interpolation techniques, including polynomial and spline interpolation.
+
+    Differential Equations Solvers
+        Supports solving ordinary differential equations (ODEs).
+        Implements adaptive step-size methods for stability.
+
+    Robust Exception Handling & Localization
+        Offers well-defined exception classes for handling numerical errors.
+        Provides support for localized error messages.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <CombinedEventsManager>, summary : Orchestrates multiple event handlers during numerical integration, managing states and coordinating events for mathematical computations.
+ Class 2 : <EventState>, summary : Manages an event handler's state during an ODE solver's integration step, tracks status, detects events, and facilitates reinitialization and resetting of the event state.
+ Class 3 : <RungeKuttaIntegrator>, summary : Implements fixed step Runge-Kutta integrators for ODEs, managing integration with a fixed step size and supporting step interpolation using Butcher arrays.
+ Class 4 : <ClassicalRungeKuttaIntegrator>, summary : Implements the classical Runge-Kutta method for accurate numerical integration of ordinary differential equations using predefined Butcher arrays.
+ Class 5 : <AbstractIntegrator>, summary : Provides a base implementation for integrating first-order differential equations, managing handlers, parameters, and computing derivatives.
+ Class 6 : <AbstractStepInterpolator>, summary : Base class for ODE integrator step handlers to access state vector between grid steps for dense output.
+ Class 7 : <DormandPrince853Integrator>, summary : Implements a robust numerical integration method for ordinary differential equations, using a modified 5th-order error estimator and 3rd-order correction to improve accuracy and handle discontinuities.
+ Class 8 : <BrentSolver>, summary : Implements Brent's root-finding algorithm to locate zeros of real univariate functions using bisection, secant, and inverse quadratic interpolation methods.
+ Class 9 : <DummyStepInterpolator>, summary : A no-op step interpolator that outputs the end state of the current step without performing any calculations.
+ Class 10 : <AdaptiveStepsizeIntegrator>, summary : Adapts integration stepsize based on estimated error, accepting or rejecting steps, with adjustable tolerances for absolute and relative errors.
+ Class 11 : <EmbeddedRungeKuttaIntegrator>, summary : Abstract base for embedded Runge-Kutta integrators, handling ODE solution logic, step size control, error estimation, and step interpolation using Butcher arrays.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testMissedEndEvent
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError: expected:<1.8782503799999986E9> but was:<1.878250439999994E9>
+
+--- Stack Trace ---
+--- org.apache.commons.math.ode.nonstiff.ClassicalRungeKuttaIntegratorTest::testMissedEndEvent
+junit.framework.AssertionFailedError: expected:<1.8782503799999986E9> but was:<1.878250439999994E9>
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.Assert.failNotEquals(Assert.java:329)
+	at junit.framework.Assert.assertEquals(Assert.java:120)
+	at junit.framework.Assert.assertEquals(Assert.java:129)
+	at org.apache.commons.math.ode.nonstiff.ClassicalRungeKuttaIntegratorTest.testMissedEndEvent(ClassicalRungeKuttaIntegratorTest.java:70)
+
+--- Test Function Code ---
+public void testMissedEndEvent() throws IntegratorException, DerivativeException {
+      final double   t0     = 1878250320.0000029;
+      final double   tEvent = 1878250379.9999986;
+      final double[] k      = { 1.0e-4, 1.0e-5, 1.0e-6 };
+      FirstOrderDifferentialEquations ode = new FirstOrderDifferentialEquations() {
+
+          public int getDimension() {
+              return k.length;
+          }
+
+          public void computeDerivatives(double t, double[] y, double[] yDot) {
+              for (int i = 0; i < y.length; ++i) {
+                  yDot[i] = k[i] * y[i];
+              }
+          }
+      };
+
+      ClassicalRungeKuttaIntegrator integrator = new ClassicalRungeKuttaIntegrator(60.0);
+
+      double[] y0   = new double[k.length];
+      for (int i = 0; i < y0.length; ++i) {
+          y0[i] = i + 1;
+      }
+      double[] y    = new double[k.length];
+
+      double finalT = integrator.integrate(ode, t0, y0, tEvent, y);
+      Assert.assertEquals(tEvent, finalT, 5.0e-6);
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[MATH-358] ODE integrator goes past specified end of integration range - ASF JIRA
+Description:
+End of integration range in ODE solving is handled as an event.
+In some cases, numerical accuracy in events detection leads to error in events location.
+The following test case shows the end event is not handled properly and an integration that should cover a 60s range in fact covers a 160s range, more than twice the specified range.
+  
+public
+ void testMissedEvent() 
+throws
+ IntegratorException, DerivativeException {
+          
+final
+ 
+double
+ t0 = 1878250320.0000029;
+          
+final
+ 
+double
+ t =  1878250379.9999986;
+          FirstOrderDifferentialEquations ode = 
+new
+ FirstOrderDifferentialEquations() {
+            
+            
+public
+ 
+int
+ getDimension() {
+                
+return
+ 1;
+            }
+            
+            
+public
+ void computeDerivatives(
+double
+ t, 
+double
+[] y, 
+double
+[] yDot)
+                
+throws
+ DerivativeException {
+                yDot[0] = y[0] * 1.0e-6;
+            }
+        };
+        DormandPrince853Integrator integrator = 
+new
+ DormandPrince853Integrator(0.0, 100.0,
+                                                                               1.0e-10, 1.0e-10);
+        
+double
+[] y = { 1.0 };
+        integrator.setInitialStepSize(60.0);
+        
+double
+ finalT = integrator.integrate(ode, t0, y, t, y);
+        Assert.assertEquals(t, finalT, 1.0e-6);
+    }
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 2 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.math.ode.nonstiff.RungeKuttaIntegrator.java in method integrate.
+Bug 2: A bug is present in Class commons.math.ode.nonstiff.EmbeddedRungeKuttaIntegrator.java in method integrate.
+
+
+Now, the source code for each buggy class along with its corresponding patch information will be provided.
+
+Class 1: commons.math.ode.nonstiff.RungeKuttaIntegrator.java
+
+public class RungeKuttaIntegrator {
+
+    Simple constructor.
+       * Build a Runge-Kutta integrator with the given
+       * step. The default step handler does nothing.
+       * @param name name of the method
+       * @param c time steps from Butcher array (without the first zero)
+       * @param a internal weights from Butcher array (without the first empty row)
+       * @param b propagation weights for the high order method from Butcher array
+       * @param prototype prototype of the step interpolator to use
+       * @param step integration step
+    protected RungeKuttaIntegrator(final String name,
+                                     final double[] c, final double[][] a, final double[] b,
+                                     final RungeKuttaStepInterpolator prototype,
+                                     final double step) {
+        super(name);
+        this.c          = c;
+        this.a          = a;
+        this.b          = b;
+        this.prototype  = prototype;
+        this.step       = Math.abs(step);
+      }
+
+    {@inheritDoc}
+    public double integrate(final FirstOrderDifferentialEquations equations,
+                              final double t0, final double[] y0,
+                              final double t, final double[] y)
+      throws DerivativeException, IntegratorException {
+    
+        sanityChecks(equations, t0, y0, t, y);
+        setEquations(equations);
+        resetEvaluations();
+        final boolean forward = t > t0;
+    
+        // create some internal working arrays
+        final int stages = c.length + 1;
+        if (y != y0) {
+          System.arraycopy(y0, 0, y, 0, y0.length);
+        }
+        final double[][] yDotK = new double[stages][];
+        for (int i = 0; i < stages; ++i) {
+          yDotK [i] = new double[y0.length];
+        }
+        final double[] yTmp = new double[y0.length];
+    
+        // set up an interpolator sharing the integrator arrays
+        AbstractStepInterpolator interpolator;
+        if (requiresDenseOutput() || (! eventsHandlersManager.isEmpty())) {
+          final RungeKuttaStepInterpolator rki = (RungeKuttaStepInterpolator) prototype.copy();
+          rki.reinitialize(this, yTmp, yDotK, forward);
+          interpolator = rki;
+        } else {
+          interpolator = new DummyStepInterpolator(yTmp, yDotK[stages - 1], forward);
+        }
+        interpolator.storeTime(t0);
+    
+        // set up integration control objects
+        stepStart = t0;
+        stepSize  = forward ? step : -step;
+        for (StepHandler handler : stepHandlers) {
+            handler.reset();
+        }
+        CombinedEventsManager manager = addEndTimeChecker(t0, t, eventsHandlersManager);
+        boolean lastStep = false;
+    
+        // main integration loop
+        while (!lastStep) {
+    
+          interpolator.shift();
+    
+          for (boolean loop = true; loop;) {
+    
+            // first stage
+            computeDerivatives(stepStart, y, yDotK[0]);
+    
+            // next stages
+            for (int k = 1; k < stages; ++k) {
+    
+              for (int j = 0; j < y0.length; ++j) {
+                double sum = a[k-1][0] * yDotK[0][j];
+                for (int l = 1; l < k; ++l) {
+                  sum += a[k-1][l] * yDotK[l][j];
+                }
+                yTmp[j] = y[j] + stepSize * sum;
+              }
+    
+              computeDerivatives(stepStart + c[k-1] * stepSize, yTmp, yDotK[k]);
+    
+            }
+    
+            // estimate the state at the end of the step
+            for (int j = 0; j < y0.length; ++j) {
+              double sum    = b[0] * yDotK[0][j];
+              for (int l = 1; l < stages; ++l) {
+                sum    += b[l] * yDotK[l][j];
+              }
+              yTmp[j] = y[j] + stepSize * sum;
+            }
+    
+            // discrete events handling
+            interpolator.storeTime(stepStart + stepSize);
+            if (manager.evaluateStep(interpolator)) {
+                final double dt = manager.getEventTime() - stepStart;
+                if (Math.abs(dt) <= Math.ulp(stepStart)) {
+                    // we cannot simply truncate the step, reject the current computation
+                    // and let the loop compute another state with the truncated step.
+                    // it is so small (much probably exactly 0 due to limited accuracy)
+                    // that the code above would fail handling it.
+                    // So we set up an artificial 0 size step by copying states
+                    loop     = false;
+                } else {
+                    // reject the step to match exactly the next switch time
+                    stepSize = dt;
+                }
+            } else {
+              loop = false;
+            }
+    
+          }
+    
+          // the step has been accepted
+          final double nextStep = stepStart + stepSize;
+          System.arraycopy(yTmp, 0, y, 0, y0.length);
+          manager.stepAccepted(nextStep, y);
+          lastStep = manager.stop();
+    
+          // provide the step data to the step handler
+          interpolator.storeTime(nextStep);
+          for (StepHandler handler : stepHandlers) {
+              handler.handleStep(interpolator, lastStep);
+          }
+          stepStart = nextStep;
+    
+          if (manager.reset(stepStart, y) && ! lastStep) {
+            // some events handler has triggered changes that
+            // invalidate the derivatives, we need to recompute them
+            computeDerivatives(stepStart, y, yDotK[0]);
+          }
+    
+          // make sure step size is set to default before next step
+          stepSize = forward ? step : -step;
+    
+        }
+    
+        final double stopTime = stepStart;
+        stepStart = Double.NaN;
+        stepSize  = Double.NaN;
+        return stopTime;
+    
+      }
+
+}
+
+
+
+Patch for class commons.math.ode.nonstiff.RungeKuttaIntegrator.java: 
+diff --git a/src/main/java/org/apache/commons/math/ode/nonstiff/EmbeddedRungeKuttaIntegrator.java b/src/main/java/org/apache/commons/math/ode/nonstiff/EmbeddedRungeKuttaIntegrator.java
+index e03be9e..0840ac1 100644
+--- a/src/main/java/org/apache/commons/math/ode/nonstiff/EmbeddedRungeKuttaIntegrator.java
++++ b/src/main/java/org/apache/commons/math/ode/nonstiff/EmbeddedRungeKuttaIntegrator.java
+@@ -297,10 +297,6 @@ public abstract class EmbeddedRungeKuttaIntegrator
+                   // it is so small (much probably exactly 0 due to limited accuracy)
+                   // that the code above would fail handling it.
+                   // So we set up an artificial 0 size step by copying states
+-                  interpolator.storeTime(stepStart);
+-                  System.arraycopy(y, 0, yTmp, 0, y0.length);
+-                  hNew     = 0;
+-                  stepSize = 0;
+                   loop     = false;
+               } else {
+                   // reject the step to match exactly the next switch time
+
+
+
+
+Class 2: commons.math.ode.nonstiff.EmbeddedRungeKuttaIntegrator.java
+
+public class EmbeddedRungeKuttaIntegrator {
+
+    Build a Runge-Kutta integrator with the given Butcher array.
+       * @param name name of the method
+       * @param fsal indicate that the method is an <i>fsal</i>
+       * @param c time steps from Butcher array (without the first zero)
+       * @param a internal weights from Butcher array (without the first empty row)
+       * @param b propagation weights for the high order method from Butcher array
+       * @param prototype prototype of the step interpolator to use
+       * @param minStep minimal step (must be positive even for backward
+       * integration), the last step can be smaller than this
+       * @param maxStep maximal step (must be positive even for backward
+       * integration)
+       * @param scalAbsoluteTolerance allowed absolute error
+       * @param scalRelativeTolerance allowed relative error
+    protected EmbeddedRungeKuttaIntegrator(final String name, final boolean fsal,
+                                             final double[] c, final double[][] a, final double[] b,
+                                             final RungeKuttaStepInterpolator prototype,
+                                             final double minStep, final double maxStep,
+                                             final double scalAbsoluteTolerance,
+                                             final double scalRelativeTolerance) {
+    
+        super(name, minStep, maxStep, scalAbsoluteTolerance, scalRelativeTolerance);
+    
+        this.fsal      = fsal;
+        this.c         = c;
+        this.a         = a;
+        this.b         = b;
+        this.prototype = prototype;
+    
+        exp = -1.0 / getOrder();
+    
+        // set the default values of the algorithm control parameters
+        setSafety(0.9);
+        setMinReduction(0.2);
+        setMaxGrowth(10.0);
+    
+      }
+
+    Set the safety factor for stepsize control.
+       * @param safety safety factor
+    public void setSafety(final double safety) {
+        this.safety = safety;
+      }
+
+    {@inheritDoc}
+    @Override
+      public double integrate(final FirstOrderDifferentialEquations equations,
+                              final double t0, final double[] y0,
+                              final double t, final double[] y)
+      throws DerivativeException, IntegratorException {
+    
+        sanityChecks(equations, t0, y0, t, y);
+        setEquations(equations);
+        resetEvaluations();
+        final boolean forward = t > t0;
+    
+        // create some internal working arrays
+        final int stages = c.length + 1;
+        if (y != y0) {
+          System.arraycopy(y0, 0, y, 0, y0.length);
+        }
+        final double[][] yDotK = new double[stages][y0.length];
+        final double[] yTmp = new double[y0.length];
+    
+        // set up an interpolator sharing the integrator arrays
+        AbstractStepInterpolator interpolator;
+        if (requiresDenseOutput() || (! eventsHandlersManager.isEmpty())) {
+          final RungeKuttaStepInterpolator rki = (RungeKuttaStepInterpolator) prototype.copy();
+          rki.reinitialize(this, yTmp, yDotK, forward);
+          interpolator = rki;
+        } else {
+          interpolator = new DummyStepInterpolator(yTmp, yDotK[stages - 1], forward);
+        }
+        interpolator.storeTime(t0);
+    
+        // set up integration control objects
+        stepStart         = t0;
+        double  hNew      = 0;
+        boolean firstTime = true;
+        for (StepHandler handler : stepHandlers) {
+            handler.reset();
+        }
+        CombinedEventsManager manager = addEndTimeChecker(t0, t, eventsHandlersManager);
+        boolean lastStep = false;
+    
+        // main integration loop
+        while (!lastStep) {
+    
+          interpolator.shift();
+    
+          double error = 0;
+          for (boolean loop = true; loop;) {
+    
+            if (firstTime || !fsal) {
+              // first stage
+              computeDerivatives(stepStart, y, yDotK[0]);
+            }
+    
+            if (firstTime) {
+              final double[] scale = new double[y0.length];
+              if (vecAbsoluteTolerance == null) {
+                  for (int i = 0; i < scale.length; ++i) {
+                    scale[i] = scalAbsoluteTolerance + scalRelativeTolerance * Math.abs(y[i]);
+                  }
+                } else {
+                  for (int i = 0; i < scale.length; ++i) {
+                    scale[i] = vecAbsoluteTolerance[i] + vecRelativeTolerance[i] * Math.abs(y[i]);
+                  }
+                }
+              hNew = initializeStep(equations, forward, getOrder(), scale,
+                                    stepStart, y, yDotK[0], yTmp, yDotK[1]);
+              firstTime = false;
+            }
+    
+            stepSize = hNew;
+    
+            // next stages
+            for (int k = 1; k < stages; ++k) {
+    
+              for (int j = 0; j < y0.length; ++j) {
+                double sum = a[k-1][0] * yDotK[0][j];
+                for (int l = 1; l < k; ++l) {
+                  sum += a[k-1][l] * yDotK[l][j];
+                }
+                yTmp[j] = y[j] + stepSize * sum;
+              }
+    
+              computeDerivatives(stepStart + c[k-1] * stepSize, yTmp, yDotK[k]);
+    
+            }
+    
+            // estimate the state at the end of the step
+            for (int j = 0; j < y0.length; ++j) {
+              double sum    = b[0] * yDotK[0][j];
+              for (int l = 1; l < stages; ++l) {
+                sum    += b[l] * yDotK[l][j];
+              }
+              yTmp[j] = y[j] + stepSize * sum;
+            }
+    
+            // estimate the error at the end of the step
+            error = estimateError(yDotK, y, yTmp, stepSize);
+            if (error <= 1.0) {
+    
+              // discrete events handling
+              interpolator.storeTime(stepStart + stepSize);
+              if (manager.evaluateStep(interpolator)) {
+                  final double dt = manager.getEventTime() - stepStart;
+                  if (Math.abs(dt) <= Math.ulp(stepStart)) {
+                      // we cannot simply truncate the step, reject the current computation
+                      // and let the loop compute another state with the truncated step.
+                      // it is so small (much probably exactly 0 due to limited accuracy)
+                      // that the code above would fail handling it.
+                      // So we set up an artificial 0 size step by copying states
+                      loop     = false;
+                  } else {
+                      // reject the step to match exactly the next switch time
+                      hNew = dt;
+                  }
+              } else {
+                // accept the step
+                loop = false;
+              }
+    
+            } else {
+              // reject the step and attempt to reduce error by stepsize control
+              final double factor =
+                  Math.min(maxGrowth,
+                           Math.max(minReduction, safety * Math.pow(error, exp)));
+              hNew = filterStep(stepSize * factor, forward, false);
+            }
+    
+          }
+    
+          // the step has been accepted
+          final double nextStep = stepStart + stepSize;
+          System.arraycopy(yTmp, 0, y, 0, y0.length);
+          manager.stepAccepted(nextStep, y);
+          lastStep = manager.stop();
+    
+          // provide the step data to the step handler
+          interpolator.storeTime(nextStep);
+          for (StepHandler handler : stepHandlers) {
+              handler.handleStep(interpolator, lastStep);
+          }
+          stepStart = nextStep;
+    
+          if (fsal) {
+            // save the last evaluation for the next step
+            System.arraycopy(yDotK[stages - 1], 0, yDotK[0], 0, y0.length);
+          }
+    
+          if (manager.reset(stepStart, y) && ! lastStep) {
+            // some event handler has triggered changes that
+            // invalidate the derivatives, we need to recompute them
+            computeDerivatives(stepStart, y, yDotK[0]);
+          }
+    
+          if (! lastStep) {
+            // in some rare cases we may get here with stepSize = 0, for example
+            // when an event occurs at integration start, reducing the first step
+            // to zero; we have to reset the step to some safe non zero value
+              stepSize = filterStep(stepSize, forward, true);
+    
+            // stepsize control for next step
+            final double factor = Math.min(maxGrowth,
+                                           Math.max(minReduction,
+                                                    safety * Math.pow(error, exp)));
+            final double  scaledH    = stepSize * factor;
+            final double  nextT      = stepStart + scaledH;
+            final boolean nextIsLast = forward ? (nextT >= t) : (nextT <= t);
+            hNew = filterStep(scaledH, forward, nextIsLast);
+          }
+    
+        }
+    
+        final double stopTime = stepStart;
+        resetInternalState();
+        return stopTime;
+    
+      }
+
+    Set the minimal reduction factor for stepsize control.
+       * @param minReduction minimal reduction factor
+    public void setMinReduction(final double minReduction) {
+        this.minReduction = minReduction;
+      }
+
+    Set the maximal growth factor for stepsize control.
+       * @param maxGrowth maximal growth factor
+    public void setMaxGrowth(final double maxGrowth) {
+        this.maxGrowth = maxGrowth;
+      }
+
+}
+
+
+
+Patch for class commons.math.ode.nonstiff.EmbeddedRungeKuttaIntegrator.java: 
+diff --git a/src/main/java/org/apache/commons/math/ode/nonstiff/RungeKuttaIntegrator.java b/src/main/java/org/apache/commons/math/ode/nonstiff/RungeKuttaIntegrator.java
+index b61b0b1..255b1f4 100644
+--- a/src/main/java/org/apache/commons/math/ode/nonstiff/RungeKuttaIntegrator.java
++++ b/src/main/java/org/apache/commons/math/ode/nonstiff/RungeKuttaIntegrator.java
+@@ -177,9 +177,6 @@ public abstract class RungeKuttaIntegrator extends AbstractIntegrator {
+                 // it is so small (much probably exactly 0 due to limited accuracy)
+                 // that the code above would fail handling it.
+                 // So we set up an artificial 0 size step by copying states
+-                interpolator.storeTime(stepStart);
+-                System.arraycopy(y, 0, yTmp, 0, y0.length);
+-                stepSize = 0;
+                 loop     = false;
+             } else {
+                 // reject the step to match exactly the next switch time
+
+
+
+
+
+
+
+Now, let's start:

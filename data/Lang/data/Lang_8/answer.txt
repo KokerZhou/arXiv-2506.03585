@@ -1,0 +1,43 @@
+# Bug Report: [LANG-818] FastDateFormat's "z" pattern does not respect timezone of Calendar instances passed to format()
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case:
+The failing test case `testCalendarTimezoneRespected` is intended to verify that the `FastDateFormat` class properly formats a `Calendar` object in accordance with its timezone setting. Specifically, it checks that the output string reflects the expected timezone abbreviation based on the timezone of the `Calendar` instance rather than the system's default timezone.
+
+### Expected vs. Actual Behavior:
+- **Expected Behavior:** The test expects the formatted output, which includes the time and timezone abbreviation, to correctly represent the timezone of the `Calendar`. For example, when using `US/Central`, the output should indicate this timezone.
+  
+- **Actual Behavior:** The test fails with an assertion error: `expected:<11:03PM [CL]T> but was:<11:03PM [PS]T>`. This indicates that the formatted time is correct but the timezone is incorrectly showing the system's default timezone instead of the `Calendar`'s timezone.
+
+#### Key Observations:
+- The failure stack trace reveals that the issue arises from an inconsistency in how the timezone is determined. Specifically, the method that formats the timezone is using the timezone associated with the `FastDateFormat` instance rather than the one set on the `Calendar` instance.
+- Notably, the source of the problem relates to a regression introduced by modifications made in the handling of timezone logic within `FastDateFormat`.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries:
+- **Class Involved:** `FastDatePrinter` (and its inner class `TimeZoneNameRule`)
+- **Path Summary:** 
+  - The `FastDatePrinter` class is responsible for date formatting and retains internal logic to handle different timezones and locales. The specific methods in question are those that append formatted outputs to a `StringBuffer`, particularly those responsible for handling timezone names.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods:
+#### Bug 1: Method Issues in `FastDatePrinter`
+- **Method:** `appendTo(StringBuffer buffer, Calendar calendar)`
+  - **Functionality:** This method formats the hours from the `Calendar` and appends them to the buffer. However, it fails to respect the `Calendar`'s timezone and instead utilizes the default timezone of the `FastDateFormat` instance.
+  
+#### Bug 2: Issues in `TimeZoneNameRule`
+- **Method:** `appendTo(StringBuffer buffer, Calendar calendar)`
+  - **Functionality:** This method was expected to format the output based on the timezone found in the `Calendar` instance. Instead, it utilized the timezone passed at the construction of the `TimeZoneNameRule`, leading to the incorrect timezone being appended to the formatted output.
+
+### Review of Bug Patch:
+The patch addresses the above issues by modifying how the `TimeZoneNameRule` retrieves the timezone:
+- The line `TimeZone zone = calendar.getTimeZone();` ensures that the timezone associated with the passed `Calendar` instance is used, which directly resolves the mismatch causing the bug.
+
+### Summary of the Changes:
+The patch now retrieves the timezone from the `Calendar` instance, allowing for the `FastDateFormat` to behave as expected by reflecting the actual timezone of the calendar being formatted. This change rectifies the regression from previous implementations.
+
+## 4. Summary of the Bug
+The bug involved the incorrect handling of timezone formatting in the `FastDateFormat` utility, specifically the failure of the `TimeZoneNameRule` to respect the timezone set on the `Calendar` instance. The issue was revealed through test cases designed to validate that the formatting output matches the expected results based on the `Calendar`'s timezone. The necessary corrective measures involved updating the inner class methods to utilize the `Calendar`’s timezone rather than the one from the `FastDateFormat` instance itself, successfully resolving the identified discrepancies.

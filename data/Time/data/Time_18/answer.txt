@@ -1,0 +1,39 @@
+# Bug Report
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The failing test case `testLeapYearRulesConstruction` is intended to verify the proper handling of leap years within the Joda-Time library, specifically in the context of the `GJChronology` class. The test aims to confirm that the date February 29, 1500—which is a valid leap day in the Julian calendar—is accurately recognized and processed by the `GJChronology`.
+
+### Expected vs. Actual Behavior
+- **Expected Behavior:** When creating a `DateMidnight` object with the date 1500-02-29 using `GJChronology`, it should successfully construct the date without throwing an exception, as this date is valid in Julian contexts.
+- **Actual Behavior:** The test fails with an `IllegalFieldValueException`, stating "Value 29 for dayOfMonth must be in the range [1,28]". This error arises because `GJChronology` incorrectly limits valid days for February to 28, ignoring the leap year rule applicable for the Julian calendar.
+
+#### Key Observations
+- The exception indicates a failure to recognize February 29 as a valid date within the implemented logic of the `GJChronology` class.
+- The stack trace reveals that the error occurs during a call to `getDateTimeMillis`, where the system incorrectly processes the input values for `dayOfMonth`.
+- The responsible method seems to mistakenly classify the date as a Gregorian date, leading to rejection of valid Julian date entries.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The failure can be primarily traced to the `GJChronology` class, specifically its `getDateTimeMillis` method. This class is designed to handle date-time representations in the hybrid Gregorian/Julian chronology system, but it fails to properly implement leap year considerations for Julian dates when processing requests that cross the cutoff date of October 15, 1582.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+The method involved in the bug is `getDateTimeMillis` in the `GJChronology` class. In this method:
+- The logic was assuming February had no more than 28 days by default during a validation step. This would incorrectly deny the request for February 29, 1500, even though it is valid due to Julian leap year rules.
+  
+### Review of Bug Patch
+The bug patch modifies the logic in `getDateTimeMillis` to allow valid handling of February 29:
+- The patch circumvents the initial constraint that checked for a maximum of 28 days in February by eliminating unnecessary exception handling implemented previously for this edge case.
+- It changes the structure to appropriately query the Julian chronology for February 29 if the year is valid as a leap year in that context.
+
+This root cause can now be traced to the incorrect assumptions made in leap year handling when transitioning from Julian to Gregorian rules, effectively misclassifying valid dates.
+
+## 4. Summary of the Bug
+The bug in Joda-Time's `GJChronology` class caused it to incorrectly reject valid Julian leap day claims before the Gregorian adoption, specifically when the code incorrectly enforced limits on day values for February. The fix involved refining date handling logic so that it accommodates valid leap year dates, particularly when interfacing with the dual system (Julian and Gregorian). This bug has now been addressed and corrected by altering how dates are processed within the `getDateTimeMillis` method to ensure accurate representation of the Julian calendar's leap year rules. 
+
+### Bug Reference
+Joda - Time / Bugs / #130 GJChronology rejects valid Julian dates.

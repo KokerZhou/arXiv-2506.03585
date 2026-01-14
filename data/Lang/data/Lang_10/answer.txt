@@ -1,0 +1,50 @@
+# Bug Report: [LANG-831] FastDateParser does not handle white-space properly - ASF JIRA
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**
+  The test case `testLANG_831` is designed to verify that the `FastDateParser`'s functionality aligns with `SimpleDateFormat` when parsing date strings containing whitespace. It specifically checks to see if both parsers will either succeed or fail in the same manner when processing a particular format and date string.
+
+- **Expected vs. Actual Behavior:**
+  - **Expected Behavior:** The test expects both the `SimpleDateFormat` and `FastDateParser` to fail when trying to parse a date string with the specified format, resulting in exceptions being thrown or returned date objects being equal to `null`.
+  - **Actual Failure Details:** The actual output showed that while `SimpleDateFormat` correctly failed, `FastDateParser` successfully parsed the date, returning `Mon Mar 02 21:00:00 PST 1970`, leading to an assertion failure. The specific error logged was:
+    ```
+    junit.framework.AssertionFailedError: Expected FDF failure, but got Mon Mar 02 21:00:00 PST 1970 for [M E,3 Tue] using (\p{IsNd}++)\s*+(Fri|Friday|Mon|Monday|Sat|Saturday|Sun|Sunday|Thu|Thursday|Tue|Tuesday|Wed|Wednesday)
+    ```
+  
+- **Key Observations:**
+  - The significant discrepancy in behavior suggests an issue in how whitespace is treated by the `FastDateParser`, specifically that it allows leading or trailing whitespace variations while `SimpleDateFormat` does not.
+  - The stack trace shows the failure point within the `FastDateParserTest` class at line 388, which correlates with the parsing methods of `FastDateParser`.
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**
+  The failing test case specifically points to the class `FastDateParser` found in the package `org.apache.commons.lang3.time`. This class is responsible for locale-aware date string parsing. Given its role in formatting and flexibility in whitespace handling, the failing test directly connects to the issues arising from the whitespace handling in the parsing logic.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+  The critical method contributing to this bug is `escapeRegex` in the `FastDateParser` class. In this method, the whitespace characters are improperly managed when generating regex patterns for parsing:
+  - The method tries to condense multiple whitespace characters into a single `\s*+` regex pattern, but it does this inconsistently, allowing the parser to accept input situations resulting in strings being valid when they shouldn't be.
+
+- **Review of Bug Patch:**
+  The provided patch for `FastDateParser` modifies the behavior of whitespace handling:
+  - The core logic of whitespace detection is lined out clearly to enforce handling consistent whitespace usage in parsing:
+    ```java
+    boolean wasWhite= false;
+    for(int i= 0; i<value.length(); ++i) {
+        char c= value.charAt(i);
+        if(Character.isWhitespace(c)) {
+            if(!wasWhite) {
+                wasWhite= true;
+                regex.append("\\s*+");
+            }
+            continue;
+        }
+        wasWhite= false;
+    ```
+  - This modification explicitly tracks when whitespace is detected and handles it accordingly, preventing multiple conversions from being recognized as valid parsing scenarios.
+
+### 4. Summary of the Bug
+
+The bug identified as `LANG-831` is a critical inconsistency in whitespace handling between `SimpleDateFormat` and `FastDateParser`. The failure in the `testLANG_831` test case highlighted that the `FastDateParser` erroneously accepted date strings that should have produced a parsing failure. The patch effectively resolves this by enforcing stricter whitespace handling rules, ensuring that the `FastDateParser` behaves consistently with expectations outlined for `SimpleDateFormat`. Therefore, the methods have been updated to track whitespace accurately, thereby addressing the root cause of incorrect parsing outcomes.

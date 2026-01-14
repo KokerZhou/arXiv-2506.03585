@@ -1,0 +1,54 @@
+# Bug Report: [MATH-240] MathUtils.factorial(n) fails for n >= 17 - ASF JIRA
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The failing test case, `testFactorial`, is designed to validate the correct implementation of the factorial functions within the `MathUtils` class of the Apache Commons Math library. Specifically, it assesses the accuracy of the `factorial` method against expected factorial values for integers from 1 to 20. 
+
+### Expected vs. Actual Behavior
+- **Expected Behavior**: The test expects `MathUtils.factorial(n)` to return accurate factorial results for all integers `n` from 1 to 20. For n = 17, the expected result is `3.55687428096E14`.
+- **Actual Behavior**: The test fails with an `AssertionFailedError`, indicating that `MathUtils.factorial(17)` returned `3.55687428096001E14`, which differs from the expected value due to a rounding error in the double calculations.
+
+Key Failure Details:
+```
+junit.framework.AssertionFailedError: 17! expected:<3.55687428096E14> but was:<3.55687428096001E14>
+```
+
+### Key Observations
+- The difference between the expected and actual values suggests issues with floating-point precision.
+- The error indicates a likely miscalculation when generating factorial results for higher values, specifically stemming from the handling of double values used for factorial calculations.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The failing test case logically points to the `MathUtils` class, specifically:
+- **MathUtils.factorial(int n)**: This method computes the factorial using double arithmetic, which may lead to precision issues for larger `n`.
+- **MathUtils.factorialDouble(int n)**: This method computes the factorial as a double, which may also introduce rounding errors for large factorial values.
+- **MathUtils.factorialLog(int n)**: This method contributes to the result used in `factorialDouble`, potentially causing inaccuracies for larger inputs due to logarithmic operations and roundoffs.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+1. **Method: `MathUtils.factorial(int n)`**
+   - Purpose: Computes and returns the factorial of n as a long.
+   - Issue: The factorial is calculated using `Math.round(factorialDouble(n))`, potentially causing loss of precision leading to incorrect results for n>=17.
+
+2. **Method: `MathUtils.factorialDouble(int n)`**
+   - Purpose: Computes the factorial of n as a double using the exponential of the natural logarithm.
+   - Issue: The conversion to double introduces rounding errors, especially for larger factorials. 
+
+3. **Method: `MathUtils.factorialLog(int n)`**
+   - Purpose: Calculates the logarithm of factorial using log summation.
+   - Issue: Using logarithmic operations can lead to cumulative precision errors, affecting fidelity in results when converted back from logarithmic form.
+
+### Review of Bug Patch
+The patch implements hygiene changes to rectify the precision issue:
+- Removal of unnecessary checks for cases when `n < 21` (ensuring better handling for larger inputs).
+- Recalculation of the factorials by refining the multiplication process instead of relying on rounded outputs from `factorialDouble`.
+
+Root Cause Identification:
+- The rounding mechanism when converting doubles to longs introduces inaccuracies, especially for larger integers due to the inherent limitations of floating-point arithmetic in representing precise values.
+- By replacing the reliance on floating-point calculations with a more direct and controlled implementation, the patch effectively mitigates the propagation of rounding errors.
+
+## 4. Summary of the Bug
+The bug identified in the Apache Commons Math library's `MathUtils` class affects the computation of the factorial for larger integers (specifically n >= 17) due to rounding errors in double calculations. This leads to discrepancies between the expected and actual outputs, resulting in test failures. The fix addresses the underlying calculations, enforcing more precise handling of large integers and outputs by optimizing the factorial computation process to avoid floating-point inaccuracies. The adjustments ensure compliance with factorial values and enhance the overall reliability of the `MathUtils.factorial` implementation.

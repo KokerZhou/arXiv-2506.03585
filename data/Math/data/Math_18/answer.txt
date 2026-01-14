@@ -1,0 +1,50 @@
+# Bug Report
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The test case `testFitAccuracyDependsOnBoundary` in the class `CMAESOptimizerTest` is designed to verify that the `CMAESOptimizer` can effectively find the minimum of a defined fitness function under various boundary conditions. It compares the results of optimization with and without bounds, expecting them to yield similar optimal values close to the target, demonstrating that the optimizer respects the specified boundaries during optimization.
+
+### Expected vs. Actual Behavior
+**Expected Behavior:**
+The optimization results for the fitness function with and without bounds should produce values that approximate the target value of 11.1 within a tolerance of 1e-3 for both cases.
+
+**Actual Behavior:**
+The test fails with the message: `expected:<11.100000000388787> but was:<8.0>`. This indicates a significant discrepancy between the expected result near the boundary values and the actual result from the optimization, meaning the optimizer does not appropriately handle the upper boundary of the search space.
+
+**Failure Details:**
+- **Key Stack Trace:** The failure occurs in `CMAESOptimizerTest.java` at line 477, highlighting how the application diverges from expectations.
+- **Test Function Code:** The function structure shows different optimization runs being conducted, clearly indicating that the result is expected to be uniform across different bounds, but results are diverging significantly. 
+
+### Key Observations
+- The failure occurs when optimizing near upper bounds where the optimizer yields a value of 8.0 when it should be much closer to the expected target of 11.1.
+- This failure points to how the `encode` and `decode` methods incorrectly map values when limits are applied, impacting the optimizer's ability to effectively navigate towards the minimum.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The failures are mainly associated with the `CMAESOptimizer.java` class, as it handles the optimization logic and boundary conditions. The encode and decode methods within this class are crucial in manipulating the optimization parameters based on defined bounds. The presence of bugs in these methods significantly impacts the optimizer's performance across its operational domain.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+**Methods Involved:**
+1. **encode(double[] x)** - This method is meant to normalize the input parameters to a range of [0,1] based on defined boundaries. The issue arises from the incorrect implementation in which it doesn't properly account for the lower boundary during calculations.
+
+2. **decode(double[] x)** - This method converts normalized values back to their original scale. Similar to the `encode` method, the logic incorrectly calculates values that lead to misinterpretation of the upper bounds.
+
+### Review of Bug Patch
+The patch modifies the `encode` and `decode` methods as follows:
+- The `encode` method was corrected to return normalized values by subtracting the lower boundary before division.
+- The `decode` method was modified to apply the lower boundary correctly after scaling the normalized value up by the difference between the upper and lower boundaries.
+
+**Root Cause of the Bug:**
+The root cause of the bug lies in improper calculations of bounds in the two methods—specifically not considering the lower boundary leads to significant errors in encoding and decoding parameters, causing the optimizer to produce output well outside the expected results.
+
+**How the Bug Patch Fixes the Bug:**
+The patch corrects the calculations to ensure that:
+- The `encode` method properly scales parameters relative to the defined boundaries.
+- The `decode` method accurately translates normalized values back to their original scale, ensuring the optimizer respects both lower and upper bounds during the minimization process.
+
+## 4. Summary of the Bug
+In summary, the bug MATH-867 is identified in the `CMAESOptimizer` class within its boundary handling logic specifically in the `encode` and `decode` methods. The incorrect calculations caused the optimizer to fail to find the appropriate minimum near the defined bounds during testing. After the bug fix, the optimizer is expected to accurately navigate the search space, yielding expected results across various boundary conditions, thereby resolving the testing failure noted in `testFitAccuracyDependsOnBoundary`.

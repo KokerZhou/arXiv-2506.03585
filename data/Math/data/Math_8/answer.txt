@@ -1,0 +1,55 @@
+# Bug Report
+
+## 1. Test Case Analysis 
+
+### Summary of the Failing Test Case
+The test case `testIssue942` is designed to verify the functionality of sampling from a discrete distribution using a list of pairs (composed of objects and corresponding probability values). The test essentially checks that the sampling method returns an array with a length equal to the specified sample size, which in this instance is 1.
+
+### Expected vs. Actual Behavior
+- **Expected Behavior**: The `sample(int)` method of the `DiscreteDistribution` class should return an array containing one sampled value, matching the request of length 1.
+- **Actual Behavior**: The test fails due to a `java.lang.ArrayStoreException`, indicating a mismatch in array types. This occurs when the first element in the list of pairs (the singleton values) is of a subclass type and does not match the expected return type from the `sample()` method.
+
+#### Failure Details
+- **Error Message**: `java.lang.ArrayStoreException: org.apache.commons.math3.distribution.DiscreteRealDistributionTest$2`
+- **Stack Trace**: The error occurs at:
+  - `DiscreteDistribution.sample(DiscreteDistribution.java:190)`
+  - `DiscreteRealDistributionTest.testIssue942(DiscreteRealDistributionTest.java:212)`
+
+#### Key Observations
+The critical clue to the failure lies in the usage of generics in `Array.newInstance`. When the array is attempted to be created:
+```java
+final T[] out = (T[]) java.lang.reflect.Array.newInstance(singletons.get(0).getClass(), sampleSize);
+```
+If the type of `singletons.get(0)` is of a subclass of `T`, and the method returns an object of type `T`, a type mismatch will occur leading to an `ArrayStoreException`.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The failing test case directs attention towards the `DiscreteDistribution` class located in the package `org.apache.commons.math3.distribution`. The relevant class methods are:
+
+- `DiscreteDistribution`: Initializes the distribution with a list of pairs representing probability mass functions.
+- `sample(int)`: Generates an array of samples from the distribution, experiencing issues with type mismatches.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+**Buggy Method**: `public T[] sample(int sampleSize) throws NotStrictlyPositiveException`
+- The method attempts to create a new array `out` based on the class of the first singleton, which can lead to the aforementioned issue when the first element is a subclass of `T`.
+
+### Review of Bug Patch
+**Patch Analysis**: 
+```java
+-    public Object[] sample(int sampleSize) throws NotStrictlyPositiveException {
++    public T[] sample(int sampleSize) throws NotStrictlyPositiveException {
+```
+The patch modifies the return type from `Object[]` to `T[]`, ensuring that the method returns an array of the correct generic type. It allows the `sample()` method to return objects of type `T`, thereby avoiding `ArrayStoreException`.
+
+### Root Cause
+The bug was identified as originating from the improper generic handling during array creation in the `sample(int)` method. When sampling subclasses of the generic type, the created array type does not correctly match the type of the returned sampled objects, leading to an `ArrayStoreException`.
+
+## 4. Summary of the Bug
+The `ArrayStoreException` in `DiscreteDistribution.sample(int)` occurs due to a type mismatch when creating an array for the sampled values from subclasses of the generic type `T`. The bug was patched by ensuring that the return type of the `sample(int)` method is consistent and adheres to the expected generics, allowing for correct instance handling and preventing runtime exceptions related to array type safety.
+
+---
+
+By following the observations and changes highlighted in this report, developers can effectively address and resolve this bug, ensuring reliable functionality for generating random samples in the `DiscreteDistribution` class.

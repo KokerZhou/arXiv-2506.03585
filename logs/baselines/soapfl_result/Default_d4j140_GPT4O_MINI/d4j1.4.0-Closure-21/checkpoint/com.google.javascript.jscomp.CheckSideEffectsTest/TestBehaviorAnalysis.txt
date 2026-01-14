@@ -1,0 +1,109 @@
+'''
+1) **Explanation for test one:**
+   ```java
+   test("function f(x) { if(x) return; }", ok);
+   ```
+   This test checks a simple function `f` that takes a parameter `x`. The function contains an `if` statement that returns nothing if `x` is truthy. The expected output is `ok`, indicating that there are no side effects in this code. The utility method `test(String js, DiagnosticType warning)` is called, which internally calls `test(js, js, null, warning)`, meaning it compares the input JavaScript code with itself and expects no warnings.
+
+2) **Explanation for test two:**
+   ```java
+   test("function f(x) { if(x); }", "function f(x) { if(x); }", e);
+   ```
+   This test checks a function `f` that has an `if` statement with an empty statement (a semicolon). The expected output is the same as the input, indicating that the code is unchanged, but it expects a warning (denoted by `e`). The utility method `test(String js, String expected, DiagnosticType warning)` is used here to compare the input with the expected output and check for the specified warning.
+
+3) **Explanation for test three:**
+   ```java
+   test("if(x) x = y;", ok);
+   ```
+   This test checks a conditional assignment where `x` is assigned the value of `y` if `x` is truthy. The expected output is `ok`, indicating no side effects. The same utility method as in the first test is used.
+
+4) **Explanation for test four:**
+   ```java
+   test("if(x) x == bar();", "if(x) JSCOMPILER_PRESERVE(x == bar());", e);
+   ```
+   This test checks a conditional expression where `x` is compared to the result of `bar()` if `x` is truthy. The expected output modifies the original code to include `JSCOMPILER_PRESERVE`, indicating that the comparison should be preserved. It expects a warning (`e`). The utility method `test(String js, String expected, DiagnosticType warning)` is used to validate this.
+
+5) **Explanation for test five:**
+   ```java
+   test("x = 3;", ok);
+   ```
+   This test checks a simple assignment of `3` to `x`. The expected output is `ok`, indicating no side effects. The utility method used is the same as in the first test.
+
+6) **Explanation for test six:**
+   ```java
+   test("x == 3;", "JSCOMPILER_PRESERVE(x == 3);", e);
+   ```
+   This test checks a comparison of `x` to `3`. The expected output includes `JSCOMPILER_PRESERVE`, indicating that the comparison should be preserved. It expects a warning (`e`). The utility method used is the same as in the previous tests.
+
+7) **Explanation for test seven:**
+   ```java
+   test("var x = 'test'", ok);
+   ```
+   This test checks a variable declaration and assignment of the string `'test'` to `x`. The expected output is `ok`, indicating no side effects. The utility method used is the same as in the first test.
+
+8) **Explanation for test eight:**
+   ```java
+   test("var x = 'test'\n'str'", "var x = 'test'\nJSCOMPILER_PRESERVE('str')", e);
+   ```
+   This test checks a variable declaration followed by a string literal `'str'`. The expected output modifies the original code to include `JSCOMPILER_PRESERVE`, indicating that the string should be preserved. It expects a warning (`e`). The utility method used is the same as in the previous tests.
+
+9) **Explanation for test nine:**
+   ```java
+   test("", ok);
+   ```
+   This test checks an empty string as input. The expected output is `ok`, indicating no side effects. The utility method used is the same as in the first test.
+
+10) **Explanation for test ten:**
+    ```java
+    test("foo();;;;bar();;;;", ok);
+    ```
+    This test checks a sequence of function calls with extra semicolons. The expected output is `ok`, indicating no side effects. The utility method used is the same as in the first test.
+
+11) **Explanation for test eleven:**
+    ```java
+    test("var a, b; a = 5, b = 6", ok);
+    ```
+    This test checks a variable declaration with two assignments. The expected output is `ok`, indicating no side effects. The utility method used is the same as in the first test.
+
+12) **Explanation for test twelve:**
+    ```java
+    test("var a, b; a = 5, b == 6", "var a, b; a = 5, JSCOMPILER_PRESERVE(b == 6)", e);
+    ```
+    This test checks a variable declaration with an assignment and a comparison. The expected output modifies the original code to include `JSCOMPILER_PRESERVE`, indicating that the comparison should be preserved. It expects a warning (`e`). The utility method used is the same as in the previous tests.
+
+13) **Explanation for test thirteen:**
+    ```java
+    test("var a, b; a = (5, 6)", "var a, b; a = (JSCOMPILER_PRESERVE(5), 6)", e);
+    ```
+    This test checks a variable declaration with a comma operator. The expected output modifies the original code to include `JSCOMPILER_PRESERVE`, indicating that the first value should be preserved. It expects a warning (`e`). The utility method used is the same as in the previous tests.
+
+14) **Explanation for test fourteen:**
+    ```java
+    test("var a, b; a = (bar(), 6, 7)", "var a, b; a = (bar(), JSCOMPILER_PRESERVE(6), 7)", e);
+    ```
+    This test checks a variable declaration with a comma operator where the first value is a function call `bar()`. The expected output modifies the original code to include `JSCOMPILER_PRESERVE`, indicating that the second value should be preserved. It expects a warning (`e`). The utility method used is the same as in the previous tests.
+
+15) **Explanation for test fifteen:**
+    ```java
+    test("var a, b; a = (bar(), bar(), 7, 8)", "var a, b; a = (bar(), bar(), JSCOMPILER_PRESERVE(7), 8)", e);
+    ```
+    This test checks a variable declaration with multiple function calls and values. The expected output modifies the original code to include `JSCOMPILER_PRESERVE`, indicating that the third value should be preserved. It expects a warning (`e`). The utility method used is the same as in the previous tests.
+
+16) **Explanation for test sixteen:**
+    ```java
+    test("var a, b; a = (b = 7, 6)", ok);
+    ```
+    This test checks a variable declaration with an assignment to `b` and a subsequent value. The expected output is `ok`, indicating no side effects. The utility method used is the same as in the first test.
+
+17) **Explanation for test seventeen:**
+    ```java
+    test("function x(){}\nfunction f(a, b){}\nf(1,(x(), 2));", ok);
+    ```
+    This test checks a function `f` that calls another function `x` and passes `2` as an argument. The expected output is `ok`, indicating no side effects. The utility method used is the same as in the first test.
+
+18) **Explanation for test eighteen:**
+    ```java
+    test("function x(){}\nfunction f(a, b){}\nf(1,(2, 3));", "function x(){}\nfunction f(a, b){}\nf(1,(JSCOMPILER_PRESERVE(2), 3));", e);
+    ```
+    This test checks a function `f` that uses a comma operator to pass `2` and `3` as arguments. The expected output modifies the original code to include `JSCOMPILER_PRESERVE`, indicating that the first value should be preserved. It expects a warning (`e`). The utility method used is the same as in the previous tests.
+'''

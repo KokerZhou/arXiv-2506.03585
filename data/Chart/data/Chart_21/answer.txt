@@ -1,0 +1,52 @@
+### Bug Report
+
+---
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**
+  The `testGetRangeBounds` test case is designed to verify the accuracy of the `getRangeBounds()` method in the `DefaultBoxAndWhiskerCategoryDataset` class. Specifically, it asserts that the method returns the correct range of values, given a set of `BoxAndWhiskerItem` objects added to the dataset. 
+
+- **Expected vs. Actual Behavior:**
+  The expected output for one of the assertions in this test case was `Range[8.5, 9.6]`, indicating that the range should cover the values from 8.5 to 9.6. However, the actual output was `Range[8.6, 9.6]`, indicating a miscalculation of the minimum bound in the returned range. 
+  - **Failure Details:**
+    - Assertion failed at line `292` in `DefaultBoxAndWhiskerCategoryDatasetTests.java`.
+    - Stack Trace indicates the failure was due to an `AssertionFailedError` arising from the mismatch in expected vs actual range.
+
+- **Key Observations:**
+  - There were several calls to `add()` method, which updated the range bounds incorrectly.
+  - The calculation for minimum and maximum values appears to have an issue where the logic for updating the minimum value is flawed, which leads to it taking on an incorrect value (in this case, 8.6 instead of 8.5).
+  
+---
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**
+  The failing test case points primarily to the `DefaultBoxAndWhiskerCategoryDataset` class, as this is where the dataset and its bounds are handled. The relevant methods impacting the functionality include:
+  - `add(BoxAndWhiskerItem item, Comparable rowKey, Comparable columnKey)`: Updates the dataset and manages bounds.
+  - `getRangeBounds(boolean includeInterval)`: Retrieves the calculated range.
+  - `updateBounds()`: Intended to recalculate the bounding values, but currently does not function as required.
+
+---
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+  - **`add(BoxAndWhiskerItem item, Comparable rowKey, Comparable columnKey):`** 
+    - This method is responsible for adding `BoxAndWhiskerItem` objects to the dataset and updating range values. The logic for deciding whether to call `updateBounds()` and how to set `minimumRangeValue` and `maximumRangeValue` is crucial for the proper functioning of the dataset.
+
+  - **`updateBounds():`**
+    - This method resets bounds to `NaN` and should iterate through all dataset items to determine the actual minimum and maximum values, but a flawed approach in its implementation (commented-out code) means it does not perform the necessary computations.
+
+- **Review of Bug Patch:**
+  The patch modifies the logic in the `add()` method by eliminating the control structure that inadvertently blocked recalculation of range bounds every time a new `BoxAndWhiskerItem` was added. The update removes unnecessary checks and allows the addition logic to function correctly under all conditions. By doing so, whenever bounds are updated, they will reflect accurate values.
+
+---
+
+### 4. Summary of the bug
+
+The bug stems from an incorrect implementation of the `add()` method in relation to updating range bounds in the `DefaultBoxAndWhiskerCategoryDataset` class, leading to incorrect range calculations when adding `BoxAndWhiskerItem` objects. The failure in the `getRangeBounds()` method can be traced to how the `minimumRangeValue` is being updated, particularly when a new item is added that contains a new minimum outlier value. The provided patch addresses this oversight by ensuring range bounds are recalculated appropriately with each addition, enabling the dataset to return the correct range values.
+
+--- 
+
+This concludes the bug report, summarizing the cause, its manifestations in specific methods, and the corrective measures undertaken.

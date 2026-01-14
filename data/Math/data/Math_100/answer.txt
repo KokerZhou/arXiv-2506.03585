@@ -1,0 +1,53 @@
+### Bug Report
+
+**Title:** [MATH-200] AbstractEstimator: getCovariances() and guessParametersErrors() crash when having bound parameters
+
+---
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**  
+  The test case `testBoundParameters` is designed to validate the functionality of the `GaussNewtonEstimator` implementation when dealing with bounded and unbounded parameters. Specifically, it tests whether the estimator properly handles estimation processes involving mixed parameter types while ensuring that the root mean square error (RMS) value meets an acceptance threshold.
+
+- **Expected vs. Actual Behavior:**  
+  **Expected Behavior:** The test case expects the `getRMS()` output to be less than `1.0e-10` after the estimation. Additionally, the variances and covariances of the parameters should be calculated without errors.
+  
+  **Actual Behavior:** An `ArrayIndexOutOfBoundsException` is thrown during the execution at line 173 in `AbstractEstimator.java`, which is triggered by the call to `getCovariances()`. Here's a brief analysis of the failure reason:
+  - `java.lang.ArrayIndexOutOfBoundsException: 6` indicates that the code attempted to access an array index (6) that is out of bounds.
+  - The stack trace shows that the problem originates in the `getCovariances()` method when working with the covariance matrix after trying to access parameters incorrectly based on whether they are bound or unbound.
+
+- **Key Observations:**  
+  - The error occurs specifically when bound parameters are being processed. Only unbound parameters should be considered for covariance calculation, but the implementation erroneously iterates over all parameters.
+  - This anomaly is highlighted in the logs and the resulting test failure, emphasizing a misunderstanding in how the covariance of parameters is supposed to be designed within the `AbstractEstimator`.
+
+---
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**  
+  The bug is identified as lying within the `AbstractEstimator` class, specifically in the methods `getCovariances()` and `guessParametersErrors()`. The functionality that is failing is rooted in how these methods compute covariances and parameter error estimates without properly accounting for bound parameters. 
+
+- **References in the Project:**
+    - **Class:** `AbstractEstimator` provides core functionality for all estimators, which is crucial to the operations that `GaussNewtonEstimator` performs in estimating parameters.
+    - **Path:** `org.apache.commons.math.estimation.AbstractEstimator` leads to the erroneous handling of covariance matrices found in `getCovariances()`.
+
+---
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**
+    - **Method:** `getCovariances(EstimationProblem problem)`
+        - This method is responsible for returning the covariance matrix of estimated parameters. It builds a Jacobian matrix by iterating through both bound and unbound parameters, which leads to an attempt to access an index that does not exist when bound parameters are present.
+
+- **Review of Bug Patch:**
+    - **Root Cause:** The root cause stems from the fact that the covariance calculation was not updated to account only for unbound parameters, which results in an array index that exceeds the actual size during covariance estimation.
+  
+    - **How the Bug Patch Fixes the Issue:**
+        - The patch modifies the calculation of `cols` in the `getCovariances()` method from `problem.getAllParameters().length` to `problem.getUnboundParameters().length`. This guarantees that the covariance calculation will only iterate through applicable parameters, avoiding the `ArrayIndexOutOfBoundsException`. 
+        - The same changes are proposed for `guessParametersErrors()` to ensure consistency in handling parameter calculations, hence avoiding similar issues in that method.
+
+---
+
+### 4. Summary of the Bug
+
+The issue in the `AbstractEstimator` class occurs due to the incorrect handling of the covariance calculation when bound parameters are present. The failure in the `testBoundParameters` test case leads to an `ArrayIndexOutOfBoundsException`, and this is concretely linked to the mishandling of parameter arrays in the `getCovariances()` method. The bug patch addresses this by ensuring that only unbound parameters are considered for covariance and error calculations. The implemented fix enhances the stability of the estimation process while maintaining the integrity of the mathematical model.

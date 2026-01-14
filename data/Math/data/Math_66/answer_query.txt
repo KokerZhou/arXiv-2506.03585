@@ -1,0 +1,472 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Apache Commons Math: Functional Review
+
+Apache Commons Math is a powerful Java library designed to provide a broad range of mathematical tools, making it ideal for scientific computing, engineering applications, and financial modeling. The library covers various mathematical domains, offering efficient implementations of commonly used algorithms.
+Key Functionalities
+
+    Linear Algebra & Matrix Computations
+        Supports matrix operations such as addition, multiplication, inversion, and decomposition.
+        Provides efficient eigenvalue and singular value decomposition (SVD) algorithms.
+        Handles vector and matrix transformations for numerical computing applications.
+
+    Complex Number Operations
+        Offers built-in support for complex arithmetic, including addition, subtraction, multiplication, and division.
+        Supports trigonometric and exponential functions in the complex plane.
+
+    Statistics & Probability Distributions
+        Implements descriptive statistics like mean, variance, skewness, and kurtosis.
+        Includes regression models (linear and multiple regression).
+        Provides a wide range of probability distributions (normal, binomial, Poisson, etc.) for statistical modeling.
+
+    Optimization & Root-Finding
+        Contains solvers for nonlinear optimization problems.
+        Includes root-finding algorithms such as Newton-Raphson and Brent’s method.
+        Provides support for constrained and unconstrained optimization.
+
+    Random Number Generation
+        Offers multiple random number generators (RNGs) for simulations.
+        Supports various sampling techniques and statistical tests.
+
+    Fractional Arithmetic & Precision Handling
+        Allows operations on fractions to maintain higher precision than floating-point arithmetic.
+        Supports exact arithmetic for rational numbers.
+
+    Numerical Analysis & Calculus
+        Implements numerical differentiation and integration methods.
+        Provides interpolation techniques, including polynomial and spline interpolation.
+
+    Differential Equations Solvers
+        Supports solving ordinary differential equations (ODEs).
+        Implements adaptive step-size methods for stability.
+
+    Robust Exception Handling & Localization
+        Offers well-defined exception classes for handling numerical errors.
+        Provides support for localized error messages.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <BrentOptimizer>, summary : Implements Brent's algorithm for efficiently finding the minimum or maximum of a univariate function using a combination of golden section strategy and parabolic interpolation, with customizable convergence checking.
+ Class 2 : <ConvergingAlgorithmImpl>, summary : Base implementation for generic converging algorithms, managing accuracy and iteration limits, marked as deprecated for future removal.
+ Class 3 : <AbstractUnivariateRealOptimizer>, summary : Base class for optimizing univariate real functions, handling convergence checking, evaluation counting, goal type, and search interval management.
+ Class 4 : <NoDataException>, summary : Extends `MathIllegalArgumentException` to indicate missing required data with a localized error message and serialization support.
+ Class 5 : <MultiStartUnivariateRealOptimizer>, summary : Enhances single-start optimization by running multiple iterations from different starting points to find a global optimum and reduce local extrema issues.
+ Class 6 : <Percentile>, summary : Computes percentiles from a data set efficiently, supports multiple evaluations, allows updates, and is not thread-safe.
+ Class 7 : <MathIllegalArgumentException>, summary : Base exception for precondition violations in Apache Commons Math, extending `IllegalArgumentException` and providing contextual error information. Not for direct instantiation, but for creating specific invalid argument exceptions.
+ Class 8 : <ResizableDoubleArray>, summary : Implements a dynamic array for doubles with automatic resizing, enforcing expansion and contraction constraints to prevent oscillation.
+ Class 9 : <AbstractUnivariateStatistic>, summary : Provides a foundational implementation for univariate statistical computations with evaluation and validation methods, managing a safe copy of the data array.
+ Class 10 : <Sum>, summary : Calculates the sum of a dataset, handling empty datasets and NaN values, and is not synchronized for concurrent use.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testQuinticMin
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError: expected:<-0.2719561270319131> but was:<-0.2719561299044896>
+
+--- Stack Trace ---
+--- org.apache.commons.math.optimization.MultiStartUnivariateRealOptimizerTest::testQuinticMin
+junit.framework.AssertionFailedError: expected:<-0.2719561270319131> but was:<-0.2719561299044896>
+	at org.junit.Assert.fail(Assert.java:88)
+	at org.junit.Assert.failNotEquals(Assert.java:743)
+	at org.junit.Assert.assertEquals(Assert.java:494)
+	at org.junit.Assert.assertEquals(Assert.java:592)
+	at org.apache.commons.math.optimization.MultiStartUnivariateRealOptimizerTest.testQuinticMin(MultiStartUnivariateRealOptimizerTest.java:87)
+
+--- Test Function Code ---
+@Test
+    public void testQuinticMin() throws MathException {
+        // The quintic function has zeros at 0, +-0.5 and +-1.
+        // The function has extrema (first derivative is zero) at 0.27195613 and 0.82221643,
+        UnivariateRealFunction f = new QuinticFunction();
+        UnivariateRealOptimizer underlying = new BrentOptimizer();
+        underlying.setRelativeAccuracy(1e-15);
+        JDKRandomGenerator g = new JDKRandomGenerator();
+        g.setSeed(4312000053L);
+        MultiStartUnivariateRealOptimizer minimizer =
+            new MultiStartUnivariateRealOptimizer(underlying, 5, g);
+        minimizer.setAbsoluteAccuracy(10 * minimizer.getAbsoluteAccuracy());
+        minimizer.setRelativeAccuracy(10 * minimizer.getRelativeAccuracy());
+
+        try {
+            minimizer.getOptima();
+            fail("an exception should have been thrown");
+        } catch (IllegalStateException ise) {
+            // expected
+        } catch (Exception e) {
+            fail("wrong exception caught");
+        }
+        try {
+            minimizer.getOptimaValues();
+            fail("an exception should have been thrown");
+        } catch (IllegalStateException ise) {
+            // expected
+        } catch (Exception e) {
+            fail("wrong exception caught");
+        }
+
+        double result = minimizer.optimize(f, GoalType.MINIMIZE, -0.3, -0.2);
+        assertEquals(-0.2719561270319131, result, 1.0e-13);
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[MATH-395] Bugs in "BrentOptimizer" - ASF JIRA
+Description:
+I apologize for having provided a buggy implementation of Brent's optimization algorithm (class "BrentOptimizer" in package "optimization.univariate").
+The unit tests didn't show that there was something wrong, although (from the "changes.xml" file) I discovered that, at the time, Luc had noticed something weird in the implementation's behaviour.
+Comparing with an implementation in Python, I could figure out the fixes. I'll modify "BrentOptimizer" and add a test. I also propose to change the name of the unit test class from "BrentMinimizerTest" to "BrentOptimizerTest".
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 4 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.math.optimization.univariate.BrentOptimizer.java in method localMin.
+Bug 2: A bug is present in Class commons.math.optimization.univariate.BrentOptimizer.java in method BrentOptimizer.
+Bug 3: A bug is present in Class commons.math.optimization.univariate.BrentOptimizer.java in method optimize.
+Bug 4: A bug is present in Class commons.math.optimization.univariate.BrentOptimizer.java in method optimize.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: commons.math.optimization.univariate.BrentOptimizer.java
+
+public class BrentOptimizer {
+
+    * Construct a solver.
+    public BrentOptimizer() {
+            setMaxEvaluations(Integer.MAX_VALUE);
+            setMaximalIterationCount(100);
+            setAbsoluteAccuracy(1E-10);
+            setRelativeAccuracy(1.0e-14);
+        }
+
+    public double optimize(final UnivariateRealFunction f, final GoalType goalType, final double min, final double max, final double startValue) throws MaxIterationsExceededException, FunctionEvaluationException {
+            clearResult();
+            return localMin(getGoalType() == GoalType.MINIMIZE,
+                            f, goalType, min, startValue, max,
+                            getRelativeAccuracy(), getAbsoluteAccuracy());
+        }
+
+    public double optimize(final UnivariateRealFunction f, final GoalType goalType, final double min, final double max) throws MaxIterationsExceededException, FunctionEvaluationException {
+            return optimize(f, goalType, min, max, min + GOLDEN_SECTION * (max - min));
+        }
+
+    * Find the minimum of the function within the interval {@code (lo, hi)}.
+         *
+         * If the function is defined on the interval {@code (lo, hi)}, then
+         * this method finds an approximation {@code x} to the point at which
+         * the function attains its minimum.<br/>
+         * {@code t} and {@code eps} define a tolerance {@code tol = eps |x| + t}
+         * and the function is never evaluated at two points closer together than
+         * {@code tol}. {@code eps} should be no smaller than <em>2 macheps</em> and
+         * preferable not much less than <em>sqrt(macheps)</em>, where
+         * <em>macheps</em> is the relative machine precision. {@code t} should be
+         * positive.
+         * @param isMinim {@code true} when minimizing the function.
+         * @param lo Lower bound of the interval.
+         * @param mid Point inside the interval {@code [lo, hi]}.
+         * @param hi Higher bound of the interval.
+         * @param eps Relative accuracy.
+         * @param t Absolute accuracy.
+         * @return the optimum point.
+         * @throws MaxIterationsExceededException if the maximum iteration count
+         * is exceeded.
+         * @throws FunctionEvaluationException if an error occurs evaluating
+         * the function.
+    private double localMin(boolean isMinim,
+                                UnivariateRealFunction f,
+                                GoalType goalType,
+                                double lo, double mid, double hi,
+                                double eps, double t)
+            throws MaxIterationsExceededException, FunctionEvaluationException {
+            if (eps <= 0) {
+                throw new NotStrictlyPositiveException(eps);
+            }
+            if (t <= 0) {
+                throw new NotStrictlyPositiveException(t);
+            }
+            double a, b;
+            if (lo < hi) {
+                a = lo;
+                b = hi;
+            } else {
+                a = hi;
+                b = lo;
+            }
+    
+            double x = mid;
+            double v = x;
+            double w = x;
+            double d = 0;
+            double e = 0;
+            double fx = computeObjectiveValue(f, x);
+            if (goalType == GoalType.MAXIMIZE) {
+                fx = -fx;
+            }
+            double fv = fx;
+            double fw = fx;
+    
+            int count = 0;
+            while (count < maximalIterationCount) {
+                double m = 0.5 * (a + b);
+                final double tol1 = eps * Math.abs(x) + t;
+                final double tol2 = 2 * tol1;
+    
+                // Check stopping criterion.
+                if (Math.abs(x - m) > tol2 - 0.5 * (b - a)) {
+                    double p = 0;
+                    double q = 0;
+                    double r = 0;
+                    double u = 0;
+    
+                    if (Math.abs(e) > tol1) { // Fit parabola.
+                        r = (x - w) * (fx - fv);
+                        q = (x - v) * (fx - fw);
+                        p = (x - v) * q - (x - w) * r;
+                        q = 2 * (q - r);
+    
+                        if (q > 0) {
+                            p = -p;
+                        } else {
+                            q = -q;
+                        }
+    
+                        r = e;
+                        e = d;
+    
+                        if (p > q * (a - x)
+                            && p < q * (b - x)
+                            && Math.abs(p) < Math.abs(0.5 * q * r)) {
+                            // Parabolic interpolation step.
+                            d = p / q;
+                            u = x + d;
+    
+                            // f must not be evaluated too close to a or b.
+                            if (u - a < tol2
+                                || b - u < tol2) {
+                                if (x <= m) {
+                                    d = tol1;
+                                } else {
+                                    d = -tol1;
+                                }
+                            }
+                        } else {
+                            // Golden section step.
+                            if (x < m) {
+                                e = b - x;
+                            } else {
+                                e = a - x;
+                            }
+                            d = GOLDEN_SECTION * e;
+                        }
+                    } else {
+                        // Golden section step.
+                        if (x < m) {
+                            e = b - x;
+                        } else {
+                            e = a - x;
+                        }
+                        d = GOLDEN_SECTION * e;
+                    }
+    
+                    // Update by at least "tol1".
+                    if (Math.abs(d) < tol1) {
+                        if (d >= 0) {
+                            u = x + tol1;
+                        } else {
+                            u = x - tol1;
+                        }
+                    } else {
+                        u = x + d;
+                    }
+    
+                    double fu = computeObjectiveValue(f, u);
+                    if (goalType == GoalType.MAXIMIZE) {
+                        fu = -fu;
+                    }
+    
+                    // Update a, b, v, w and x.
+                    if (fu <= fx) {
+                        if (u < x) {
+                            b = x;
+                        } else {
+                            a = x;
+                        }
+                        v = w;
+                        fv = fw;
+                        w = x;
+                        fw = fx;
+                        x = u;
+                        fx = fu;
+                    } else {
+                        if (u < x) {
+                            a = u;
+                        } else {
+                            b = u;
+                        }
+                        if (fu <= fw
+                            || w == x) {
+                            v = w;
+                            fv = fw;
+                            w = u;
+                            fw = fu;
+                        } else if (fu <= fv
+                                   || v == x
+                                   || v == w) {
+                            v = u;
+                            fv = fu;
+                        }
+                    }
+                } else { // termination
+                    setResult(x, (goalType == GoalType.MAXIMIZE) ? -fx : fx, count);
+                    return x;
+                }
+                ++count;
+            }
+            throw new MaxIterationsExceededException(maximalIterationCount);
+        }
+
+}
+
+
+
+Patch for class commons.math.optimization.univariate.BrentOptimizer.java: 
+diff --git a/src/main/java/org/apache/commons/math/optimization/univariate/BrentOptimizer.java b/src/main/java/org/apache/commons/math/optimization/univariate/BrentOptimizer.java
+index 46c4afa..9265415 100644
+--- a/src/main/java/org/apache/commons/math/optimization/univariate/BrentOptimizer.java
++++ b/src/main/java/org/apache/commons/math/optimization/univariate/BrentOptimizer.java
+@@ -41,10 +41,10 @@ public class BrentOptimizer extends AbstractUnivariateRealOptimizer {
+      * Construct a solver.
+      */
+     public BrentOptimizer() {
+-        setMaxEvaluations(1000);
++        setMaxEvaluations(Integer.MAX_VALUE);
+         setMaximalIterationCount(100);
+-        setAbsoluteAccuracy(1e-11);
+-        setRelativeAccuracy(1e-9);
++        setAbsoluteAccuracy(1E-10);
++        setRelativeAccuracy(1.0e-14);
+     }
+ 
+     /**
+@@ -54,10 +54,17 @@ public class BrentOptimizer extends AbstractUnivariateRealOptimizer {
+      */
+     protected double doOptimize()
+         throws MaxIterationsExceededException, FunctionEvaluationException {
++        throw new UnsupportedOperationException();
++    }
++    public double optimize(final UnivariateRealFunction f, final GoalType goalType, final double min, final double max, final double startValue) throws MaxIterationsExceededException, FunctionEvaluationException {
++        clearResult();
+         return localMin(getGoalType() == GoalType.MINIMIZE,
+-                        getMin(), getStartValue(), getMax(),
++                        f, goalType, min, startValue, max,
+                         getRelativeAccuracy(), getAbsoluteAccuracy());
+     }
++    public double optimize(final UnivariateRealFunction f, final GoalType goalType, final double min, final double max) throws MaxIterationsExceededException, FunctionEvaluationException {
++        return optimize(f, goalType, min, max, min + GOLDEN_SECTION * (max - min));
++    }
+ 
+     /**
+      * Find the minimum of the function within the interval {@code (lo, hi)}.
+@@ -84,6 +91,8 @@ public class BrentOptimizer extends AbstractUnivariateRealOptimizer {
+      * the function.
+      */
+     private double localMin(boolean isMinim,
++                            UnivariateRealFunction f,
++                            GoalType goalType,
+                             double lo, double mid, double hi,
+                             double eps, double t)
+         throws MaxIterationsExceededException, FunctionEvaluationException {
+@@ -107,14 +116,15 @@ public class BrentOptimizer extends AbstractUnivariateRealOptimizer {
+         double w = x;
+         double d = 0;
+         double e = 0;
+-        double fx = computeObjectiveValue(x);
+-        if (!isMinim) {
++        double fx = computeObjectiveValue(f, x);
++        if (goalType == GoalType.MAXIMIZE) {
+             fx = -fx;
+         }
+         double fv = fx;
+         double fw = fx;
+ 
+-        while (true) {
++        int count = 0;
++        while (count < maximalIterationCount) {
+             double m = 0.5 * (a + b);
+             final double tol1 = eps * Math.abs(x) + t;
+             final double tol2 = 2 * tol1;
+@@ -187,8 +197,8 @@ public class BrentOptimizer extends AbstractUnivariateRealOptimizer {
+                     u = x + d;
+                 }
+ 
+-                double fu = computeObjectiveValue(u);
+-                if (!isMinim) {
++                double fu = computeObjectiveValue(f, u);
++                if (goalType == GoalType.MAXIMIZE) {
+                     fu = -fu;
+                 }
+ 
+@@ -225,10 +235,11 @@ public class BrentOptimizer extends AbstractUnivariateRealOptimizer {
+                     }
+                 }
+             } else { // termination
+-                setFunctionValue(isMinim ? fx : -fx);
++                setResult(x, (goalType == GoalType.MAXIMIZE) ? -fx : fx, count);
+                 return x;
+             }
+-            incrementIterationsCounter();
++            ++count;
+         }
++        throw new MaxIterationsExceededException(maximalIterationCount);
+     }
+ }
+
+
+
+
+
+
+
+Now, let's start:

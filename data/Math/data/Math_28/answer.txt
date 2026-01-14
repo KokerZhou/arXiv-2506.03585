@@ -1,0 +1,51 @@
+# Bug Report: MATH-828 - UnboundedSolutionException in SimplexSolver
+
+## 1. Test Case Analysis
+### Summary of the Failing Test Case
+The failing test case named `testMath828Cycle` is designed to verify the functionality of the `SimplexSolver` within the Apache Commons Math library, specifically checking if it can handle cyclic conditions in linear programming problems without throwing an unbounded solution exception. The test setup involves a linear objective function and multiple constraints.
+
+### Expected vs. Actual Behavior
+**Expected Behavior:**  
+The `SimplexSolver` should successfully execute optimization on the given linear objective function and constraints without exceeding the maximum iteration count or throwing any exceptions related to unbounded solutions.
+
+**Actual Behavior:**  
+The test case fails with an `org.apache.commons.math3.exception.MaxCountExceededException`, indicating that the maximal count (100 iterations) has been exceeded while attempting to optimize the problem. This is evidenced by the following stack trace:
+
+```
+org.apache.commons.math3.exception.MaxCountExceededException: illegal state: maximal count (100) exceeded
+	at org.apache.commons.math3.optimization.linear.AbstractLinearOptimizer.incrementIterationsCounter(AbstractLinearOptimizer.java:128)
+	at org.apache.commons.math3.optimization.linear.SimplexSolver.doIteration(SimplexSolver.java:165)
+	at org.apache.commons.math3.optimization.linear.SimplexSolver.doOptimize(SimplexSolver.java:227)
+	at org.apache.commons.math3.optimization.linear.SimplexSolverTest.testMath828Cycle(SimplexSolverTest.java:70)
+```
+
+Thus, while attempting to optimize, the solver enters into an infinite loop or excessively iterates due to cycling conditions without reaching an optimal solution.
+
+### Key Observations
+1. The `MaxCountExceededException` is explicitly raised when the iteration counter exceeds the maximum limit. This highlights potential issues in the loop logic or pivot selection within the simplex algorithm.
+2. The inputs for the linear constraints and objective function are complex, and the number of variables significantly impacts the occurrence of failures during optimization.
+3. The failure may arise from a lack of proper handling of degeneracy, or cycling, evidenced by how multiple iterations occur without progress towards a solution.
+
+## 2. Buggy Class Identification
+### Class and Path Summaries
+The test case failure points primarily to the `SimplexSolver` (Class 1) located at `commons.math3.optimization.linear.SimplexSolver`. This class is responsible for implementing the simplex method for linear optimization problems. The failure also touches on the `AbstractLinearOptimizer` (Class 3) since it provides base functionality for linear optimizers, including iteration management.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+### Review of Buggy Methods
+The method responsible for the bug is `getPivotRow(SimplexTableau tableau, final int col)`, which selects the row to pivot on based on the minimum ratio test. The method is intended to avoid cycling and handle cases of degeneracy within the optimization process. However, its current handling of scenarios with multiple candidates for pivot rows may lead to incorrect choices, subsequently failing to progress towards an optimal solution.
+
+### Review of Bug Patch
+The patch modifies the behavior of the `getPivotRow` method:
+
+```diff
+-            if (tableau.getNumArtificialVariables() > 0) {
+```
+This modification is intended to streamline the evaluation of potential pivot rows, allowing the method to focus on handling cases more effectively. The change potentially reduces the conditions under which the artificial variables influence the pivot row selection, thus addressing the cycling that leads to excessive iteration counts.
+
+**Root Cause of the Bug:**
+The core issue lies in the logic of the `getPivotRow` method which, when faced with degenerate cases, fails to apply appropriate anti-cycling rules (specifically Bland's rule). As a result, the optimizer encounters multiple iterations that do not yield progress towards convergence, eventually exhausting the maximum iteration count.
+
+## 4. Summary of the Bug
+The `testMath828Cycle` test case in the SimplexSolver fails due to an `org.apache.commons.math3.exception.MaxCountExceededException`, indicating that the simplex algorithm is stuck in a cycle without finding an optimal solution. The issue originates from the `getPivotRow` method's handling of degeneracy and cycling, which is exacerbated when numerous constraints and variables are present.
+
+The patch proposes a refined strategy for selecting pivot rows, thereby improving the algorithm's ability to handle degenerate cases optimally and reducing the risk of excessive iterations. By implementing this fix, the test case should pass, thereby increasing the stability and reliability of the SimplexSolver in complex optimization scenarios.

@@ -1,0 +1,37 @@
+# Bug Report
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The test case `testSimpleModeLeavesUnusedParams` is intended to verify that, when using the SIMPLE_OPTIMIZATIONS compilation level, unused parameters in functions are not removed. This corresponds to preserving JavaScript function signatures without optimization altering them unnecessarily.
+
+### Expected vs. Actual Behavior
+- **Expected Behavior:** The function `window.f = function(a) {};` should remain unchanged after compilation, retaining the parameter `a`.
+- **Actual Behavior:** The compiled output was `window.f = function() {};`, indicating that the compiler removed the unused parameter `a`, which contradicts the SIMPLE_OPTIMIZATIONS mode expectation.
+
+### Key Observations
+- The test failed because of `junit.framework.AssertionFailedError`.
+- The critical point of failure is highlighted by the discrepancy between expected and actual outputs, particularly the removal of function parameters when they should have been preserved under SIMPLE_OPTIMIZATIONS.
+- A specific error message in the node tree highlights the missing function parameter in the compiled output.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The failing test logically points to the `RemoveUnusedVars` class, whose primary role is to eliminate unused variables and functions. This class directly deals with the optimization of JavaScript code, particularly focusing on identifying and removing unused elements during the compilation process.
+
+- **Class:** `RemoveUnusedVars`
+- **Path:** `src/com/google/javascript/jscomp/RemoveUnusedVars.java`
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+- **Method in Question:** `removeUnreferencedFunctionArgs`
+- **Functionality:** This method is responsible for removing unreferenced arguments from function declarations. It traverses the function's scope, checking which arguments are not used and potentially removing them to optimize the function.
+
+### Review of Bug Patch
+- **Root Cause:** The method `removeUnreferencedFunctionArgs` previously did not check for the SIMPLE_OPTIMIZATIONS mode because it was conditioned to perform its operation primarily when globals were removable, leading to premature optimization in SIMPLE mode.
+- **Bug Fix:** The patch removes the unnecessary condition check related to `removeGlobals` at the start of the method. By eliminating this condition, the optimization is appropriately adjusted to respect the selected compilation level (i.e., SIMPLE_OPTIMIZATIONS), ensuring that unused parameters are not removed unless explicitly allowed when modifying global variables.
+
+## 4. Summary of the Bug
+
+The Closure Compiler incorrectly removed unused function parameters when operating under SIMPLE_OPTIMIZATIONS mode. This issue stemmed from the `RemoveUnusedVars` class, particularly the method `removeUnreferencedFunctionArgs`, which was conditioned to perform aggressive optimizations suited more for ADVANCED_OPTIMIZATIONS. The patch resolves this by lifting an inappropriate guard, allowing the method to behave correctly in SIMPLE mode, preserving function signatures and ensuring that the function's properties such as `length` are not compromised.

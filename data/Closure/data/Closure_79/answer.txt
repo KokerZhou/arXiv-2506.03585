@@ -1,0 +1,52 @@
+## Bug Report
+
+---
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case
+- **Test Name**: `testIssue`
+- **Purpose**: This test case is designed to verify that the compiler can handle variable declarations correctly, including detecting and managing duplicate declarations.
+
+#### Expected vs. Actual Behavior
+- **Expected Behavior**: The function should process two JavaScript input strings where it checks for duplicate variable declarations and outputs the expected JavaScript without causing errors.
+- **Actual Behavior**: The test fails with an `INTERNAL COMPILER ERROR` indicating a problem with duplicate variable declarations. This error originates from the `Normalize` class's duplicate declaration handler.
+
+#### Key Observations
+- **Critical Clues**:
+  - The error message: `INTERNAL COMPILER ERROR. Please report this problem.`
+  - Stack trace points to the `SyntacticScopeCreator` class, specifically during variable declaration.
+  - The test intervention involves syntactic processing where the error could involve multiple traversals of AST nodes leading to redeclarations.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries
+- **Class Focus**: Based on the failure and stack trace, the issue primarily pertains to `SyntacticScopeCreator` and potentially related processing steps in `Normalize`.
+- **Relevant Path**:  
+  - `SyntacticScopeCreator`: Deals with scanning variables and managing scope within JavaScript code, which is directly related to the issue of duplicate declarations observed in the error. 
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+
+1. **Method in `Normalize.java`: `process`**
+   - **Functionality**: This method initiates a node traversal across the AST to apply normalization transformations, including removing duplicate declarations.
+   - **Issue**: Traverse method did not account for handling external declarations in a manner that avoids interfering with the scope creation for the main script.
+
+2. **Method in `VarCheck.java`: `createSynthesizedExternVar`**
+   - **Functionality**: Creates external variable declarations within a synthesized root for missing scope identification.
+   - **Issue**: Reporting code change improperly due to missing logic in handling or marking these synthesized changes, potentially missing marking certain variables which can lead to incorrect error reporting.
+
+#### Review of Bug Patch
+
+1. **Patch `Normalize.java`**
+   - **Root Cause**: Improper handling of externs during AST traversal leading to unresolved state errors.
+   - **Fix**: Changed traversal operation from processing both `externs` and `root` to targeting only the `root` for the given normalization pass. This excluded externs appropriately, ensuring no misleading variable remapping.
+
+2. **Patch `VarCheck.java`**
+   - **Root Cause**: Erroneous or redundant invocation of code change reporting upon synthesizing extern variables.
+   - **Fix**: Removing the unnecessary line `compiler.reportCodeChange()` ensures that changes prompted by synthesized extern creation are handled outside the typical flow of AST modifications.
+
+### 4. Summary of the Bug
+
+The bug results from mis-handling external prototype (externs) files during JavaScript compilation. The `Normalize` class tries to process duplicate declarations in externs, causing a failure in scoping due to invalid redeclarations discovered by `SyntacticScopeCreator`. The applied patches address traversal handling by focusing each normalization phase solely on internal script nodes and not externs, ensuring extern distance from transformations intended for the main code base. This stops erroneous states during normalization, allowing the test case and similar input settings to process successfully without runtime errors.

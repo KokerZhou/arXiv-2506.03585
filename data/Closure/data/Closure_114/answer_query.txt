@@ -1,0 +1,760 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : The given project that you should analyze is Closure, or more specifically compiler for the Closure. 
+This Summary describe what Closure is and the objective of the project ( Closure Compiler )
+
+A Closure in JavaScript is a function that retains access to its outer scope even after the outer function has finished execution. This is made possible by JavaScript's lexical scoping, which allows inner functions to capture and "remember" the variables of their parent functions.
+
+For example:
+
+function outer() {
+  let message = "Hello, World!";
+  function inner() {
+    console.log(message); // Inner function retains access to message
+  }
+  return inner;
+}
+const myClosure = outer();
+myClosure(); // Outputs: "Hello, World!"
+
+Here, myClosure retains access to message even though outer() has already finished execution.
+
+Closures have several practical applications, such as:
+
+1.Emulating private variables
+2.Creating function factories
+3.Handling event listeners and callbacks
+4.Maintaining independent states in loops
+
+Given project you have to debug, the Closure Compiler, is an advanced JavaScript compiler and optimizer. Unlike traditional compilers that translate source code into machine code, Closure Compiler processes JavaScript by:
+
+1.Removing dead code: Eliminates unused code to reduce file size.
+2.Minifying and renaming variables: Optimizes variable names to make JavaScript more efficient.
+3.Checking syntax and types: Performs type checking and warns about potential errors.
+4.Optimizing performance: Applies aggressive optimizations, particularly in its ADVANCED mode.
+
+
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <Token>, summary : Defines constants for JavaScript token types used in lexical analysis, represented as integer values.
+ Class 2 : <DefinitionSite>, summary : Tracks variable definition context, including node, definition, module, and scope status.
+ Class 3 : <ErrorFunctionType>, summary : Represents a built-in error constructor in JavaScript with a function signature including optional parameters and a return type set to the instance type.
+ Class 4 : <Config>, summary : Provides configuration settings for AST factory during compilation, including language mode, JSDoc parsing, IDE mode, annotations, and ECMAScript feature support.
+ Class 5 : <MarkNoSideEffectCalls>, summary : Identifies calls to functions marked with `@nosideeffects` and sets the `NoSideEffects` property accordingly.
+ Class 6 : <UnionTypeBuilder>, summary : Constructs union types with alternate types, handling special cases and duplicates, while providing memoization for built types.
+ Class 7 : <InputId>, summary : Represents a unique string identifier for `CompilerInput`, offering methods for retrieval, equality check, and hash code generation.
+ Class 8 : <LineNumberCheck>, summary : Ensures all AST nodes have monotonic line numbers and reports errors for missing source locations during traversal.
+ Class 9 : <FunctionParamBuilder>, summary : Constructs Rhino `Node` representations for JavaScript function parameters, managing required, optional, and variable-length arguments with order checks and support for copying specifications.
+ Class 10 : <AstChangeProxy>, summary : Offers an interface for replacing or removing AST nodes, notifies listeners of changes, and manages listener registration.
+ Class 11 : <NameAnalyzer>, summary : Analyzes and optimizes global name usage in JavaScript by tracking dependencies, removing unreferenced names, and supporting prototype-based optimizations, while optionally generating an HTML report for visualization.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testAssignWithCall
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError:
+
+--- Stack Trace ---
+--- com.google.javascript.jscomp.NameAnalyzerTest::testAssignWithCall
+junit.framework.AssertionFailedError: 
+Expected: var x;(function(){x})()
+Result: (function(){x})()
+Node tree inequality:
+Tree1:
+BLOCK [synthetic: 1]
+    SCRIPT 1 [synthetic: 1] [source_file: expected0] [input_id: InputId: expected0]
+        VAR 1 [source_file: expected0]
+            NAME x 1 [source_file: expected0]
+        EXPR_RESULT 1 [source_file: expected0]
+            CALL 1 [free_call: 1] [source_file: expected0]
+                FUNCTION  1 [source_file: expected0]
+                    NAME  1 [source_file: expected0]
+                    PARAM_LIST 1 [source_file: expected0]
+                    BLOCK 1 [source_file: expected0]
+                        EXPR_RESULT 1 [source_file: expected0]
+                            NAME x 1 [source_file: expected0]
+Tree2:
+BLOCK [synthetic: 1]
+    SCRIPT 1 [synthetic: 1] [source_file: testcode] [input_id: InputId: testcode]
+        EXPR_RESULT 1 [source_file: testcode]
+            CALL 1 [free_call: 1] [source_file: testcode]
+                FUNCTION  1 [source_file: testcode]
+                    NAME  1 [source_file: testcode]
+                    PARAM_LIST 1 [source_file: testcode]
+                    BLOCK 1 [source_file: testcode]
+                        EXPR_RESULT 1 [source_file: testcode]
+                            NAME x 1 [source_file: testcode]
+Subtree1: SCRIPT 1 [synthetic: 1] [source_file: expected0] [input_id: InputId: expected0]
+    VAR 1 [source_file: expected0]
+        NAME x 1 [source_file: expected0]
+    EXPR_RESULT 1 [source_file: expected0]
+        CALL 1 [free_call: 1] [source_file: expected0]
+            FUNCTION  1 [source_file: expected0]
+                NAME  1 [source_file: expected0]
+                PARAM_LIST 1 [source_file: expected0]
+                BLOCK 1 [source_file: expected0]
+                    EXPR_RESULT 1 [source_file: expected0]
+                        NAME x 1 [source_file: expected0]
+Subtree2: SCRIPT 1 [synthetic: 1] [source_file: testcode] [input_id: InputId: testcode]
+    EXPR_RESULT 1 [source_file: testcode]
+        CALL 1 [free_call: 1] [source_file: testcode]
+            FUNCTION  1 [source_file: testcode]
+                NAME  1 [source_file: testcode]
+                PARAM_LIST 1 [source_file: testcode]
+                BLOCK 1 [source_file: testcode]
+                    EXPR_RESULT 1 [source_file: testcode]
+                        NAME x 1 [source_file: testcode]
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.Assert.assertTrue(Assert.java:22)
+	at junit.framework.Assert.assertNull(Assert.java:277)
+	at junit.framework.TestCase.assertNull(TestCase.java:447)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:957)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:477)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:403)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:372)
+	at com.google.javascript.jscomp.CompilerTestCase.test(CompilerTestCase.java:360)
+	at com.google.javascript.jscomp.NameAnalyzerTest.testAssignWithCall(NameAnalyzerTest.java:1236)
+
+--- Test Function Code ---
+public void testAssignWithCall() {
+    test("var fun, x; (fun = function(){ x; })();",
+
+--- Related Functions ---
+/**
+   * Verifies that the compiler pass's JS output matches the expected output.
+   *
+   * @param js Input
+   * @param expected Expected JS output
+   */
+  public void test(String js, String expected) {
+    test(js, expected, (DiagnosticType) null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output,
+   * or that an expected error is encountered.
+   *
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   */
+  public void test(String js, String expected, DiagnosticType error) {
+    test(js, expected, error, null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   */
+  public void test(String js, String expected,
+                   DiagnosticType error, DiagnosticType warning) {
+    test(externsInputs, js, expected, error, warning, null);
+  }
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param externs Externs inputs
+   * @param js Input
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   * @param description The description of the expected warning,
+   *      or null if no warning is expected or if the warning's description
+   *      should not be examined
+   */
+  public void test(List<SourceFile> externs, String js, String expected,
+                   DiagnosticType error,
+                   DiagnosticType warning, String description) {
+
+/**
+   * Verifies that the compiler pass's JS output matches the expected output
+   * and (optionally) that an expected warning is issued. Or, if an error is
+   * expected, this method just verifies that the error is encountered.
+   *
+   * @param compiler A compiler that has been initialized via
+   *     {@link Compiler#init}
+   * @param expected Expected output, or null if an error is expected
+   * @param error Expected error, or null if no error is expected
+   * @param warning Expected warning, or null if no warning is expected
+   * @param description The description of the expected warning,
+   *      or null if no warning is expected or if the warning's description
+   *      should not be examined
+   */
+  private void test(Compiler compiler, String[] expected,
+                    DiagnosticType error, DiagnosticType warning,
+                    String description) {
+
+===========================
+
+
+
+
+###4. Bug Report : ### Issue Summary ###
+Crash on the web closure compiler
+
+### Discussion ###
+
+##User 1:
+With the web application (http://closure-compiler.appspot.com/home)
+Config:
+// ==ClosureCompiler==
+// @output_file_name default.js
+// @compilation_level ADVANCED_OPTIMIZATIONS
+// ==/ClosureCompiler==
+
+Code:
+var g=function(m){return m*Math.random()|0},d=document,h=d.getElementById('h'),c=d.getElementById('c'),l;
+(l=function(){requestAnimationFrame(l);h.style.textShadow=&quot;0 0 1px #000,&quot;+(g(10)-5)+&quot;px &quot;+(g(10)-5)+&quot;px 0 #888,0 0 180px rgb(&quot;+g(255)+&quot;,&quot;+g(255)+&quot;,&quot;+g(255)+&quot;)&quot;})();
+d.addEventListener('mousemove',function(v){c.style.marginTop=(v.pageY/10+15|0)+'px'})
+
+Cause:
+var l; // Déclare l variable
+// Store function in l var and call
+(l = function(){ ... })       ();
+
+Crash repport: (long)
+23: java.lang.RuntimeException: INTERNAL COMPILER ERROR.
+Please report this problem.
+Unexpected variable l
+  Node(NAME l): Input_0:2:36
+(l=function(){requestAnimationFrame(l);h.style.textShadow=&quot;0 0 1px #000,&quot;+(g(10)-5)+&quot;px &quot;+(g(10)-5)+&quot;px 0 #888,0 0 180px rgb(&quot;+g(255)+&quot;,&quot;+g(255)+&quot;,&quot;+g(255)+&quot;)&quot;})();
+  Parent(CALL): Input_0:2:14
+(l=function(){requestAnimationFrame(l);h.style.textShadow=&quot;0 0 1px #000,&quot;+(g(10)-5)+&quot;px &quot;+(g(10)-5)+&quot;px 0 #888,0 0 180px rgb(&quot;+g(255)+&quot;,&quot;+g(255)+&quot;,&quot;+g(255)+&quot;)&quot;})();
+	at com.google.javascript.jscomp.VarCheck.visit(VarCheck.java:159)
+	at com.google.javascript.jscomp.NodeTraversal.traverseBranch(NodeTraversal.java:544)
+	at com.google.javascript.jscomp.NodeTraversal.traverseBranch(NodeTraversal.java:538)
+	at com.google.javascript.jscomp.NodeTraversal.traverseBranch(NodeTraversal.java:538)
+	at com.google.javascript.jscomp.NodeTraversal.traverseBranch(NodeTraversal.java:538)
+	at com.google.javascript.jscomp.NodeTraversal.traverseBranch(NodeTraversal.java:538)
+	at com.google.javascript.jscomp.NodeTraversal.traverseRoots(NodeTraversal.java:318)
+	at com.google.javascript.jscomp.NodeTraversal.traverseRoots(NodeTraversal.java:507)
+	at com.google.javascript.jscomp.VarCheck.process(VarCheck.java:102)
+	at com.google.javascript.jscomp.PhaseOptimizer$NamedPass.process(PhaseOptimizer.java:271)
+	at com.google.javascript.jscomp.PhaseOptimizer.process(PhaseOptimizer.java:215)
+	at com.google.javascript.jscomp.Compiler.optimize(Compiler.java:1918)
+	at com.google.javascript.jscomp.Compiler.compileInternal(Compiler.java:751)
+	at com.google.javascript.jscomp.Compiler.access$000(Compiler.java:85)
+	at com.google.javascript.jscomp.Compiler$2.call(Compiler.java:652)
+	at com.google.javascript.jscomp.Compiler$2.call(Compiler.java:649)
+	at com.google.javascript.jscomp.Compiler.runInCompilerThread(Compiler.java:709)
+	at com.google.javascript.jscomp.Compiler.compile(Compiler.java:649)
+	at com.google.javascript.jscomp.Compiler.compile(Compiler.java:605)
+	at com.google.javascript.jscomp.webservice.backend.CompilerInvokerImpl.compile(CompilerInvokerImpl.java:47)
+	at com.google.javascript.jscomp.webservice.backend.ServerController.executeRequest(ServerController.java:174)
+	at com.google.javascript.jscomp.webservice.backend.CompilationRequestHandler.serviceParsedRequest(CompilationRequestHandler.java:180)
+	at com.google.javascript.jscomp.webservice.backend.CompilationRequestHandler.service(CompilationRequestHandler.java:162)
+	at com.google.javascript.jscomp.webservice.frontend.CompilationServlet.doPost(CompilationServlet.java:83)
+	at javax.servlet.http.HttpServlet.service(HttpServlet.java:637)
+	at javax.servlet.http.HttpServlet.service(HttpServlet.java:717)
+	at org.mortbay.jetty.servlet.ServletHolder.handle(ServletHolder.java:511)
+	at org.mortbay.jetty.servlet.ServletHandler$CachedChain.doFilter(ServletHandler.java:1166)
+	at com.google.apphosting.utils.servlet.ParseBlobUploadFilter.doFilter(ParseBlobUploadFilter.java:125)
+	at org.mortbay.jetty.servlet.ServletHandler$CachedChain.doFilter(ServletHandler.java:1157)
+	at com.google.apphosting.runtime.jetty.SaveSessionFilter.doFilter(SaveSessionFilter.java:35)
+	at org.mortbay.jetty.servlet.ServletHandler$CachedChain.doFilter(ServletHandler.java:1157)
+	at com.google.apphosting.utils.servlet.JdbcMySqlConnectionCleanupFilter.doFilter(JdbcMySqlConnectionCleanupFilter.java:60)
+	at org.mortbay.jetty.servlet.ServletHandler$CachedChain.doFilter(ServletHandler.java:1157)
+	at com.google.apphosting.utils.servlet.TransactionCleanupFilter.doFilter(TransactionCleanupFilter.java:43)
+	at org.mortbay.jetty.servlet.ServletHandler$CachedChain.doFilter(ServletHandler.java:1157)
+	at org.mortbay.jetty.servlet.ServletHandler.handle(ServletHandler.java:388)
+	at org.mortbay.jetty.security.SecurityHandler.handle(SecurityHandler.java:216)
+	at org.mortbay.jetty.servlet.SessionHandler.handle(SessionHandler.java:182)
+	at org.mortbay.jetty.handler.ContextHandler.handle(ContextHandler.java:765)
+	at org.mortbay.jetty.webapp.WebAppContext.handle(WebAppContext.java:418)
+	at com.google.apphosting.runtime.jetty.AppVersionHandlerMap.handle(AppVersionHandlerMap.java:266)
+	at org.mortbay.jetty.handler.HandlerWrapper.handle(HandlerWrapper.java:152)
+	at org.mortbay.jetty.Server.handle(Server.java:326)
+	at org.mortbay.jetty.HttpConnection.handleRequest(HttpConnection.java:542)
+	at org.mortbay.jetty.HttpConnection$RequestHandler.headerComplete(HttpConnection.java:923)
+	at com.google.apphosting.runtime.jetty.RpcRequestParser.parseAvailable(RpcRequestParser.java:76)
+	at org.mortbay.jetty.HttpConnection.handle(HttpConnection.java:404)
+	at com.google.apphosting.runtime.jetty.JettyServletEngineAdapter.serviceRequest(JettyServletEngineAdapter.java:146)
+	at com.google.apphosting.runtime.JavaRuntime$RequestRunnable.run(JavaRuntime.java:439)
+	at com.google.tracing.TraceContext$TraceContextRunnable.runInContext(TraceContext.java:435)
+	at com.google.tracing.TraceContext$TraceContextRunnable$1.run(TraceContext.java:442)
+	at com.google.tracing.CurrentContext.runInContext(CurrentContext.java:186)
+	at com.google.tracing.TraceContext$AbstractTraceContextCallback.runInInheritedContextNoUnref(TraceContext.java:306)
+	at com.google.tracing.TraceContext$AbstractTraceContextCallback.runInInheritedContext(TraceContext.java:298)
+	at com.google.tracing.TraceContext$TraceContextRunnable.run(TraceContext.java:439)
+	at com.google.apphosting.runtime.ThreadGroupPool$PoolEntry.run(ThreadGroupPool.java:251)
+	at java.lang.Thread.run(Thread.java:722)
+Caused by: java.lang.IllegalStateException: Unexpected variable l
+	... 58 more
+Original Post Data: 
+output_format=json&amp;output_info=compiled_code&amp;output_info=warnings&amp;output_info=errors&amp;output_info=statistics&amp;compilation_level=ADVANCED_OPTIMIZATIONS&amp;warning_level=verbose&amp;output_file_name=default.js&amp;js_code=var%20g%3Dfunction(m)%7Breturn%20m*Math.random()%7C0%7D%2Cd%3Ddocument%2Ch%3Dd.getElementById('h')%2Cc%3Dd.getElementById('c')%2Cl%3B%0A(l%3Dfunction()%7BrequestAnimationFrame(l)%3Bh.style.textShadow%3D%220%200%201px%20%23000%2C%22%2B(g(10)-5)%2B%22px%20%22%2B(g(10)-5)%2B%22px%200%20%23888%2C0%200%20180px%20rgb(%22%2Bg(255)%2B%22%2C%22%2Bg(255)%2B%22%2C%22%2Bg(255)%2B%22)%22%7D)()%3B%0Ad.addEventListener('mousemove'%2Cfunction(v)%7Bc.style.marginTop%3D(v.pageY%2F10%2B15%7C0)%2B'px'%7D)
+
+
+##User 2:
+Thank you for the repro case.
+
+##User 2:
+Looks like a "smart name removal" problem. I think I'm going to rename that pass to "dumb name removal"
+
+##User 2:
+
+
+##User 3:
+I minimized the repro case to this.
+var l;
+(l = function(){ l; })();
+Thanks for the report, I'll take a look.
+
+##User 4:
+This issue was closed by revision 5f03c6817341.
+
+##User 4:
+This issue was closed by revision 5f03c6817341.
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class javascript.jscomp.NameAnalyzer.java in method recordAssignment.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: javascript.jscomp.NameAnalyzer.java
+
+public class NameAnalyzer {
+
+    @Override
+        public void remove() {
+          // Setters have VAR, FUNCTION, or ASSIGN parent nodes. CALL parent
+          // nodes are global refs, and are handled later in this function.
+          Node containingNode = parent.getParent();
+          switch (parent.getType()) {
+            case Token.VAR:
+              Preconditions.checkState(parent.hasOneChild());
+              replaceWithRhs(containingNode, parent);
+              break;
+            case Token.FUNCTION:
+              replaceWithRhs(containingNode, parent);
+              break;
+            case Token.ASSIGN:
+              if (containingNode.isExprResult()) {
+                replaceWithRhs(containingNode.getParent(), containingNode);
+              } else {
+                replaceWithRhs(containingNode, parent);
+              }
+              break;
+            case Token.OBJECTLIT:
+              // TODO(nicksantos): Come up with a way to remove this.
+              // If we remove object lit keys, then we will need to also
+              // create dependency scopes for them.
+              break;
+          }
+        }
+
+    private void recordAssignment(NodeTraversal t, Node n, Node recordNode) {
+          Node nameNode = n.getFirstChild();
+          Node parent = n.getParent();
+          NameInformation ns = createNameInformation(t, nameNode);
+          if (ns != null) {
+            if (parent.isFor() && !NodeUtil.isForIn(parent)) {
+              // Patch for assignments that appear in the init,
+              // condition or iteration part of a FOR loop.  Without
+              // this change, all 3 of those parts try to claim the for
+              // loop as their dependency scope.  The last assignment in
+              // those three fields wins, which can result in incorrect
+              // reference edges between referenced and assigned variables.
+              //
+              // TODO(user) revisit the dependency scope calculation
+              // logic.
+              if (parent.getFirstChild().getNext() != n) {
+                recordDepScope(recordNode, ns);
+              } else {
+                recordDepScope(nameNode, ns);
+              }
+            } else {
+              // The rhs of the assignment is the caller, so it's used by the
+              // context. Don't associate it w/ the lhs.
+              // FYI: this fixes only the specific case where the assignment is the
+              // caller expression, but it could be nested deeper in the caller and
+              // we would still get a bug.
+              // See testAssignWithCall2 for an example of this.
+              recordDepScope(recordNode, ns);
+            }
+          }
+        }
+
+    private void maybeRecordReferenceOrAlias(
+            NodeTraversal t, Node n, Node parent,
+            NameInformation nameInfo, NameInformation referring) {
+          String referringName = "";
+          if (referring != null) {
+            referringName = referring.isPrototype
+                          ? referring.prototypeClass
+                          : referring.name;
+          }
+    
+          String name = nameInfo.name;
+    
+          // A value whose result is the return value of a function call
+          // can be an alias to global object.
+          // Here we add an alias to the general "global" object
+          // to act as a placeholder for the actual (unnamed) value.
+          if (maybeHiddenAlias(n)) {
+            recordAlias(name, WINDOW);
+          }
+    
+          // An externally referenceable name must always be defined, so we add a
+          // reference to it from the global scope (a.k.a. window).
+          if (nameInfo.isExternallyReferenceable) {
+            recordReference(WINDOW, name, RefType.REGULAR);
+            maybeRecordAlias(name, parent, referring, referringName);
+            return;
+          }
+    
+          // An assignment implies a reference from the enclosing dependency scope.
+          // For example, foo references bar in: function foo() {bar=5}.
+          if (NodeUtil.isVarOrSimpleAssignLhs(n, parent)) {
+            if (referring != null) {
+              recordReference(referringName, name, RefType.REGULAR);
+            }
+            return;
+          }
+    
+          if (nodesToKeep.contains(n)) {
+            List<NameInformation> functionScopes =
+                getEnclosingFunctionDependencyScope(t);
+            if (!functionScopes.isEmpty()) {
+              for (NameInformation functionScope : functionScopes) {
+                recordReference(functionScope.name, name, RefType.REGULAR);
+              }
+            } else {
+              recordReference(WINDOW, name, RefType.REGULAR);
+              if (referring != null) {
+                maybeRecordAlias(name, parent, referring, referringName);
+              }
+            }
+          } else if (referring != null) {
+            if (!maybeRecordAlias(name, parent, referring, referringName)) {
+              RefType depType = referring.onlyAffectsClassDef ?
+                  RefType.INHERITANCE : RefType.REGULAR;
+              recordReference(referringName, name, depType);
+            }
+          } else {
+            // No named dependency scope found.  Unfortunately that might
+            // mean that the expression is a child of an function expression
+            // or assignment with a complex lhs.  In those cases,
+            // protect this node by creating a reference to WINDOW.
+            for (Node ancestor : n.getAncestors()) {
+              if (NodeUtil.isAssignmentOp(ancestor) ||
+                  ancestor.isFunction()) {
+                recordReference(WINDOW, name, RefType.REGULAR);
+                break;
+              }
+            }
+          }
+        }
+
+    * Creates name information for the current node during a traversal.
+       *
+       * @param t The node traversal
+       * @param n The current node
+       * @return The name information, or null if the name is irrelevant to this
+       *     pass
+    private NameInformation createNameInformation(NodeTraversal t, Node n) {
+        Node parent = n.getParent();
+        // Build the full name and find its root node by iterating down through all
+        // GETPROP/GETELEM nodes.
+        String name = "";
+        Node rootNameNode = n;
+        boolean bNameWasShortened = false;
+        while (true) {
+          if (NodeUtil.isGet(rootNameNode)) {
+            Node prop = rootNameNode.getLastChild();
+            if (rootNameNode.isGetProp()) {
+              name = "." + prop.getString() + name;
+            } else {
+              // We consider the name to be "a.b" in a.b['c'] or a.b[x].d.
+              bNameWasShortened = true;
+              name = "";
+            }
+            rootNameNode = rootNameNode.getFirstChild();
+          } else if (NodeUtil.isObjectLitKey(rootNameNode)) {
+            name = "." + rootNameNode.getString() + name;
+    
+            // Check if this is an object literal assigned to something.
+            Node objLit = rootNameNode.getParent();
+            Node objLitParent = objLit.getParent();
+            if (objLitParent.isAssign()) {
+              // This must be the right side of the assign.
+              rootNameNode = objLitParent.getFirstChild();
+            } else if (objLitParent.isName()) {
+              // This must be a VAR initialization.
+              rootNameNode = objLitParent;
+            } else if (objLitParent.isStringKey()) {
+              // This must be a object literal key initialization.
+              rootNameNode = objLitParent;
+            } else {
+              return null;
+            }
+          } else {
+            break;
+          }
+        }
+    
+        // Check whether this is a class-defining call. Classes may only be defined
+        // in the global scope.
+        if (parent.isCall() && t.inGlobalScope()) {
+          CodingConvention convention = compiler.getCodingConvention();
+          SubclassRelationship classes = convention.getClassesDefinedByCall(parent);
+          if (classes != null) {
+            NameInformation nameInfo = new NameInformation();
+            nameInfo.name = classes.subclassName;
+            nameInfo.onlyAffectsClassDef = true;
+            nameInfo.superclass = classes.superclassName;
+            return nameInfo;
+          }
+    
+          String singletonGetterClass =
+              convention.getSingletonGetterClassName(parent);
+          if (singletonGetterClass != null) {
+            NameInformation nameInfo = new NameInformation();
+            nameInfo.name = singletonGetterClass;
+            nameInfo.onlyAffectsClassDef = true;
+            return nameInfo;
+          }
+        }
+    
+        switch (rootNameNode.getType()) {
+          case Token.NAME:
+            // Check whether this is an assignment to a prototype property
+            // of an object defined in the global scope.
+            if (!bNameWasShortened &&
+                n.isGetProp() &&
+                parent.isAssign() &&
+                "prototype".equals(n.getLastChild().getString())) {
+              if (createNameInformation(t, n.getFirstChild()) != null) {
+                name = rootNameNode.getString() + name;
+                name = name.substring(0, name.length() - PROTOTYPE_SUFFIX_LEN);
+                NameInformation nameInfo = new NameInformation();
+                nameInfo.name = name;
+                return nameInfo;
+              } else {
+                return null;
+              }
+            }
+            return createNameInformation(
+                rootNameNode.getString() + name, t.getScope(), rootNameNode);
+          case Token.THIS:
+            if (t.inGlobalScope()) {
+              NameInformation nameInfo = new NameInformation();
+              if (name.indexOf('.') == 0) {
+                nameInfo.name = name.substring(1);  // strip leading "."
+              } else {
+                nameInfo.name = name;
+              }
+              nameInfo.isExternallyReferenceable = true;
+              return nameInfo;
+            }
+            return null;
+          default:
+            return null;
+        }
+      }
+
+    * Checks whether a name can be referenced outside of the compiled code.
+       * These names will be the root of dependency trees.
+       *
+       * @param scope The current variable scope
+       * @param name The name
+       * @return True if can be referenced outside
+    private boolean isExternallyReferenceable(Scope scope, String name) {
+        if (compiler.getCodingConvention().isExported(name)) {
+          return true;
+        }
+        if (scope.isLocal()) {
+          return false;
+        }
+        for (String s : globalNames) {
+          if (name.startsWith(s)) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+    * Get dependency scope defined by the enclosing function, or null.
+       * If enclosing function is a function expression, determine scope based on
+       * its parent if the parent node is a variable declaration or
+       * assignment.
+    private List<NameInformation> getEnclosingFunctionDependencyScope(
+          NodeTraversal t) {
+        Node function = t.getEnclosingFunction();
+        if (function == null) {
+          return Collections.emptyList();
+        }
+    
+        List<NameInformation> refs = scopes.get(function);
+        if (!refs.isEmpty()) {
+          return refs;
+        }
+    
+        // Function expression.  try to get a name from the parent var
+        // declaration or assignment.
+        Node parent = function.getParent();
+        if (parent != null) {
+          // Account for functions defined in the form:
+          //   var a = cond ? function a() {} : function b() {};
+          while (parent.isHook()) {
+            parent = parent.getParent();
+          }
+    
+          if (parent.isName()) {
+            return scopes.get(parent);
+          }
+    
+          if (parent.isAssign()) {
+            return scopes.get(parent);
+          }
+        }
+    
+        return Collections.emptyList();
+      }
+
+    * Replace n with a simpler expression, while preserving program
+       * behavior.
+       *
+       * If the n's value is used, replace it with its RHS; otherwise
+       * replace it with the subexpressions that have side effects.
+    private void replaceWithRhs(Node parent, Node n) {
+        if (valueConsumedByParent(n, parent)) {
+          // parent reads from n directly; replace it with n's rhs + lhs
+          // subexpressions with side effects.
+          List<Node> replacements = getRhsSubexpressions(n);
+          List<Node> newReplacements = Lists.newArrayList();
+          for (int i = 0; i < replacements.size() - 1; i++) {
+            newReplacements.addAll(getSideEffectNodes(replacements.get(i)));
+          }
+          Node valueExpr = replacements.get(replacements.size() - 1);
+          valueExpr.detachFromParent();
+          newReplacements.add(valueExpr);
+          changeProxy.replaceWith(
+              parent, n, collapseReplacements(newReplacements));
+        } else if (n.isAssign() && !parent.isFor()) {
+          // assignment appears in a RHS expression.  we have already
+          // considered names in the assignment's RHS as being referenced;
+          // replace the assignment with its RHS.
+          // TODO(user) make the pass smarter about these cases and/or run
+          // this pass and RemoveConstantExpressions together in a loop.
+          Node replacement = n.getLastChild();
+          replacement.detachFromParent();
+          changeProxy.replaceWith(parent, n, replacement);
+        } else {
+          replaceTopLevelExpressionWithRhs(parent, n);
+        }
+      }
+
+    * Extract a list of subexpressions that act as right hand sides.
+    private List<Node> getRhsSubexpressions(Node n) {
+        switch (n.getType()) {
+          case Token.EXPR_RESULT:
+            // process body
+            return getRhsSubexpressions(n.getFirstChild());
+          case Token.FUNCTION:
+            // function nodes have no RHS
+            return Collections.emptyList();
+          case Token.NAME:
+            {
+              // parent is a var node.  RHS is the first child
+              Node rhs = n.getFirstChild();
+              if (rhs != null) {
+                return Lists.newArrayList(rhs);
+              } else {
+                return Collections.emptyList();
+              }
+            }
+          case Token.ASSIGN:
+            {
+              // add LHS and RHS expressions - LHS may be a complex expression
+              Node lhs = n.getFirstChild();
+              Node rhs = lhs.getNext();
+              return Lists.newArrayList(lhs, rhs);
+            }
+          case Token.VAR:
+            {
+              // recurse on all children
+              List<Node> nodes = Lists.newArrayList();
+              for (Node child : n.children()) {
+                nodes.addAll(getRhsSubexpressions(child));
+              }
+              return nodes;
+            }
+          default:
+            throw new IllegalArgumentException("AstChangeProxy::getRhs " + n);
+        }
+      }
+
+}
+
+
+
+Patch for class javascript.jscomp.NameAnalyzer.java: 
+diff --git a/src/com/google/javascript/jscomp/NameAnalyzer.java b/src/com/google/javascript/jscomp/NameAnalyzer.java
+index a7b95b0..0fc5ae8 100644
+--- a/src/com/google/javascript/jscomp/NameAnalyzer.java
++++ b/src/com/google/javascript/jscomp/NameAnalyzer.java
+@@ -575,7 +575,7 @@ final class NameAnalyzer implements CompilerPass {
+           } else {
+             recordDepScope(nameNode, ns);
+           }
+-        } else if (!(parent.isCall() && parent.getFirstChild() == n)) {
++        } else {
+           // The rhs of the assignment is the caller, so it's used by the
+           // context. Don't associate it w/ the lhs.
+           // FYI: this fixes only the specific case where the assignment is the
+
+
+
+
+
+
+
+Now, let's start:

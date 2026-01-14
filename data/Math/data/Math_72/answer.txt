@@ -1,0 +1,39 @@
+# Bug Report: [MATH-344] Brent Solver Returns Incorrect Value if Either Bracket Endpoint is Root
+
+## 1. Test Case Analysis 
+### Summary of the Failing Test Case
+The test case, `testRootEndpoints`, is designed to verify that the `BrentSolver` correctly identifies the root of a given univariate real function within specified interval endpoints. Specifically, it tests whether the endpoints can be accurately determined as roots of the function (in this case, the sine function) over various intervals.
+
+### Expected vs. Actual Behavior
+- **Expected Behavior**: The test expects the solution to return \(\pi\) (approximately 3.141592653589793) when the `BrentSolver` is given intervals that include this root (e.g., between \(\pi\) and 4).
+- **Actual Behavior**: The solution returned was approximately \(1.2246467991473532 \times 10^{-16}\) instead of \(\pi\). This discrepancy is evident in the failure detail provided by the assertion error.
+
+#### Key Observations
+- An assertion failed in the test case due to a mismatch between the expected and actual values, highlighting that the root-finding method diverged from proper functionality.
+- The stack trace indicated that the failure occurred within the `BrentSolverTest::testRootEndpoints` method, specifically at the assertion comparing expected and actual results.
+- The failure suggests a bug in the root-finding logic of the `BrentSolver`, particularly in how it processes the conditions when the min or max boundary is itself a root.
+
+## 2. Buggy Class Identification
+### Class and Path Summaries
+- **Class**: `BrentSolver`
+  - **Path**: `commons.math.analysis.solvers.BrentSolver.java`
+  - **Summary**: Implements Brent's root-finding algorithm with capabilities to locate the zeros of real univariate functions using various methods.
+  
+The failing test indicates that the method involved in detecting whether an interval endpoint is a root and setting the appropriate result is problematic. This would directly point to the `solve` method within the `BrentSolver` class.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+### Review of Buggy Methods
+**Buggy Method**: `solve(final UnivariateRealFunction f, final double min, final double max, final double initial)`
+
+The problematic section of the method handles the condition where the value at the endpoints (`min` and `max`) is evaluated. Instead of returning the correct root value, it incorrectly returns the function value evaluated at the boundary instead of the boundary itself. This introduces significant errors in the result.
+
+### Review of Bug Patch
+The identified bug regarding wrong handling of the root values in the `solve` method is rectified with the following changes in the patch:
+- Instead of calling `setResult(min, 0)` and `setResult(max, 0)` when the function values at the endpoints are sufficiently close to zero, the patched code modifies these to `setResult(yMin, 0)` and `setResult(yMax, 0)`, respectively.
+
+This alteration correctly marks the returning value as the endpoint itself (which is a root) rather than the function's evaluated value at that point, thereby aligning the output with the expected root values.
+
+## 4. Summary of the Bug
+The `BrentSolver` implementation had a bug in its `solve` method which caused incorrect handling of cases when either endpoint of the search interval was a root (i.e., its function value equaled zero). Instead of properly recognizing the endpoint as a root, the function would incorrectly set the result based on the function's evaluation at the endpoint, leading to substantial inaccuracies in the root it was expected to find. The introduced patch corrects this logic to yield accurate root findings by ensuring that valid roots at the endpoints are returned as intended.
+
+By resolving this issue with the implementation of the changes mentioned in the patch, precision in root-finding operations improves significantly, ensuring the integrity of the functionality provided by the `BrentSolver`.

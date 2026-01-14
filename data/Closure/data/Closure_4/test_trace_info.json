@@ -1,0 +1,14 @@
+[
+    [
+        "/home/##/ttr/temp/Closure_4/Closure_4_buggy/test/com/google/javascript/jscomp/TypeCheckTest.java",
+        "TypeCheckTest.testClosureTypesMultipleWarnings",
+        "11383",
+        "\n  private void testClosureTypesMultipleWarnings(\n      String js, List<String> descriptions) throws Exception {\n    Node n = compiler.parseTestCode(js);\n    Node externs = new Node(Token.BLOCK);\n    Node externAndJsRoot = new Node(Token.BLOCK, externs, n);\n    externAndJsRoot.setIsSyntheticBlock(true);\n\n    assertEquals(\"parsing error: \" +\n        Joiner.on(\", \").join(compiler.getErrors()),\n        0, compiler.getErrorCount());\n\n    // For processing goog.addDependency for forward typedefs.\n    new ProcessClosurePrimitives(compiler, null, CheckLevel.ERROR)\n        .process(null, n);\n\n    CodingConvention convention = compiler.getCodingConvention();\n    new TypeCheck(compiler,\n        new ClosureReverseAbstractInterpreter(\n            convention, registry).append(\n                new SemanticReverseAbstractInterpreter(\n                    convention, registry))\n            .getFirst(),\n        registry)\n        .processForTesting(null, n);\n\n    assertEquals(\n        \"unexpected error(s) : \" +\n        Joiner.on(\", \").join(compiler.getErrors()),\n        0, compiler.getErrorCount());\n\n    if (descriptions == null) {\n      assertEquals(\n          \"unexpected warning(s) : \" +\n          Joiner.on(\", \").join(compiler.getWarnings()),\n          0, compiler.getWarningCount());\n    } else {\n      assertEquals(\n          \"unexpected warning(s) : \" +\n          Joiner.on(\", \").join(compiler.getWarnings()),\n          descriptions.size(), compiler.getWarningCount());\n      Set<String> actualWarningDescriptions = Sets.newHashSet();\n      for (int i = 0; i < descriptions.size(); i++) {\n        actualWarningDescriptions.add(compiler.getWarnings()[i].description);\n      }\n      assertEquals(\n          Sets.newHashSet(descriptions), actualWarningDescriptions);\n    }\n  }\n"
+    ],
+    [
+        "/home/##/ttr/temp/Closure_4/Closure_4_buggy/test/com/google/javascript/jscomp/TypeCheckTest.java",
+        "TypeCheckTest.testImplementsExtendsLoop",
+        "9232",
+        "\n  public void testImplementsExtendsLoop() throws Exception {\n    testClosureTypesMultipleWarnings(\n        suppressMissingProperty(\"foo\") +\n            \"/** @constructor \\n * @implements {F} */var G = function() {};\" +\n            \"/** @constructor \\n * @extends {G} */var F = function() {};\" +\n        \"alert((new F).foo);\",\n        Lists.newArrayList(\n            \"Parse error. Cycle detected in inheritance chain of type F\"));\n  }\n"
+    ]
+]

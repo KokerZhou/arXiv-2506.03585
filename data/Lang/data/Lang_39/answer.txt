@@ -1,0 +1,56 @@
+# Bug Report
+
+### 1. Test Case Analysis:
+
+#### Summary of the Failing Test Case:
+The test case, `testReplace_StringStringArrayStringArray`, is designed to verify the behavior of the `StringUtils.replaceEach` method from the Apache Commons Lang library. It tests how the method handles various scenarios concerning null inputs, empty strings, and normal string replacements. The test aims to determine whether the method correctly replaces specified substrings in a given string according to defined replacement rules, while handling nulls safely.
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior:**
+  - The method should return `null` when the input string is `null`.
+  - The method should ignore null values in the `searchList` and `replacementList`, ensuring no unexpected exceptions are thrown.
+  - If there are nulls in `replacementList`, it should handle those according to the established rules without throwing an exception.
+
+- **Actual Behavior:**
+  - The test fails with a `java.lang.NullPointerException` when calling `replaceEach` with lists that include nulls. Specifically, the issue occurs when the method tries to access a length property on a null element within the `replacementList`, which leads to an exception.
+
+#### Key Observations:
+- The stack trace indicates that the `NullPointerException` originates from the `replaceEach` method at line 3676 of `StringUtils.java`.
+- The test provided significant assertions that confirm the expectation that `StringUtils` methods should be null-safe, yet the failure signals that this principle was not adequately enforced in the implementation at that point.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries:
+Based on the provided summaries, the problematic class is `StringUtils` located within the `commons.lang3` package. It provides utility methods for string manipulation, including the method `replaceEach`, which is failing in its null handling.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+The bug is specifically found in the `replaceEach` method of the `StringUtils` class. The relevant code section that leads to the bug is as follows:
+
+```java
+for (int i = 0; i < searchList.length; i++) {
+    int greater = replacementList[i].length() - searchList[i].length(); // Error occurs here
+    if (greater > 0) {
+        increase += 3 * greater; // assume 3 matches
+    }
+}
+```
+
+In this loop, the method checks the lengths of elements in `replacementList` without validating if they are `null`, which leads to the `NullPointerException`.
+
+#### Review of Bug Patch
+The bug patch modifies the loop that checks the lengths of `replacementList` and `searchList`. Specifically, the problematic lines were modified to ensure that no null entries in `searchList` or `replacementList` are being interacted with when accessing their lengths.
+
+Patch changes:
+
+```diff
+-            if (searchList[i] == null || replacementList[i] == null) {
+-                continue;
+-            }
+```
+
+By removing the constraint about processing null entries but still ignoring their effects on the total length computation, the method can now avoid the `NullPointerException`. The patch allows the `replaceEach` method to gracefully handle nulls and return a valid result without appending null entries into the result, maintaining its integrity according to the library's expected behavior.
+
+### 4. Summary of the Bug
+The `reshapeEach` method in `StringUtils` failed to properly handle `null` values within the provided `replacementList`, leading to a `NullPointerException`. The test case expectations centered around null safety were undermined in this implementation. After patching, the method now safely ignores null entries in a way that aligns with the intended design, thus resolving the test failures. Additionally, it raises a point for improvement regarding documentation to clarify how null replacements are processed in the context of string replacements.

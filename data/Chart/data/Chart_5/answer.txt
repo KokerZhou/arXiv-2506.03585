@@ -1,0 +1,47 @@
+## Bug Report
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case:
+The failing test case, `testBug1955483`, is designed to check the `addOrUpdate()` method of the `XYSeries` class in the JFreeChart library. The test aims to confirm that the method correctly handles the addition of items with duplicate x-values when `allowDuplicateXValues` is set to `true` and `autoSort` is also enabled.
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior**: When adding a new (x, y) pair where the x-value already exists in the series, and duplicate x-values are allowed, the method should add the new entry without errors, maintaining the order based on y-values.
+- **Actual Failure Details**: Instead of handling duplicates gracefully, the method throws an `IndexOutOfBoundsException`, indicating an attempt to access an invalid index (-1) in the internal data structure. The issue arises in the `addOrUpdate()` method when an index is calculated that should not be negative.
+
+```plaintext
+--- Failure Reason ---
+java.lang.IndexOutOfBoundsException: Index: -1, Size: 1
+
+--- Stack Trace ---
+org.jfree.data.xy.junit.XYSeriesTests::testBug1955483
+at java.util.ArrayList.rangeCheckForAdd(ArrayList.java:667)
+at java.util.ArrayList.add(ArrayList.java:479)
+at org.jfree.data.xy.XYSeries.addOrUpdate(XYSeries.java:564)
+at org.jfree.data.xy.XYSeries.addOrUpdate(XYSeries.java:527)
+at org.jfree.data.xy.junit.XYSeriesTests.testBug1955483(XYSeriesTests.java:479)
+```
+
+#### Key Observations:
+- The `IndexOutOfBoundsException` indicates that the calculated index was -1, which typically occurs when the `Collections.binarySearch()` method does not find the element and returns a negative number. 
+- The specific failure occurred due to a conflict between allowing duplicates and the auto sorting feature within the `addOrUpdate()` method, leading to an incorrect handling of the index calculation.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries:
+The failing test case is primarily associated with the `XYSeries` class located at `org.jfree.data.xy.XYSeries`. This class is responsible for managing a series of (x, y) data points and includes functionalities for handling duplicates, sorting, and notifying registered listeners about data changes.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+- **Method**: `addOrUpdate(Number x, Number y)`
+- **Implementation**: This method was expected to add/modify a data point in the `XYSeries`, considering the configuration flags for `autoSort` and `allowDuplicateXValues`.
+- **Identified Issue**: The bug in this method occurs when the internal index search does not appropriately handle the return values, particularly when both duplication and sorting are enabled. When the index is calculated to be -1 due to existing duplicates before the specified x-value, the addition fails, resulting in an unhandled exception.
+
+#### Review of Bug Patch
+The patch updates the logic in the `addOrUpdate` method to ensure correct handling of duplicates when insertion is required:
+- It adjusts the condition for inserting into the sorted list, only carrying out the insertion if the index is valid (considering duplicates allowed).
+- By ensuring that the index can never be reduced below 0 when adding to an auto-sorted list with duplicates allowed, the patch effectively prevents the `IndexOutOfBoundsException` from occurring.
+
+### 4. Summary of the Bug
+The `IndexOutOfBoundsException` encountered during the execution of the `testBug1955483` was caused by improper handling of item insertion in the `XYSeries` class during the `addOrUpdate()` method. Notably, the code did not correctly account for situations where auto-sorting and duplicate x-values coexist, leading to invalid index calculations. The corresponding patch modifies the index handling logic, ensuring that it adheres to the expected behavior outlined in the test case, and therefore effectively addresses the root cause, preventing future occurrences of this bug.

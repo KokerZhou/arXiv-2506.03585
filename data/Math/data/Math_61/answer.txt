@@ -1,0 +1,66 @@
+### Bug Report: Apache Commons Math - Poisson Distribution Mean Validation
+
+---
+
+### 1. Test Case Analysis
+
+**Summary of the Failing Test Case:**
+The test case `testMean` is designed to verify that the `PoissonDistributionImpl` constructor correctly enforces the constraint that the mean (parameter `p`) must be positive. When the constructor is called with a negative mean, it is expected to throw an `IllegalArgumentException`.
+
+**Expected vs. Actual Behavior:**
+- **Expected Behavior:** If a negative mean is provided to `PoissonDistributionImpl`, the constructor should throw an `IllegalArgumentException` indicating that the mean must be positive.
+- **Actual Behavior:** The actual failure occurred as the following exception was thrown:
+  ```
+  org.apache.commons.math.MathRuntimeException$4: the Poisson mean must be positive (-1)
+  ```
+  This indicates that while the exception is being thrown, the specific exception type is not as intended, which suggests a discrepancy in how exceptions are being managed within the class.
+
+**Key Observations:**
+- The exception thrown is of type `MathRuntimeException`, which indicates that the method responsible for throwing exceptions is not aligned with first impression and intention of checking mean positivity – as intended by prototypical `IllegalArgumentException`.
+- The point of failure in the stack trace shows that it originates from the `PoissonDistributionImpl` constructor, particularly in the lines responsible for validating the mean value: 
+  ```java
+  if (p <= 0) {
+      throw MathRuntimeException.createIllegalArgumentException(LocalizedFormats.NOT_POSITIVE_POISSON_MEAN, p);
+  }
+  ```
+
+---
+
+### 2. Buggy Class Identification
+
+**Class and Path Summaries:**
+The failing test case indicates an issue with the `PoissonDistributionImpl` class, specifically its constructor. According to the summarized class details provided in the project path, the `PoissonDistributionImpl` is responsible for implementing the Gaussian distribution methods, including handling input parameters such as mean & iteration limits. Thus, any error derived from improper mean handling would logically point to this class.
+
+---
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+**Review of Buggy Methods:**
+The problematic method identified is:
+```java
+public PoissonDistributionImpl(double p, double epsilon, int maxIterations) {
+    if (p <= 0) {
+        throw MathRuntimeException.createIllegalArgumentException(LocalizedFormats.NOT_POSITIVE_POISSON_MEAN, p);
+    }
+    mean = p;
+    ...
+}
+```
+- The purpose of this method is to initialize a Poisson distribution based on the parameters provided. It is crucial that the `p` (mean) parameter must be positive, which is validated early in the method via an if-statement.
+
+**Review of Bug Patch:**
+The patch addresses the way errors are thrown when the mean is invalid. The core issue arises from how exceptions are structured within the constructor:
+- Before the patch, the exception thrown was `NotStrictlyPositiveException`. The patch modifies this to throw `MathRuntimeException` with a specific error localization to indicate that the mean provided was not valid:
+  ```java
+  throw MathRuntimeException.createIllegalArgumentException(LocalizedFormats.NOT_POSITIVE_POISSON_MEAN, p);
+  ```
+- This adjustment ensures that the error handling becomes more consistent. In addition, it improves clarity about the specific expectation of the argument where negative means are not permissible.
+
+**Root Cause of the Bug:**
+The root cause lies in the constructor's failure to enforce the positive mean requirement correctly, resulting in confusion about the type of exception being thrown, which should have indicated a standard bad argument for the specified statistical practice.
+
+---
+
+### 4. Summary of the Bug
+
+The bug identified in the `PoissonDistributionImpl` constructor involves improper error handling that fails to adequately capture violations against the criterion that the mean must be positive. The patch rectifies not just the condition that triggers the exception but also enhances the clarity and management of error messaging within the error handling structure. By refining the exception implementation to throw the correct type with informative messages, it addresses the underlying logic flaw that may lead to application instability upon incorrect initialization of the Poisson distribution. Consequently, the behavior now correctly reflects the mathematical expectations concerning the Poisson mean, providing both robustness and comprehensibility to the library's user experience.

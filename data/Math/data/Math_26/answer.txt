@@ -1,0 +1,63 @@
+# Bug Report: [MATH-836] Fraction(double, int) constructor strange behaviour - ASF JIRA
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The test case `testIntegerOverflow` is designed to validate the behavior of the `Fraction` class constructor that takes a double value and a maximum denominator. Specifically, it is supposed to check that a `ConvergenceException` is thrown when the constructor is unable to properly convert large or problematic double values into a fraction.
+
+### Expected vs. Actual Behavior
+**Expected Behavior:**
+When the `checkIntegerOverflow` method calls the `Fraction` constructor with large double values like `1.0e10` or `-1.0e10`, it's expected that the constructor will either throw a `ConvergenceException` or handle the overflow appropriately.
+
+**Actual Behavior:**
+The test fails with the error message: `junit.framework.AssertionFailedError: an exception should have been thrown`. This indicates that the constructor did not throw the expected `ConvergenceException` while processing the aforementioned values.
+
+**Key Aspects from Failure Reason, Stack Trace, and Test Function Code:**
+- The failure is rooted in the `checkIntegerOverflow` method which anticipates a `ConvergenceException` to be thrown when attempting to construct a `Fraction` object.
+- The failure occurs in `FractionTest.java` at line 145 (`checkIntegerOverflow` method) and line 138 (`testIntegerOverflow` method).
+- Notably, the `checkIntegerOverflow` method has a try-catch block designed to catch the `ConvergenceException`, but this exception is not being thrown as expected.
+
+### Key Observations
+- The problematic constructor appears to be failing to throw the `ConvergenceException` despite input values that should trigger such behavior due to potential integer overflow.
+- This indicates a possible issue with the internal handling of integer bounds within the constructor logic.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The functionality test case points directly to the `Fraction` class in the `org.apache.commons.math3.fraction` package:
+- **Class:** `Fraction`
+- **Path:** `commons.math3.fraction.Fraction.java`
+- The test primarily focuses on the constructor `Fraction(double value, int maxDenominator)` which calls an internal constructor that processes the input values.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+The buggy method is the constructor `Fraction(double value, double epsilon, int maxIterations)`. Here's an analysis of how the method handles inputs:
+- The method performs initial checks on the input `value` and calculates the initial integer part `a0`.
+- It throws a `FractionConversionException` if the absolute value of `a0` exceeds `Integer.MAX_VALUE`, which should correctly handle large positive or negative numbers as well.
+
+### Review of Bug Patch
+The patch made for the `Fraction` class corrects the conditions for throwing the `FractionConversionException`. Specifically:
+- **Original condition:** 
+  ```java
+  if (FastMath.abs(a0) > overflow) {
+  ```
+- **Updated condition:** 
+  ```java
+  if (a0 > overflow) {
+  ```
+- Similarly, the checks for `p2` and `q2` have been modified from:
+  ```java
+  if ((FastMath.abs(p2) > overflow) || (FastMath.abs(q2) > overflow)) {
+  ```
+  to:
+  ```java
+  if ((p2 > overflow) || (q2 > overflow)) {
+  ```
+
+These adjustments effectively change the logic from checking absolute values to checking only for positive values which align with the intended behavior—the previous absolute checks could allow for erroneously valid values being processed past their intended bounds, leading to cases where no exception was thrown when one should have been.
+
+## 4. Summary of the Bug
+The bug stems from improper handling of integer overflow conditions within the `Fraction` constructor, specifically not considering appropriately when to throw the `FractionConversionException` for large or problematic double inputs. The tests that were expected to confirm that exceptions were thrown instead passed without triggering errors, indicating that the checks were insufficient. The applied patch correctly identifies and enforces constraints, ensuring that the constructor behaves as expected and throws the right exceptions for invalid inputs.
+
+By fixing the conditions within the constructor, this issue should be resolved, allowing for proper error handling during the conversion of large double values into fractions, providing expected and correct behavior within the library's functionality.

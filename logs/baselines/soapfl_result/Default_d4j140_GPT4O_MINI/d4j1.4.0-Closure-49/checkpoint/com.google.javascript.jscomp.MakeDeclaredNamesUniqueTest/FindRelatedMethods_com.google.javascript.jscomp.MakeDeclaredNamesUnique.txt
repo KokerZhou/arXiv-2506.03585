@@ -1,0 +1,13 @@
+```
+[2] **com.google.javascript.jscomp.MakeDeclaredNamesUnique::enterScope(NodeTraversal)**: This method manages the entry into a new scope, checking the type of the declaration root and calling `findDeclaredNames` to collect declared names in the current scope. It also pushes the current renamer onto the stack. This method is critical for ensuring that names are correctly tracked as they enter new scopes, which is essential for the renaming logic.
+
+[4] **com.google.javascript.jscomp.MakeDeclaredNamesUnique::shouldTraverse(NodeTraversal,Node,Node)**: This method determines whether to traverse a node, adding function names and parameters to the renamer and pushing it onto the stack if the node is a function or catch block. If this method does not correctly handle the context of function names versus local variable names, it could lead to incorrect renaming.
+
+[5] **com.google.javascript.jscomp.MakeDeclaredNamesUnique::visit(NodeTraversal,Node,Node)**: This method processes a node during traversal, checking if it is a name and potentially replacing it with a new name using `getReplacementName`. It also manages the stack for function and catch nodes. Any issues in this method could directly affect how names are replaced, leading to the observed discrepancies in the test outputs.
+
+[7] **com.google.javascript.jscomp.MakeDeclaredNamesUnique::findDeclaredNames(Node,Node,Renamer)**: This method traverses the current scope to collect declared names, calling itself recursively for child nodes but not descending into function declarations. If this method fails to correctly identify and handle names that shadow other names, it could result in incorrect renaming.
+
+[12] **com.google.javascript.jscomp.MakeDeclaredNamesUnique$ContextualRenamer::getReplacementName(String)**: This method retrieves the replacement name for the given old name from the declarations map. If the logic for retrieving replacement names is flawed, it could lead to incorrect names being assigned, which would cause the test failures.
+
+[24] **com.google.javascript.jscomp.MakeDeclaredNamesUnique$ContextualRenameInverter::findReplacementName(String)**: This method finds a valid name usable in the local scope by appending unique identifiers until a valid name is found. If this method does not correctly handle the uniqueness of names, especially in the context of function names and local variables, it could lead to the observed failures in the tests.
+```

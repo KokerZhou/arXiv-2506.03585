@@ -1,0 +1,47 @@
+# Bug Report
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case**:
+  The test case `testMath280` is designed to validate the functionality of the `inverseCumulativeProbability` method within the `NormalDistributionImpl` class of the Apache Commons Math library. It aims to compute the inverse cumulative probability for a specified probability value (`0.9772498680518209`), which should correspond to a z-score (or quantile) from the Gaussian distribution.
+
+- **Expected vs. Actual Behavior**:
+  - **Expected Behavior**: The expected result of the method call `normal.inverseCumulativeProbability(0.9772498680518209)` should return an approximate value around `2.0000`.
+  - **Actual Failure Details**:
+    - The actual behavior throws the following exception: 
+      ```
+      org.apache.commons.math.MathException: org.apache.commons.math.ConvergenceException: number of iterations=1, maximum iterations=2,147,483,647, initial=1, ...
+      ```
+    - This indicates that the computation did not converge within the specified parameter limits, resulting in a failure to compute the desired inverse cumulative probability.
+
+- **Key Observations**:
+  - The stack trace reveals the chain of method calls leading to the failure:
+    - `NormalDistributionImpl.inverseCumulativeProbability` calls `AbstractContinuousDistribution.inverseCumulativeProbability`.
+    - Analyzing the stack trace reveals that the function failed at the step where it attempted to bracket a root using the `bracket` method in `UnivariateRealSolverUtils`.
+  - The provided logs indicate both the initial, lower, and upper bounds used during the bracketing process, showing an unexpected number of iterations (1) given the computational limits (up to max integer).
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries**:
+  The core classes that relate to the issue identified in the test case include:
+  - **Class 1: `NormalDistributionImpl`**: Represents the Gaussian distribution and contains methods for inverse cumulative distributions. The bug arises here when it calls methods to compute the inverse cumulative probability.
+  - **Class 2: `AbstractContinuousDistribution`**: Serves as a base class that implements methods for continuous distributions, including default implementations necessary for `NormalDistributionImpl`. This class is directly involved in calculating the bracketing required for finding roots necessary for cumulative probability functions.
+  - **Class 7: `UnivariateRealSolverUtils`**: Contains static utility methods related to bracketing and solving univariate functions, which is crucial for the computation failure observed during the test.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods**:
+  The bug has been traced back primarily to the `bracket` method in the `UnivariateRealSolverUtils` class. This method is tasked with identifying two values (`a` and `b`) that will enclose a root of a function based on specified bounds. 
+
+- **Review of Bug Patch**:
+  - The identified patch modifies the condition that checks if the function values at `a` and `b` satisfy the condition:
+    ```java
+    - if (fa * fb > 0.0 ) {
+    + if (fa * fb >= 0.0 ) {
+    ```
+    - **Root Cause**: The bug arose because the original code incorrectly assessed converging functions. The previous condition `fa * fb > 0.0` failed to account for the case where the function evaluated at either boundary could be zero (indicating a root has been found). Thus, when both values were either non-negative or both non-positive, the method would erroneously assume a convergence failure instead of identifying a root.
+    - **Fix Explanation**: Modifying the condition to `fa * fb >= 0.0` allows detection of scenarios where the function evaluates to zero at one or both end points (indicating convergence). This change allows the bracketing method to return appropriate bounds successfully without prematurely throwing a `ConvergenceException`.
+
+### 4. Summary of the Bug
+
+The failure in the test case `testMath280` within the Apache Commons Math library was due to a bug in the `bracket` method of `UnivariateRealSolverUtils`. The conditions used to determine convergence incorrectly handled cases where function outputs at boundaries could be zero. The bug was fixed by modifying the check from `fa * fb > 0.0` to `fa * fb >= 0.0`. This change enables the method to correctly identify when a root has been bracketed by the specified limits, thus resolving the issue demonstrated in the failing test case.

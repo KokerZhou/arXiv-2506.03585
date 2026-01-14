@@ -1,0 +1,485 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Apache Commons Math: Functional Review
+
+Apache Commons Math is a powerful Java library designed to provide a broad range of mathematical tools, making it ideal for scientific computing, engineering applications, and financial modeling. The library covers various mathematical domains, offering efficient implementations of commonly used algorithms.
+Key Functionalities
+
+    Linear Algebra & Matrix Computations
+        Supports matrix operations such as addition, multiplication, inversion, and decomposition.
+        Provides efficient eigenvalue and singular value decomposition (SVD) algorithms.
+        Handles vector and matrix transformations for numerical computing applications.
+
+    Complex Number Operations
+        Offers built-in support for complex arithmetic, including addition, subtraction, multiplication, and division.
+        Supports trigonometric and exponential functions in the complex plane.
+
+    Statistics & Probability Distributions
+        Implements descriptive statistics like mean, variance, skewness, and kurtosis.
+        Includes regression models (linear and multiple regression).
+        Provides a wide range of probability distributions (normal, binomial, Poisson, etc.) for statistical modeling.
+
+    Optimization & Root-Finding
+        Contains solvers for nonlinear optimization problems.
+        Includes root-finding algorithms such as Newton-Raphson and Brent’s method.
+        Provides support for constrained and unconstrained optimization.
+
+    Random Number Generation
+        Offers multiple random number generators (RNGs) for simulations.
+        Supports various sampling techniques and statistical tests.
+
+    Fractional Arithmetic & Precision Handling
+        Allows operations on fractions to maintain higher precision than floating-point arithmetic.
+        Supports exact arithmetic for rational numbers.
+
+    Numerical Analysis & Calculus
+        Implements numerical differentiation and integration methods.
+        Provides interpolation techniques, including polynomial and spline interpolation.
+
+    Differential Equations Solvers
+        Supports solving ordinary differential equations (ODEs).
+        Implements adaptive step-size methods for stability.
+
+    Robust Exception Handling & Localization
+        Offers well-defined exception classes for handling numerical errors.
+        Provides support for localized error messages.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <FastMathLiteralArrays>, summary : Manages tabulated exponential data using precomputed static arrays for efficient mathematical calculations.
+ Class 2 : <MersenneTwister>, summary : Implements a high-quality pseudo-random number generator using the Mersenne Twister algorithm, with serialization support and configurable parameters.
+ Class 3 : <Dfp>, summary : Provides decimal floating-point arithmetic with set precision, supporting various mathematical operations and special case handling per IEEE 854-1987.
+ Class 4 : <DfpField>, summary : Represents a mathematical field for decimal floating-point, supporting rounding modes and arithmetic operations on high-precision decimal numbers.
+ Class 5 : <BitsStreamGenerator>, summary : Abstract class for random number generators that produces streams of bits and various random values, using next(int bits) to generate random bits.
+ Class 6 : <FastMath>, summary : Provides faster and more accurate mathematical functions using optimized algorithms and lookup tables.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testMath905LargePositive
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError: expected:<0.0> but was:<Infinity>
+
+--- Stack Trace ---
+--- org.apache.commons.math3.util.FastMathTest::testMath905LargePositive
+junit.framework.AssertionFailedError: expected:<0.0> but was:<Infinity>
+	at org.junit.Assert.fail(Assert.java:88)
+	at org.junit.Assert.failNotEquals(Assert.java:743)
+	at org.junit.Assert.assertEquals(Assert.java:494)
+	at org.junit.Assert.assertEquals(Assert.java:592)
+	at org.apache.commons.math3.util.FastMathTest.testMath905LargePositive(FastMathTest.java:172)
+
+--- Test Function Code ---
+@Test
+    public void testMath905LargePositive() {
+        final double start = StrictMath.log(Double.MAX_VALUE);
+        final double endT = StrictMath.sqrt(2) * StrictMath.sqrt(Double.MAX_VALUE);
+        final double end = 2 * StrictMath.log(endT);
+
+        double maxErr = 0;
+        for (double x = start; x < end; x += 1e-3) {
+            final double tst = FastMath.cosh(x);
+            final double ref = Math.cosh(x);
+            maxErr = FastMath.max(maxErr, FastMath.abs(ref - tst) / FastMath.ulp(ref));            
+        }
+        Assert.assertEquals(0, maxErr, 3);
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[MATH-905] FastMath.[cosh, sinh] do not support the same range of values as the Math counterparts - ASF JIRA
+Description:
+As reported by Jeff Hain:
+cosh(double) and sinh(double):
+Math.cosh(709.783) = 8.991046692770538E307
+FastMath.cosh(709.783) = Infinity
+Math.sinh(709.783) = 8.991046692770538E307
+FastMath.sinh(709.783) = Infinity
+===> This is due to using exp( x )/2 for values of |x|
+above 20: the result sometimes should not overflow,
+but exp( x ) does, so we end up with some infinity.
+===> for values of |x| >= StrictMath.log(Double.MAX_VALUE),
+exp will overflow, so you need to use that instead:
+for x positive:
+double t = exp(x*0.5);
+return (0.5*t)*t;
+for x negative:
+double t = exp(-x*0.5);
+return (-0.5*t)*t;
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.math3.util.FastMath.java in method cosh.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: commons.math3.util.FastMath.java
+
+public class FastMath {
+
+    Compute the hyperbolic cosine of a number.
+         * @param x number on which evaluation is done
+         * @return hyperbolic cosine of x
+    public static double cosh(double x) {
+          if (x != x) {
+              return x;
+          }
+    
+          // cosh[z] = (exp(z) + exp(-z))/2
+    
+          // for numbers with magnitude 20 or so,
+          // exp(-z) can be ignored in comparison with exp(z)
+    
+          if (x > 20) {
+                  // Avoid overflow (MATH-905).
+                  return 0.5 * exp(x);
+              }
+          if (x < -20) {
+                  // Avoid overflow (MATH-905).
+                  return 0.5 * exp(-x);
+          }
+    
+          final double hiPrec[] = new double[2];
+          if (x < 0.0) {
+              x = -x;
+          }
+          exp(x, 0.0, hiPrec);
+    
+          double ya = hiPrec[0] + hiPrec[1];
+          double yb = -(ya - hiPrec[0] - hiPrec[1]);
+    
+          double temp = ya * HEX_40000000;
+          double yaa = ya + temp - temp;
+          double yab = ya - yaa;
+    
+          // recip = 1/y
+          double recip = 1.0/ya;
+          temp = recip * HEX_40000000;
+          double recipa = recip + temp - temp;
+          double recipb = recip - recipa;
+    
+          // Correct for rounding in division
+          recipb += (1.0 - yaa*recipa - yaa*recipb - yab*recipa - yab*recipb) * recip;
+          // Account for yb
+          recipb += -yb * recip * recip;
+    
+          // y = y + 1/y
+          temp = ya + recipa;
+          yb += -(temp - ya - recipa);
+          ya = temp;
+          temp = ya + recipb;
+          yb += -(temp - ya - recipb);
+          ya = temp;
+    
+          double result = ya + yb;
+          result *= 0.5;
+          return result;
+        }
+
+    * Exponential function.
+         *
+         * Computes exp(x), function result is nearly rounded.   It will be correctly
+         * rounded to the theoretical value for 99.9% of input values, otherwise it will
+         * have a 1 UPL error.
+         *
+         * Method:
+         *    Lookup intVal = exp(int(x))
+         *    Lookup fracVal = exp(int(x-int(x) / 1024.0) * 1024.0 );
+         *    Compute z as the exponential of the remaining bits by a polynomial minus one
+         *    exp(x) = intVal * fracVal * (1 + z)
+         *
+         * Accuracy:
+         *    Calculation is done with 63 bits of precision, so result should be correctly
+         *    rounded for 99.9% of input values, with less than 1 ULP error otherwise.
+         *
+         * @param x   a double
+         * @return double e<sup>x</sup>
+    public static double exp(double x) {
+            return exp(x, 0.0, null);
+        }
+
+    * Internal helper method for exponential function.
+         * @param x original argument of the exponential function
+         * @param extra extra bits of precision on input (To Be Confirmed)
+         * @param hiPrec extra bits of precision on output (To Be Confirmed)
+         * @return exp(x)
+    private static double exp(double x, double extra, double[] hiPrec) {
+            double intPartA;
+            double intPartB;
+            int intVal;
+    
+            /* Lookup exp(floor(x)).
+             * intPartA will have the upper 22 bits, intPartB will have the lower
+             * 52 bits.
+             */
+            if (x < 0.0) {
+                intVal = (int) -x;
+    
+                if (intVal > 746) {
+                    if (hiPrec != null) {
+                        hiPrec[0] = 0.0;
+                        hiPrec[1] = 0.0;
+                    }
+                    return 0.0;
+                }
+    
+                if (intVal > 709) {
+                    /* This will produce a subnormal output */
+                    final double result = exp(x+40.19140625, extra, hiPrec) / 285040095144011776.0;
+                    if (hiPrec != null) {
+                        hiPrec[0] /= 285040095144011776.0;
+                        hiPrec[1] /= 285040095144011776.0;
+                    }
+                    return result;
+                }
+    
+                if (intVal == 709) {
+                    /* exp(1.494140625) is nearly a machine number... */
+                    final double result = exp(x+1.494140625, extra, hiPrec) / 4.455505956692756620;
+                    if (hiPrec != null) {
+                        hiPrec[0] /= 4.455505956692756620;
+                        hiPrec[1] /= 4.455505956692756620;
+                    }
+                    return result;
+                }
+    
+                intVal++;
+    
+                intPartA = ExpIntTable.EXP_INT_TABLE_A[EXP_INT_TABLE_MAX_INDEX-intVal];
+                intPartB = ExpIntTable.EXP_INT_TABLE_B[EXP_INT_TABLE_MAX_INDEX-intVal];
+    
+                intVal = -intVal;
+            } else {
+                intVal = (int) x;
+    
+                if (intVal > 709) {
+                    if (hiPrec != null) {
+                        hiPrec[0] = Double.POSITIVE_INFINITY;
+                        hiPrec[1] = 0.0;
+                    }
+                    return Double.POSITIVE_INFINITY;
+                }
+    
+                intPartA = ExpIntTable.EXP_INT_TABLE_A[EXP_INT_TABLE_MAX_INDEX+intVal];
+                intPartB = ExpIntTable.EXP_INT_TABLE_B[EXP_INT_TABLE_MAX_INDEX+intVal];
+            }
+    
+            /* Get the fractional part of x, find the greatest multiple of 2^-10 less than
+             * x and look up the exp function of it.
+             * fracPartA will have the upper 22 bits, fracPartB the lower 52 bits.
+             */
+            final int intFrac = (int) ((x - intVal) * 1024.0);
+            final double fracPartA = ExpFracTable.EXP_FRAC_TABLE_A[intFrac];
+            final double fracPartB = ExpFracTable.EXP_FRAC_TABLE_B[intFrac];
+    
+            /* epsilon is the difference in x from the nearest multiple of 2^-10.  It
+             * has a value in the range 0 <= epsilon < 2^-10.
+             * Do the subtraction from x as the last step to avoid possible loss of percison.
+             */
+            final double epsilon = x - (intVal + intFrac / 1024.0);
+    
+            /* Compute z = exp(epsilon) - 1.0 via a minimax polynomial.  z has
+           full double precision (52 bits).  Since z < 2^-10, we will have
+           62 bits of precision when combined with the contant 1.  This will be
+           used in the last addition below to get proper rounding. */
+    
+            /* Remez generated polynomial.  Converges on the interval [0, 2^-10], error
+           is less than 0.5 ULP */
+            double z = 0.04168701738764507;
+            z = z * epsilon + 0.1666666505023083;
+            z = z * epsilon + 0.5000000000042687;
+            z = z * epsilon + 1.0;
+            z = z * epsilon + -3.940510424527919E-20;
+    
+            /* Compute (intPartA+intPartB) * (fracPartA+fracPartB) by binomial
+           expansion.
+           tempA is exact since intPartA and intPartB only have 22 bits each.
+           tempB will have 52 bits of precision.
+             */
+            double tempA = intPartA * fracPartA;
+            double tempB = intPartA * fracPartB + intPartB * fracPartA + intPartB * fracPartB;
+    
+            /* Compute the result.  (1+z)(tempA+tempB).  Order of operations is
+           important.  For accuracy add by increasing size.  tempA is exact and
+           much larger than the others.  If there are extra bits specified from the
+           pow() function, use them. */
+            final double tempC = tempB + tempA;
+            final double result;
+            if (extra != 0.0) {
+                result = tempC*extra*z + tempC*extra + tempC*z + tempB + tempA;
+            } else {
+                result = tempC*z + tempB + tempA;
+            }
+    
+            if (hiPrec != null) {
+                // If requesting high precision
+                hiPrec[0] = tempA;
+                hiPrec[1] = tempC*extra*z + tempC*extra + tempC*z + tempB;
+            }
+    
+            return result;
+        }
+
+    * Absolute value.
+         * @param x number from which absolute value is requested
+         * @return abs(x)
+    public static double abs(double x) {
+            return (x < 0.0) ? -x : (x == 0.0) ? 0.0 : x; // -0.0 => +0.0
+        }
+
+    * Compute least significant bit (Unit in Last Position) for a number.
+         * @param x number from which ulp is requested
+         * @return ulp(x)
+    public static double ulp(double x) {
+            if (Double.isInfinite(x)) {
+                return Double.POSITIVE_INFINITY;
+            }
+            return abs(x - Double.longBitsToDouble(Double.doubleToLongBits(x) ^ 1));
+        }
+
+    Compute the maximum of two values
+         * @param a first value
+         * @param b second value
+         * @return b if a is lesser or equal to b, a otherwise
+    public static int max(final int a, final int b) {
+            return (a <= b) ? b : a;
+        }
+
+    Compute the maximum of two values
+         * @param a first value
+         * @param b second value
+         * @return b if a is lesser or equal to b, a otherwise
+    public static double max(final double a, final double b) {
+            if (a > b) {
+                return a;
+            }
+            if (a < b) {
+                return b;
+            }
+            /* if either arg is NaN, return NaN */
+            if (a != b) {
+                return Double.NaN;
+            }
+            /* min(+0.0,-0.0) == -0.0 */
+            /* 0x8000000000000000L == Double.doubleToRawLongBits(-0.0d) */
+            long bits = Double.doubleToRawLongBits(a);
+            if (bits == 0x8000000000000000L) {
+                return b;
+            }
+            return a;
+        }
+
+}
+
+
+
+Patch for class commons.math3.util.FastMath.java: 
+diff --git a/src/main/java/org/apache/commons/math3/util/FastMath.java b/src/main/java/org/apache/commons/math3/util/FastMath.java
+index fd1ce2d..3778120 100644
+--- a/src/main/java/org/apache/commons/math3/util/FastMath.java
++++ b/src/main/java/org/apache/commons/math3/util/FastMath.java
+@@ -79,7 +79,6 @@ import java.io.PrintStream;
+  */
+ public class FastMath {
+     /** StrictMath.log(Double.MAX_VALUE): {@value} */
+-    private static final double LOG_MAX_VALUE = StrictMath.log(Double.MAX_VALUE);
+ 
+     /** Archimede's constant PI, ratio of circle circumference to diameter. */
+     public static final double PI = 105414357.0 / 33554432.0 + 1.984187159361080883e-9;
+@@ -392,21 +391,12 @@ public class FastMath {
+       // exp(-z) can be ignored in comparison with exp(z)
+ 
+       if (x > 20) {
+-          if (x >= LOG_MAX_VALUE) {
+               // Avoid overflow (MATH-905).
+-              final double t = exp(0.5 * x);
+-              return (0.5 * t) * t;
+-          } else {
+               return 0.5 * exp(x);
+           }
+-      } else if (x < -20) {
+-          if (x <= -LOG_MAX_VALUE) {
++      if (x < -20) {
+               // Avoid overflow (MATH-905).
+-              final double t = exp(-0.5 * x);
+-              return (0.5 * t) * t;
+-          } else {
+               return 0.5 * exp(-x);
+-          }
+       }
+ 
+       final double hiPrec[] = new double[2];
+@@ -462,21 +452,12 @@ public class FastMath {
+       // exp(-z) can be ignored in comparison with exp(z)
+ 
+       if (x > 20) {
+-          if (x >= LOG_MAX_VALUE) {
+               // Avoid overflow (MATH-905).
+-              final double t = exp(0.5 * x);
+-              return (0.5 * t) * t;
+-          } else {
+               return 0.5 * exp(x);
+           }
+-      } else if (x < -20) {
+-          if (x <= -LOG_MAX_VALUE) {
++      if (x < -20) {
+               // Avoid overflow (MATH-905).
+-              final double t = exp(-0.5 * x);
+-              return (-0.5 * t) * t;
+-          } else {
+               return -0.5 * exp(-x);
+-          }
+       }
+ 
+       if (x == 0) {
+
+
+
+
+
+
+
+Now, let's start:

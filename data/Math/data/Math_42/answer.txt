@@ -1,0 +1,60 @@
+# Bug Report: Negative Variable Issue in SimplexSolver
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case
+The test case `testMath713NegativeVariable` aims to verify that the `SimplexSolver` in the Apache Commons Math library behaves correctly when dealing with non-negative constraints. Specifically, it tests whether non-negative variables are indeed restricted to non-negativity when the `restrictToNonNegative` flag is set to true.
+
+#### Expected vs. Actual Behavior
+**Expected Behavior:**
+The expected output for the test case is that both decision variables (x and y) should have values greater than or equal to zero after optimization. With the given objective function and constraints, the output should reflect non-negative solutions.
+
+**Actual Behavior:**
+The actual failure, as indicated by the stack trace, is that y ends up being negative (y = -1), violating the expected non-negativity constraint. This is evidenced by the `AssertionFailedError`, asserting that `solution.getPoint()[1]` is not greater than or equal to zero.
+
+- Key aspects from failure reason:
+  - Assertion failed at `SimplexSolverTest.java:43`.
+  - `Precision.compareTo(solution.getPoint()[1], 0.0d, epsilon)` failed.
+
+#### Key Observations
+The critical clue from the failure is the negative value assigned to variable y, despite the `restrictToNonNegative` flag being set to true. The bug report hints that variables with zero coefficients may not be handled properly, leading to restrictions not being applied as expected.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries
+The problematic behavior in the test is believed to stem from the following classes and their respective methods:
+- **SimplexSolver**: This class orchestrates the optimization process using the tableau representation.
+- **SimplexTableau**: This class represents the tableau used in the Simplex method. 
+  - The method that likely contains the root cause is `getSolution()` which influences how variable values are derived post-optimization.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+The method identified as contributing to the bug is `getSolution()` in the `SimplexTableau` class. This method is responsible for retrieving the current solution by calculating the values of the decision variables.
+
+**Functionality Overview of `getSolution()`:**
+- It checks which variables are basic and determines their values.
+- It sets coefficients for the solution based on the current tableau status, potentially omitting variables with zero coefficients.
+
+#### Review of Bug Patch
+The patch provided modifies the `getSolution()` method, particularly addressing how it handles the case for basic rows:
+
+```java
+if (basicRow != null && basicRow == 0) {
+    coefficients[i] = 0; // This line was removed
+} 
+```
+This change avoids the misassignment of zero coefficients for basic rows, which results in certain variables not being enforced as non-negative.
+
+**Root Cause Identification:**
+- The root cause of the bug lies in the handling of decision variables with zero coefficients. The previous implementation inadequately accounted for these variables, potentially allowing them to take negative values when they should not have been.
+- The patch resolves this by adjusting how coefficients are calculated, ensuring that even when basic rows are involved, the applicable restrictions are respected.
+
+### 4. Summary of the Bug
+The bug represented in issue MATH-713 relates to the improper enforcement of non-negativity constraints in optimization problems when using the `SimplexSolver`. In scenarios where decision variables have zero coefficients, the previous implementation failed to ensure these variables adhered to their constraints, leading to incorrect (negative) solutions.
+
+The bug has been addressed with a patch that corrects the behavior of the `getSolution()` method in the `SimplexTableau` class, thereby ensuring that the non-negativity requirements are honored even for variables that may appear to have no effect on the objective function.
+
+---
+
+This comprehensive review aids in understanding not only the context of the bug but also its technical underpinnings and resolution in the Apache Commons Math project.

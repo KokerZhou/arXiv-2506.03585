@@ -1,0 +1,49 @@
+# Bug Report
+
+### 1. Test Case Analysis
+
+#### Summary of the Failing Test Case
+The test case named `testMath272` is designed to validate the optimization functionality of the Apache Commons Math library, specifically testing the `SimplexSolver` class. It sets up a linear objective function with a set of constraints and checks if the solution returned by the solver meets the expected values for the decision variables.
+
+#### Expected vs Actual Behavior
+- **Expected Behavior:** The expected output for the decision variables after optimization is:
+  - solution.getPoint()[0] should be `0.0`
+  - solution.getPoint()[1] should be `1.0`
+  - solution.getPoint()[2] should be `1.0`
+  
+- **Actual Behavior:** The actual output returned by the solver was:
+  - solution.getPoint()[0] = `0.0`
+  - solution.getPoint()[1] = `0.0`
+  - solution.getPoint()[2] = `0.0`
+  
+  The failure reason indicated in the failure report is:
+  ```
+  junit.framework.AssertionFailedError: expected:<1.0> but was:<0.0>
+  ```
+
+#### Key Observations
+- The test case clearly demonstrates an inconsistency between the expected values and the returned values from the Simplex solver. The major aspect to note is that the second decision variable (solution.getPoint()[1]) is returning `0.0` when it should ideally be `1.0`, hinting at a logical flaw in the optimization process. Additionally, the stack trace indicates that this is occurring at a particular line in `SimplexSolverTest`, specifically on the assertion for the second variable, suggesting that the problem exists within the calculation or handling of the constraints in the Simplex algorithm.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries
+The failing test case points to the `SimplexTableau` class within the `commons.math.optimization.linear` package. This class represents the tableau used in the Simplex method and contains methods for manipulating and extracting information related to the optimization problem at hand. 
+
+Given the stack trace and the details of the test failure, the relevant class is:
+- **Class:** `SimplexTableau`
+- **Path:** `commons.math.optimization.linear.SimplexTableau.java`
+
+The `getSolution()` method in this class is particularly relevant as it retrieves the current solution, which is where the failure occurred based on the test results.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods
+The buggy method identified is `getSolution()` in the `SimplexTableau` class. The purpose of this method is to provide the current optimal solution after solving the linear program.
+
+#### Review of Bug Patch
+The patch addresses the issue in the `getSolution()` method:
+- **Original Code Issue:** The method incorrectly handled rows for basic variables such that it could set variable values to `0` even when they could legally take non-zero values. The prior logic did not properly account for cases where multiple decision variables could share a given value and did not enforce correct output when relationships were constrained.
+- **Patch Implementation:** The new logic ensures that before assigning `0` to a coefficient, the method checks for the presence of the variable in the basic rows. The adjustment made in the patch resolves the issue where decision variable assignments were being incorrectly set to `0`, ensuring that the proper relationship constraints are upheld.
+
+### 4. Summary of the Bug
+The underlying bug in the Apache Commons Math Simplex solver was traced to the `getSolution()` method in the `SimplexTableau` class. The method failed to correctly compute non-zero values for decision variables due to improper handling of basic row indices and relationships. The bug was fixed by modifying the logic to ensure that previously announced constraints are respected, leading to correct solution outputs. Following these changes, the erroneous assertions in the unit test should be resolved, allowing the test to pass and return the expected values of `0.0`, `1.0`, and `1.0` for the respective decision variables. This fix significantly enhances the solver's reliability in generating correct results for linear optimization scenarios.

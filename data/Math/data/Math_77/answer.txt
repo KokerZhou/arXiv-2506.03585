@@ -1,0 +1,63 @@
+# Bug Report
+
+**Title:** [MATH-326] getLInfNorm() uses wrong formula in both ArrayRealVector and OpenMapRealVector (in different ways)
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case
+The failing test case, `testBasicFunctions`, is designed to verify the correctness of basic vector operations within the Apache Commons Math library, specifically focusing on the computation of different norms of a vector.
+
+### Expected vs. Actual Behavior
+- **Expected Behavior:** The expected value for the L-infinity norm (`getLInfNorm`) of a certain vector (in this case, `v5`) is `6.0`.
+- **Actual Behavior:** The test fails because the actual returned value is `128.0`, which does not match the expected value.
+- **Failure Reason:** The failure indicates an incorrect implementation of the method calculating the L-infinity norm in the `ArrayRealVector` and `OpenMapRealVector` classes.
+- **Stack Trace Analysis:** The stack trace points to the `assertEquals` method in the `testBasicFunctions` test, indicating a mismatch between the expected and actual results.
+
+### Key Observations
+- The failing assertion: `junit.framework.AssertionFailedError: compare values expected:<6.0> but was:<128.0>`.
+- The code segment responsible for the failure uses `max += Math.max(max, Math.abs(a));` in `ArrayRealVector`, which incorrectly accumulates values instead of taking the maximum.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries
+The functionality being tested involves classes:
+- **ArrayRealVector**: Implements a double array vector, which is expected to compute vector norms correctly.
+- **OpenMapRealVector**: Implements a sparse vector; its norm calculation is also crucial for the correct behavior of vector operations.
+  
+Both classes contribute to the failure due to incorrect implementations of the `getLInfNorm` method.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+1. **`ArrayRealVector.getLInfNorm()` Method:**
+   - Current implementation uses `max += Math.max(max, Math.abs(a));` which leads to cumulative error rather than determining the maximum absolute value.
+   - **Intended function:** Calculate maximum absolute value among vector elements, but due to a typing error (`+=` instead of `=`), it instead sums values.
+
+2. **`OpenMapRealVector.getLInfNorm()` Method:**
+   - Uses an incorrect approach as well to compute L-infinity norm by summing `iter.value()` without proper handling for maximum checks.
+   - **Correct Approach:** Similar to correcting `ArrayRealVector`, it should involve taking the maximum of absolute values rather than cumulative.
+
+### Review of Bug Patch
+- The patch suggests changing the line in `ArrayRealVector.getLInfNorm()` from:
+  ```java
+  max += Math.max(max, Math.abs(a));
+  ```
+  to:
+  ```java
+  max = Math.max(max, Math.abs(a));
+  ```
+This correction fixes the logic to find the maximum absolute value of the entries in the vector.
+
+- For `OpenMapRealVector`, the patch highlights using a loop with a `sparseIterator` to calculate the L-infinity norm correctly, ensuring it leverages the right formulas for both sparse and dense representations of vectors.
+
+### Root Cause
+The root cause stems from misunderstandings in implementing the L-infinity norm calculation. Instead of correctly calculating the maximum of absolute values, the implementation erroneously summed these values, leading to inflated results. 
+
+## 4. Summary of the Bug
+The issue with the L-infinity norm calculation in both `ArrayRealVector` and `OpenMapRealVector` is due to flaws in the formulas used in their respective `getLInfNorm()` methods. The implemented logic incorrectly accumulates rather than determining the maximum absolute value.
+
+The bug affects the functionality of norm calculations in vectors, impacting any mathematical processes relying on accurate vector representation. The bug has been tracked in JIRA under issue [MATH-326] and identified for patching.
+
+### Recommendations
+- Conduct comprehensive unit tests, specifically encouraging the inclusion of vectors with negative values to cover edge cases for L-infinity computations.
+- Further code reviews should be implemented to prevent similar logical errors in the future.

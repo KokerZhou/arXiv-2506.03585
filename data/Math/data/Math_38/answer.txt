@@ -1,0 +1,44 @@
+### Bug Report: [MATH-728] Errors in BOBYQAOptimizer when numberOfInterpolationPoints is greater than 2*dim+1
+
+---
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**  
+The failing test case `testConstrainedRosenWithMoreInterpolationPoints` was designed to verify that the BOBYQA optimization implementation can handle a scenario where the number of interpolation points exceeds the limit defined by the formula `((dim + 1) * (dim + 2)) / 2 - (2 * dim + 1)` for a specific dimensionality (DIM), particularly when that limit is incorrectly interpreted in the provided context.
+
+- **Expected vs. Actual Behavior:**  
+  - **Expected Behavior:**  
+    The test is expected to pass without throwing an exception, correctly processing the input parameters and returning an appropriate result when optimization runs within acceptable limits.
+  
+  - **Actual Behavior:**  
+    An exception of type `PathIsExploredException` is thrown within the `prelim` method of `BOBYQAOptimizer` at line 1752, indicating that the path for the current optimization setup has been exhausted or is not feasible with the provided constraints.
+  
+  - **Failure Details:**  
+    - Stack trace indicates that the failure is occurring during the preliminary setup of the optimization process, specifically in the `prelim` method as invoked from `bobyqa`, ultimately leading to an interruption in the optimization flow.
+  
+  - **Key Observations:**  
+    - An off-by-one error is suggested in the transition from the FORTRAN implementation to the Java conversion, particularly in handling arrays, which could lead to the observed behavior when too many interpolation points are set.
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**  
+  The test case is linked to the `BOBYQAOptimizer` class found in the path `org.apache.commons.math.optimization.direct.BOBYQAOptimizer`. This class is responsible for implementing the BOBYQA algorithm which relies heavily upon correct management of interpolation points and optimization parameters. Given its nature, improper handling, especially when exceeding boundary conditions, can directly lead to exceptions like the one observed.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**  
+  The primary method contributing to the bug is the `prelim(double[] lowerBound, double[] upperBound)` method within the `BOBYQAOptimizer` class. This method initializes the preliminary data structures required for optimization and throws exceptions when inconsistencies arise, particularly regarding the placement and number of interpolation points.
+
+- **Review of Bug Patch:**  
+  The patch contains modifications to correct the erroneous logic regarding interpolation points. The changes involved:
+  - Adjusting array indexing to ensure the correct routing of indices, specifically modifying lines that throw `PathIsExploredException`, ensuring that exceptions are appropriately raised only in conditions where it is warranted.
+  - By better managing the indices and their transition from legacy implementations, the patch aims to prevent incorrect states in the interpolation set that would lead to the optimization process failing prematurely.
+
+### 4. Summary of the Bug
+
+The bug stems from an issue in defining the appropriate limits of interpolation points in the `BOBYQAOptimizer` optimization process, which when exceeded causes `PathIsExploredException` to be thrown. This interrupts optimization and leads to failed test cases in scenarios where users might rightly expect successful optimization under an extended number of interpolation points. The patch rectifies the index management, thereby correcting the transition from the original algorithm to a Java context that better respects the intended boundaries and criteria for valid optimization paths.
+
+---
+
+This bug and the subsequent patch illustrate the challenges inherent in porting algorithmic logic across programming languages, particularly when the original implementation's array boundaries and conditions are not carefully examined.

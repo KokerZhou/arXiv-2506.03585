@@ -1,0 +1,44 @@
+## Bug Report for Closure Compiler
+
+### 1. Test Case Analysis 
+
+#### Summary of the Failing Test Case:
+The test case, `testES5StrictUseStrictMultipleInputs`, aims to verify that when multiple JavaScript files are compiled under strict ECMAScript 5 mode, only one `use strict` directive is included in the output. The expected outcome is that the first file should emit the 'use strict'; directive, while subsequent files should not.
+
+#### Expected vs. Actual Behavior:
+- **Expected Behavior:** Upon compiling multiple input files, the output should contain one instance of `'use strict'` at the very beginning, followed by the code from the input files, e.g., `'use strict';alert(5);`.
+- **Actual Behavior:** The test fails because the `assertEquals` method compares the expected output of `17` (the index of the second instance of `'use strict'`) against `-1` (the actual index found when searching for the second occurrence), indicating that the second occurrence was mistakenly included, resulting in a compilation output that has multiple `use strict` strings.
+
+#### Key Observations:
+- The core of the failure is the logic error in generating the output where a strict mode directive appears more than once when compiling multiple JavaScript files.
+- The stack trace indicates that the failure occurs within the `CommandLineRunnerTest` class, specifically targeting the `testES5StrictUseStrictMultipleInputs` test case.
+- The assertion failure highlights a discrepancy in how the existing logic handles `inputSeqNum` and its effect on the output string generation, particularly in the `toSource` method of the `Compiler` class.
+
+### 2. Buggy Class Identification
+
+#### Class and Path Summaries:
+The functionality related to the failing test case points to the `Compiler` class due to its role in the overall compilation and optimization process.
+- **Class: `Compiler`**
+  - **Summary:** The central component for parsing JavaScript code into an Abstract Syntax Tree (AST), performing various compilation passes, optimizations, and generating the final source code output.
+  
+The failure arises from the incorrect handling of how `use strict` declarations are outputted based on the number of input files combined.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+#### Review of Buggy Methods:
+1. **Method: `call`**
+   - Responsible for building and compiling the source code. The issue lies where the `toSource` method is called for generating output.
+  
+2. **Method: `toSource(Node n, SourceMap sourceMap, boolean firstOutput)`**
+   - **Bug Location:** The previous implementation included a `firstOutput` boolean check which determined if `use strict` should be included based on `inputSeqNum`. This logic was faulty, resulting in `use strict` being printed for every file instead of just the first.
+   - **Functionality:** The method constructs the final JavaScript source code from an AST, and the logic for determining strict mode inclusion was incorrectly being invoked for all files, rather than just the first file.
+
+#### Review of Bug Patch:
+The bug was identified, and the patch involved:
+- Removing the `firstOutput` parameter to the `toSource` method.
+- Altering the call in the `call` method to utilize the new signature of `toSource`, which no longer considers `inputSeqNum`.
+
+The root cause was how the code handled 'use strict' output; it was outputting the directive for each file rather than just the first. The patch corrected this by streamlining the logic.
+
+### 4. Summary of the Bug
+The bug affects how the Closure Compiler handles strict mode when given multiple input files in ECMAScript 5 strict mode. The previous logic incorrectly allowed multiple declarations of `'use strict'`, violating the expected output format. The correction ensures the directive appears only once, adhering to ECMAScript standards and fixing the assertions in relevant tests. The adjustments in the `Compiler` class's `call` and `toSource` methods rectified the oversight, significantly enhancing the correctness of the code generation process.

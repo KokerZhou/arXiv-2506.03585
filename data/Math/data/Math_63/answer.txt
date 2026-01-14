@@ -1,0 +1,46 @@
+# Bug Report: [MATH-370] NaN in "equals" methods - ASF JIRA
+
+## 1. Test Case Analysis 
+
+### Summary of the Failing Test Case:
+The failing test case, `testArrayEquals`, is designed to verify the correctness of the `equals` methods within the `MathUtils` class for comparing arrays of `double` values. It specifically tests various scenarios including comparisons between identical arrays, arrays of different lengths, and the treatment of `null` values as well as special floating-point values like `NaN` (Not a Number).
+
+### Expected vs. Actual Behavior:
+- **Expected Behavior:** 
+  - The `equals(double[] x, double[] y)` method should return `false` when comparing an array containing `NaN` with another array that does not contain `NaN`.
+  - It should return true if both values being compared are `NaN`, in accordance with the expected IEEE floating-point comparison rules.
+  
+- **Actual Behavior:** 
+  - The test failed with an `AssertionFailedError`. The test was expected to assert `false` for comparisons involving `NaN`, but due to the faulty logic in the `equals` method, both NaNs are treated as equal. The assertion was carried out via the framework’s method which resulted in `false` but actually produced unexpected `true` results under certain conditions.
+
+```java
+at org.apache.commons.math.util.MathUtilsTest.testArrayEquals(MathUtilsTest.java:456)
+```
+
+### Key Observations:
+- The test case input included checks against `Double.NaN` (Not a Number). The method `equals(double x, double y)` incorrectly defined equality between two `NaN` values, which led to unexpected results.
+- The failing assertion originated from lines of code in the test case that are designed to test `array equalities` regarding `NaN` values, ultimately demonstrating a failure in the implementation of these equality checks.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries:
+The bug appears to be located in the `MathUtils` class (`commons.math.util.MathUtils`). This class contains static utility methods for a variety of mathematical operations, including checking equality between primitive doubles and arrays of doubles. The failing functionality specifically concerns the comparison logic to determine if two double values are equal, particularly around handling `NaN` values.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+- **Method: `equals(double x, double y)`**
+  - **Functionality:** This method is designed to check if two double values are equal. However, it incorrectly treats `NaN` values as equal by default.
+  - **Current Logic:** `return (Double.isNaN(x) && Double.isNaN(y)) || x == y;`
+  - **Root Cause:** According to IEEE standards, `NaN` should not be considered equal to `NaN`. The logic fails to correctly distinguish between NaN values, violating standard behaviors.
+
+### Review of Bug Patch
+- The patch modifies the erroneous logic within the `equals(double x, double y)` method, correcting the comparison logic.
+```java
+return (Double.isNaN(x) && Double.isNaN(y)) || x == y; // Buggy
+return equals(x, y, 1); // Fixed
+```
+- **How this Bug Patch Fixes the Bug:** The patched method aligns with IEEE standards for floating-point arithmetic by correctly implementing the logic that states two `NaN` values are not equal. The modified implementation ensures that any comparisons where either operand is a `NaN` will yield a result consistent with standard behavior, thereby resolving the issues observed in the test scenarios.
+
+## 4. Summary of the Bug
+In summary, the bug in the `MathUtils` class pertains to the implementation of equality checks for `double` values, specifically regarding `NaN`. The original method incorrectly represented the equality of `NaN` values, leading to faulty assertions in unit tests. Correcting this logic aligns the implementation with IEEE standards and resolves the failing test case, ensuring proper mathematical behavior across the library's functionality. The reported bug has been addressed by appropriately modifying the `equals` method in the patch provided.

@@ -1,0 +1,33 @@
+## Bug Report
+
+### 1. Test Case Analysis
+
+- **Summary of the Failing Test Case:**  
+  The test case `testMinusNegativeZero` is designed to verify that the JavaScript compiler correctly distinguishes between subtraction of negative zero and a decrement operation, handling minus negative zero scenarios accurately. This is crucial as `-0` and `0` have subtle differences in their behaviors in JavaScript.
+
+- **Expected vs. Actual Behavior:**  
+  **Expected Behavior:** The string generated for mathematical expression `x- -0` should be `x- -0.0` after processing to ensure clarity and correctness of interpretation by a JavaScript engine.  
+  **Actual Behavior:** The string generated was `x--0.0`, leading to misinterpretation by JavaScript engines as `x` decremented (`x--`) rather than `x` minus negative zero (`x- -0.0`).
+
+- **Key Observations:**  
+  - The test failure indicates a crucial formatting error where adjacent minus signs are concatenated without a space, causing parsing issues in JS engines, interpreting it as a decrement operation.
+  - The stack trace highlights the discrepancy occurring in the `assertPrint` function within the `CodePrinterTest` class.
+
+### 2. Buggy Class Identification
+
+- **Class and Path Summaries:**  
+  The essential functionality pointed out by the failing test case is likely related to code generation and formatting, which logically links to the `CodeConsumer` class (`Class 11: <CodeConsumer>`). This class handles the processing and generation of JavaScript code, directly affecting syntax correctness and interpretations, such as managing spaces around operators.
+
+### 3. Detailed Method-Level Analysis & Root Cause Identification
+
+- **Review of Buggy Methods:**  
+  Method address: `javascript.jscomp.CodeConsumer.java` - `addNumber(double x)`  
+  **Functionality Overview:** The `addNumber` method contributes to generating numbers in JavaScript code, ensuring correct formatting to prevent syntax errors like misinterpreting `x- -0`.
+
+- **Review of Bug Patch:**  
+  **Root Cause:** The method uses a conditional check `if ((x < 0 || negativeZero) && prev == '-')` to determine if a space should precede the representation of a negative number. This erroneously includes zero as a negative number when `negativeZero` is true, even if the previous character is a minus, thus failing in discerning the distinct behavior for negative zero.  
+  **Patch Explanation:** The patch alters the condition to `if (x < 0 && prev == '-')`, eliminating the check for negative zero as part of this control structure. By doing so, it ensures that the space is only added when preceding negative numbers where `x < 0`, and not purely based on previous character logic, resolving ambiguity in number representation.
+
+### 4. Summary of the Bug
+
+This bug originated from the mismanagement of minus signs in JavaScript code generation by the Closure Compiler, mainly affecting scenarios featuring subtraction of negative zero. The erroneous check in the `addNumber` method led to syntactical confusions where `x- -0` could be misinterpreted by JavaScript engines as `x--0`, due to lack of appropriate spacing. The patch corrects this by precisely controlling the conditions under which an additional space is inserted, thus maintaining distinct and accurate number formatting, crucial for successful parsing in JavaScript environments.

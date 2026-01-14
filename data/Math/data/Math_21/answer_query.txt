@@ -1,0 +1,422 @@
+You are a debugging assistant. Your task is to generate a comprehensive, detailed bug report based on the provided information. After carefully reading the provided information and analyzing the root cause of the bug, generate generate detailed bug report that explains the reason of the bug and how to find it. Your report should include the following structured sections:
+
+###1. Test Case Analysis : 
+- Summary of the Failing Test Case: Provide a clear and concise summary of what the test case is intended to verify.
+- Expected vs. Actual Behavior: Describe the expected behavior and the actual failure details, including key aspects from the failure reason, stack trace, and test function code.
+- Key Observations: Highlight any critical clues or anomalies found in the test failure (e.g., specific error messages, differences in the node trees, or mismatches in function outputs).
+
+###2. Buggy Class Identification
+- Class and Path Summaries: Based on the provided summaries of each project path, identify how the functionality test case logically points to certain classes
+
+###3. Detailed Method-Level Analysis & Root Cause Identification
+- Review of Buggy Methods
+Identify the buggy methods with patch information, and make a review of functionality of the method in the class
+- Review of Bug Patch
+After reading the bug report and bug patch, generate detailed review of root cause of the bug and how this bug patch fix the bug.
+
+###4. Summary of the bug
+
+--------------------------------------------------
+#####Part 2. Input data for Bug Report Generation. 
+--------------------------------------------------
+
+The following input data is provided. Use this information to identify the root cause of the bug and structure your bug report.
+
+
+
+
+###1. Project Summary : Apache Commons Math: Functional Review
+
+Apache Commons Math is a powerful Java library designed to provide a broad range of mathematical tools, making it ideal for scientific computing, engineering applications, and financial modeling. The library covers various mathematical domains, offering efficient implementations of commonly used algorithms.
+Key Functionalities
+
+    Linear Algebra & Matrix Computations
+        Supports matrix operations such as addition, multiplication, inversion, and decomposition.
+        Provides efficient eigenvalue and singular value decomposition (SVD) algorithms.
+        Handles vector and matrix transformations for numerical computing applications.
+
+    Complex Number Operations
+        Offers built-in support for complex arithmetic, including addition, subtraction, multiplication, and division.
+        Supports trigonometric and exponential functions in the complex plane.
+
+    Statistics & Probability Distributions
+        Implements descriptive statistics like mean, variance, skewness, and kurtosis.
+        Includes regression models (linear and multiple regression).
+        Provides a wide range of probability distributions (normal, binomial, Poisson, etc.) for statistical modeling.
+
+    Optimization & Root-Finding
+        Contains solvers for nonlinear optimization problems.
+        Includes root-finding algorithms such as Newton-Raphson and Brent’s method.
+        Provides support for constrained and unconstrained optimization.
+
+    Random Number Generation
+        Offers multiple random number generators (RNGs) for simulations.
+        Supports various sampling techniques and statistical tests.
+
+    Fractional Arithmetic & Precision Handling
+        Allows operations on fractions to maintain higher precision than floating-point arithmetic.
+        Supports exact arithmetic for rational numbers.
+
+    Numerical Analysis & Calculus
+        Implements numerical differentiation and integration methods.
+        Provides interpolation techniques, including polynomial and spline interpolation.
+
+    Differential Equations Solvers
+        Supports solving ordinary differential equations (ODEs).
+        Implements adaptive step-size methods for stability.
+
+    Robust Exception Handling & Localization
+        Offers well-defined exception classes for handling numerical errors.
+        Provides support for localized error messages.
+
+
+
+
+###2. Summary of each path in the project:
+ Class 1 : <RectangularCholeskyDecomposition>, summary : Calculates rectangular Cholesky decomposition of real symmetric positive semidefinite matrices, handling non-positive definite cases by permuting and ignoring small diagonals; useful for generating correlated random vectors. Provides methods for retrieving the root matrix and rank.
+ Class 2 : <DefaultRealMatrixPreservingVisitor>, summary : Base implementation of `RealMatrixPreservingVisitor` with default methods for easier customization in matrix traversal.
+ Class 3 : <Array2DRowRealMatrix>, summary : Implements a real-valued matrix using a 2D array for efficient mathematical operations and storage, extending `AbstractRealMatrix` and handling exceptions.
+ Class 4 : <RealMatrixFormat>, summary : Handles parsing and formatting of real matrices, ignoring whitespace and providing default boundary prefixes/suffixes, while disabling grouping in number formatting for consistency.
+ Class 5 : <CompositeFormat>, summary : Serves as a base for formatting composite objects using static methods for number formatting, leveraging Java's `NumberFormat`, and is non-instantiable.
+ Class 6 : <MatrixUtils>, summary : Provides static methods for matrix operations and manipulations, utilizing Apache Commons Math for advanced functionality.
+ Class 7 : <AbstractRealMatrix>, summary : Provides foundational real matrix operations, enabling element access and serving as a base for optimized derived classes.
+ Class 8 : <MathUtils>, summary : Provides utility functions and constants for mathematical operations.
+ Class 9 : <FastMath>, summary : Provides faster and more accurate mathematical functions using optimized algorithms and lookup tables.
+
+
+
+
+###3. Failing test case : 
+==== TEST FAILURE REPORT ====
+
+Test Name: testMath789
+
+--- Failure Reason ---
+junit.framework.AssertionFailedError: expected:<0.0> but was:<0.0180652917341963>
+
+--- Stack Trace ---
+--- org.apache.commons.math3.linear.RectangularCholeskyDecompositionTest::testMath789
+junit.framework.AssertionFailedError: expected:<0.0> but was:<0.0180652917341963>
+	at org.junit.Assert.fail(Assert.java:88)
+	at org.junit.Assert.failNotEquals(Assert.java:743)
+	at org.junit.Assert.assertEquals(Assert.java:494)
+	at org.junit.Assert.assertEquals(Assert.java:592)
+	at org.apache.commons.math3.linear.RectangularCholeskyDecompositionTest.testMath789(RectangularCholeskyDecompositionTest.java:108)
+
+--- Test Function Code ---
+@Test
+    public void testMath789() {
+
+        final RealMatrix m1 = MatrixUtils.createRealMatrix(new double[][]{
+            {0.013445532, 0.010394690, 0.009881156, 0.010499559},
+            {0.010394690, 0.023006616, 0.008196856, 0.010732709},
+            {0.009881156, 0.008196856, 0.019023866, 0.009210099},
+            {0.010499559, 0.010732709, 0.009210099, 0.019107243}
+        });
+        RealMatrix root1 = new RectangularCholeskyDecomposition(m1, 1.0e-10).getRootMatrix();
+        RealMatrix rebuiltM1 = root1.multiply(root1.transpose());
+        Assert.assertEquals(0.0, m1.subtract(rebuiltM1).getNorm(), 1.0e-16);
+
+        final RealMatrix m2 = MatrixUtils.createRealMatrix(new double[][]{
+            {0.0, 0.0, 0.0, 0.0, 0.0},
+            {0.0, 0.013445532, 0.010394690, 0.009881156, 0.010499559},
+            {0.0, 0.010394690, 0.023006616, 0.008196856, 0.010732709},
+            {0.0, 0.009881156, 0.008196856, 0.019023866, 0.009210099},
+            {0.0, 0.010499559, 0.010732709, 0.009210099, 0.019107243}
+        });
+        RealMatrix root2 = new RectangularCholeskyDecomposition(m2, 1.0e-10).getRootMatrix();
+        RealMatrix rebuiltM2 = root2.multiply(root2.transpose());
+        Assert.assertEquals(0.0, m2.subtract(rebuiltM2).getNorm(), 1.0e-16);
+
+        final RealMatrix m3 = MatrixUtils.createRealMatrix(new double[][]{
+            {0.013445532, 0.010394690, 0.0, 0.009881156, 0.010499559},
+            {0.010394690, 0.023006616, 0.0, 0.008196856, 0.010732709},
+            {0.0, 0.0, 0.0, 0.0, 0.0},
+            {0.009881156, 0.008196856, 0.0, 0.019023866, 0.009210099},
+            {0.010499559, 0.010732709, 0.0, 0.009210099, 0.019107243}
+        });
+        RealMatrix root3 = new RectangularCholeskyDecomposition(m3, 1.0e-10).getRootMatrix();
+        RealMatrix rebuiltM3 = root3.multiply(root3.transpose());
+        Assert.assertEquals(0.0, m3.subtract(rebuiltM3).getNorm(), 1.0e-16);
+
+--- Related Functions ---
+
+
+===========================
+
+
+
+
+###4. Bug Report : Title:
+[MATH-789] Correlated random vector generator fails (silently) when faced with zero rows in covariance matrix - ASF JIRA
+Description:
+The following three matrices (which are basically permutations of each other) produce different results when sampling a multi-variate Gaussian with the help of CorrelatedRandomVectorGenerator (sample covariances calculated in R, based on 10,000 samples):
+Array2DRowRealMatrix
+{
+{0.0,0.0,0.0,0.0,0.0}
+,
+{0.0,0.013445532,0.01039469,0.009881156,0.010499559}
+,
+{0.0,0.01039469,0.023006616,0.008196856,0.010732709}
+,
+{0.0,0.009881156,0.008196856,0.019023866,0.009210099}
+,
+{0.0,0.010499559,0.010732709,0.009210099,0.019107243}}
+> cov(data1)
+   V1 V2 V3 V4 V5
+V1 0 0.000000000 0.00000000 0.000000000 0.000000000
+V2 0 0.013383931 0.01034401 0.009913271 0.010506733
+V3 0 0.010344006 0.02309479 0.008374730 0.010759306
+V4 0 0.009913271 0.00837473 0.019005488 0.009187287
+V5 0 0.010506733 0.01075931 0.009187287 0.019021483
+Array2DRowRealMatrix
+{
+{0.013445532,0.01039469,0.0,0.009881156,0.010499559}
+,
+{0.01039469,0.023006616,0.0,0.008196856,0.010732709}
+,
+{0.0,0.0,0.0,0.0,0.0},
+{0.009881156,0.008196856,0.0,0.019023866,0.009210099},
+{0.010499559,0.010732709,0.0,0.009210099,0.019107243}}
+> cov(data2)
+            V1 V2 V3 V4 V5
+V1 0.006922905 0.010507692 0 0.005817399 0.010330529
+V2 0.010507692 0.023428918 0 0.008273152 0.010735568
+V3 0.000000000 0.000000000 0 0.000000000 0.000000000
+V4 0.005817399 0.008273152 0 0.004929843 0.009048759
+V5 0.010330529 0.010735568 0 0.009048759 0.018683544 
+Array2DRowRealMatrix{
+{0.013445532,0.01039469,0.009881156,0.010499559},
+{0.01039469,0.023006616,0.008196856,0.010732709},
+{0.009881156,0.008196856,0.019023866,0.009210099},
+{0.010499559,0.010732709,0.009210099,0.019107243}}
+> cov(data3)
+            V1          V2          V3          V4
+V1 0.013445047 0.010478862 0.009955904 0.010529542
+V2 0.010478862 0.022910522 0.008610113 0.011046353
+V3 0.009955904 0.008610113 0.019250975 0.009464442
+V4 0.010529542 0.011046353 0.009464442 0.019260317
+I've traced this back to the RectangularCholeskyDecomposition, which does not seem to handle the second matrix very well (decompositions in the same order as the matrices above):
+CorrelatedRandomVectorGenerator.getRootMatrix() = 
+Array2DRowRealMatrix{{0.0,0.0,0.0,0.0,0.0}
+,
+{0.0759577418122063,0.0876125188474239,0.0,0.0,0.0}
+,
+{0.07764443622513505,0.05132821221460752,0.11976381821791235,0.0,0.0}
+,
+{0.06662930527909404,0.05501661744114585,0.0016662506519307997,0.10749324207653632,0.0}
+,{0.13822895138139477,0.0,0.0,0.0,0.0}}
+CorrelatedRandomVectorGenerator.getRank() = 5
+CorrelatedRandomVectorGenerator.getRootMatrix() = 
+Array2DRowRealMatrix{{0.0759577418122063,0.034512751379448724,0.0},
+{0.07764443622513505,0.13029949164628746,0.0}
+,
+{0.0,0.0,0.0}
+,
+{0.06662930527909404,0.023203936694855674,0.0}
+,{0.13822895138139477,0.0,0.0}}
+CorrelatedRandomVectorGenerator.getRank() = 3
+CorrelatedRandomVectorGenerator.getRootMatrix() = 
+Array2DRowRealMatrix{{0.0759577418122063,0.034512751379448724,0.033913748226348225,0.07303890149947785},
+{0.07764443622513505,0.13029949164628746,0.0,0.0}
+,
+{0.06662930527909404,0.023203936694855674,0.11851573313229945,0.0}
+,{0.13822895138139477,0.0,0.0,0.0}}
+CorrelatedRandomVectorGenerator.getRank() = 4
+Clearly, the rank of each of these matrices should be 4. The first matrix does not lead to incorrect results, but the second one does. Unfortunately, I don't know enough about the Cholesky decomposition to find the flaw in the implementation, and I could not find documentation for the "rectangular" variant (also not at the links provided in the javadoc).
+
+
+
+
+###5. Buggy Source Code and its fix information : 
+
+There are 1 methods contributing to the bug.
+
+Bug 1: A bug is present in Class commons.math3.linear.RectangularCholeskyDecomposition.java in method RectangularCholeskyDecomposition.
+
+
+Now, the source code for the buggy class along with its patch information will be provided.
+
+Class 1: commons.math3.linear.RectangularCholeskyDecomposition.java
+
+public class RectangularCholeskyDecomposition {
+
+    * Decompose a symmetric positive semidefinite matrix.
+         *
+         * @param matrix Symmetric positive semidefinite matrix.
+         * @param small Diagonal elements threshold under which  column are
+         * considered to be dependent on previous ones and are discarded.
+         * @exception NonPositiveDefiniteMatrixException if the matrix is not
+         * positive semidefinite.
+    public RectangularCholeskyDecomposition(RealMatrix matrix, double small)
+            throws NonPositiveDefiniteMatrixException {
+    
+            final int order = matrix.getRowDimension();
+            final double[][] c = matrix.getData();
+            final double[][] b = new double[order][order];
+    
+            int[] swap  = new int[order];
+            int[] index = new int[order];
+            for (int i = 0; i < order; ++i) {
+                index[i] = i;
+            }
+    
+            int r = 0;
+            for (boolean loop = true; loop;) {
+    
+                // find maximal diagonal element
+                swap[r] = r;
+                for (int i = r + 1; i < order; ++i) {
+                    int ii  = index[i];
+                    int isi = index[swap[i]];
+                    if (c[ii][ii] > c[isi][isi]) {
+                        swap[r] = i;
+                    }
+                }
+    
+    
+                // swap elements
+                if (swap[r] != r) {
+                    int tmp = index[r];
+                    index[r] = index[swap[r]];
+                    index[swap[r]] = tmp;
+                }
+    
+                // check diagonal element
+                int ir = index[r];
+                if (c[ir][ir] < small) {
+    
+                    if (r == 0) {
+                        throw new NonPositiveDefiniteMatrixException(c[ir][ir], ir, small);
+                    }
+    
+                    // check remaining diagonal elements
+                    for (int i = r; i < order; ++i) {
+                        if (c[index[i]][index[i]] < -small) {
+                            // there is at least one sufficiently negative diagonal element,
+                            // the symmetric positive semidefinite matrix is wrong
+                            throw new NonPositiveDefiniteMatrixException(c[index[i]][index[i]], i, small);
+                        }
+                    }
+    
+                    // all remaining diagonal elements are close to zero, we consider we have
+                    // found the rank of the symmetric positive semidefinite matrix
+                    ++r;
+                    loop = false;
+    
+                } else {
+    
+                    // transform the matrix
+                    final double sqrt = FastMath.sqrt(c[ir][ir]);
+                    b[r][r] = sqrt;
+                    final double inverse  = 1 / sqrt;
+                    for (int i = r + 1; i < order; ++i) {
+                        final int ii = index[i];
+                        final double e = inverse * c[ii][ir];
+                        b[i][r] = e;
+                        c[ii][ii] -= e * e;
+                        for (int j = r + 1; j < i; ++j) {
+                            final int ij = index[j];
+                            final double f = c[ii][ij] - e * b[j][r];
+                            c[ii][ij] = f;
+                            c[ij][ii] = f;
+                        }
+                    }
+    
+                    // prepare next iteration
+                    loop = ++r < order;
+                }
+            }
+    
+            // build the root matrix
+            rank = r;
+            root = MatrixUtils.createRealMatrix(order, r);
+            for (int i = 0; i < order; ++i) {
+                for (int j = 0; j < r; ++j) {
+                    root.setEntry(index[i], j, b[i][j]);
+                }
+            }
+    
+        }
+
+    Get the root of the covariance matrix.
+         * The root is the rectangular matrix <code>B</code> such that
+         * the covariance matrix is equal to <code>B.B<sup>T</sup></code>
+         * @return root of the square matrix
+         * @see #getRank()
+    public RealMatrix getRootMatrix() {
+            return root;
+        }
+
+}
+
+
+
+Patch for class commons.math3.linear.RectangularCholeskyDecomposition.java: 
+diff --git a/src/main/java/org/apache/commons/math3/linear/RectangularCholeskyDecomposition.java b/src/main/java/org/apache/commons/math3/linear/RectangularCholeskyDecomposition.java
+index aba7b98..04488e5 100644
+--- a/src/main/java/org/apache/commons/math3/linear/RectangularCholeskyDecomposition.java
++++ b/src/main/java/org/apache/commons/math3/linear/RectangularCholeskyDecomposition.java
+@@ -66,6 +66,7 @@ public class RectangularCholeskyDecomposition {
+         final double[][] c = matrix.getData();
+         final double[][] b = new double[order][order];
+ 
++        int[] swap  = new int[order];
+         int[] index = new int[order];
+         for (int i = 0; i < order; ++i) {
+             index[i] = i;
+@@ -75,24 +76,21 @@ public class RectangularCholeskyDecomposition {
+         for (boolean loop = true; loop;) {
+ 
+             // find maximal diagonal element
+-            int swapR = r;
++            swap[r] = r;
+             for (int i = r + 1; i < order; ++i) {
+                 int ii  = index[i];
+-                int isr = index[swapR];
+-                if (c[ii][ii] > c[isr][isr]) {
+-                    swapR = i;
++                int isi = index[swap[i]];
++                if (c[ii][ii] > c[isi][isi]) {
++                    swap[r] = i;
+                 }
+             }
+ 
+ 
+             // swap elements
+-            if (swapR != r) {
+-                final int tmpIndex    = index[r];
+-                index[r]              = index[swapR];
+-                index[swapR]          = tmpIndex;
+-                final double[] tmpRow = b[r];
+-                b[r]                  = b[swapR];
+-                b[swapR]              = tmpRow;
++            if (swap[r] != r) {
++                int tmp = index[r];
++                index[r] = index[swap[r]];
++                index[swap[r]] = tmp;
+             }
+ 
+             // check diagonal element
+@@ -123,12 +121,11 @@ public class RectangularCholeskyDecomposition {
+                 final double sqrt = FastMath.sqrt(c[ir][ir]);
+                 b[r][r] = sqrt;
+                 final double inverse  = 1 / sqrt;
+-                final double inverse2 = 1 / c[ir][ir];
+                 for (int i = r + 1; i < order; ++i) {
+                     final int ii = index[i];
+                     final double e = inverse * c[ii][ir];
+                     b[i][r] = e;
+-                    c[ii][ii] -= c[ii][ir] * c[ii][ir] * inverse2;
++                    c[ii][ii] -= e * e;
+                     for (int j = r + 1; j < i; ++j) {
+                         final int ij = index[j];
+                         final double f = c[ii][ij] - e * b[j][r];
+
+
+
+
+
+
+
+Now, let's start:

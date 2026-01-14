@@ -1,0 +1,47 @@
+# Bug Report
+
+## 1. Test Case Analysis
+
+### Summary of the Failing Test Case:
+The test case `testPlusMonths_int_negativeFromLeap` verifies the behavior of the `plusMonths` method in the `MonthDay` class for a date set to February 29th (a leap day) when subtracting one month. The expected functionality is that the method should return a valid date, but instead, it throws an exception indicating an illegal day value.
+
+### Expected vs. Actual Behavior:
+- **Expected Behavior:** When calling `test.plusMonths(-1)` on a `MonthDay` object initialized to February 29th, the expected result should be January 29th or a similar valid date that falls one month prior.
+- **Actual Behavior:** The operation results in an exception: `org.joda.time.IllegalFieldValueException: Value 29 for dayOfMonth must be in the range [1,28]`, indicating that the system attempted to set the day of the month to 29, which is invalid for January.
+
+### Key Observations:
+- The stack trace highlights the call sequence leading to the exception:
+  ```
+  at org.joda.time.field.FieldUtils.verifyValueBounds(FieldUtils.java:218)
+  at org.joda.time.field.PreciseDurationDateTimeField.set(PreciseDurationDateTimeField.java:78)
+  at org.joda.time.chrono.BasicMonthOfYearDateTimeField.add(BasicMonthOfYearDateTimeField.java:213)
+  at org.joda.time.MonthDay.withFieldAdded(MonthDay.java:519)
+  ```
+- The error indicates that the logic for adjusting the day of the month after changing the month value does not consider scenarios involving leap dates properly.
+- Additional observations note that `plusDays`, `minusDays`, and similar date computations produce expected results, suggesting a specific flaw in month transition logic.
+
+## 2. Buggy Class Identification
+
+### Class and Path Summaries:
+The failing operation resides within the following classes:
+- **`BasicMonthOfYearDateTimeField`**: Contains the method responsible for adding months, which contributes to the incorrect handling of the leap day scenario.
+- **`MonthDay`**: The class representing the date in question, which utilizes methods from `BasicMonthOfYearDateTimeField` for date calculations.
+- **`FieldUtils`**: Used for verifying valid field values; throws the exceptions highlighted in the failure report.
+
+The logical flow points to `BasicMonthOfYearDateTimeField` as the main culprit of the error with month transitions.
+
+## 3. Detailed Method-Level Analysis & Root Cause Identification
+
+### Review of Buggy Methods
+- **Method:** `add(long instant, int months)` in `BasicMonthOfYearDateTimeField`
+    - **Functionality:** This method attempts to add the specified number of months to a time instant while ensuring the day of the month remains valid.
+    - **Bug Identification:** The method does not correctly handle scenarios arising from leap years when transitioning from February to January. Specifically, it does not account for days in different months adjusted for leap day when February 29 is involved. 
+
+### Review of Bug Patch
+The bug patch alters the internal logic that processes `add()` operations for `MonthDay` objects. It eliminates certain checks that erroneously associate a partially filled `ReadablePartial` with the leap day handling, leading to improper day handling.
+
+- **Root Cause of the Bug:** The addition logic in the `add()` constructor could not safely coerce the day of the month when adding or subtracting months from a leap date, resulting in the `IllegalFieldValueException`.
+- **Patch Fix:** The patch resolves the issue by streamlining the handling of month indices and ensuring that day coercion considers the validity of the date given the context around leap years. This avoids pushing the day of the month into an illegal state when performing arithmetic on February 29.
+
+## 4. Summary of the Bug
+The Joda-Time library has a flaw in how it manages date transitions specifically when dealing with leap day (February 29). The test case `testPlusMonths_int_negativeFromLeap` fails due to an inability to set the proper day of the month during month addition or subtraction. The bug originated from the `BasicMonthOfYearDateTimeField` not accounting for invalid day shifts across months in the context of leap years. The recent patch introduces corrections to enhance the handling of leap day scenarios, ensuring that valid dates are maintained throughout month arithmetic operations.
